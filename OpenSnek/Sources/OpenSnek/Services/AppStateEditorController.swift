@@ -331,7 +331,8 @@ import OpenSnekCore
         let count = DeviceProfiles.clampDpiStageCount(editorStore.editableStageCount)
         let stageValues = Array(editorStore.editableStageValues.prefix(count)).map { DeviceProfiles.clampDPI($0, profileID: device.profile_id) }
         let stagePairs = Array(editorStore.editableStagePairs.prefix(count)).map { pair in DpiPair(x: DeviceProfiles.clampDPI(pair.x, profileID: device.profile_id), y: DeviceProfiles.clampDPI(pair.y, profileID: device.profile_id)) }
-        let storedSnapshot = preservingStoredLighting ? loadPersistedSettingsSnapshot(device: device) : nil
+        let previous = loadPersistedSettingsSnapshot(device: device)
+        let storedSnapshot = preservingStoredLighting ? previous : nil
         let primaryLightingColor: RGBColor
         let lightingEffect: LightingEffectPatch?
         let lightingZoneID: String
@@ -344,11 +345,13 @@ import OpenSnekCore
             lightingEffect = device.supports_advanced_lighting_effects ? currentLightingEffectPatch() : nil
             lightingZoneID = lightingZoneOverride ?? (lightingEffect?.kind == .staticColor ? editorStore.editableUSBLightingZoneID : "all")
         }
-        return PersistedDeviceSettingsSnapshot(
+        var snapshot = PersistedDeviceSettingsSnapshot(
             stageCount: count, stageValues: stageValues, stagePairs: stagePairs, activeStage: max(1, min(count, editorStore.editableActiveStage)), pollRate: editorStore.editablePollRate, sleepTimeout: editorStore.editableSleepTimeout,
-            lowBatteryThresholdRaw: editorStore.editableLowBatteryThresholdRaw, scrollMode: device.supportsScrollModeControls ? editorStore.editableScrollMode : nil, scrollAcceleration: device.supportsScrollModeControls ? editorStore.editableScrollAcceleration : nil,
+            lowBatteryThresholdRaw: device.transport == .usb ? editorStore.editableLowBatteryThresholdRaw : nil, scrollMode: device.supportsScrollModeControls ? editorStore.editableScrollMode : nil, scrollAcceleration: device.supportsScrollModeControls ? editorStore.editableScrollAcceleration : nil,
             scrollSmartReel: device.supportsScrollModeControls ? editorStore.editableScrollSmartReel : nil, ledBrightness: device.supportsLightingBrightnessControls ? editorStore.editableLedBrightness : nil, primaryLightingColor: primaryLightingColor, lightingEffect: lightingEffect,
             usbLightingZoneID: lightingZoneID, buttonBindings: editorStore.editableButtonBindings)
+        snapshot.explicitBluetoothThresholdRaw = previous?.explicitBluetoothThresholdRaw
+        return snapshot
     }
 
     func persistCurrentSettingsSnapshot(for device: MouseDevice, preservingStoredLighting: Bool = false, lightingZoneOverride: String? = nil) {
@@ -361,7 +364,8 @@ import OpenSnekCore
     func loadPersistedSettingsSnapshot(device: MouseDevice) -> PersistedDeviceSettingsSnapshot? { preferenceStore.loadPersistedDeviceSettingsSnapshot(device: device) }
 
     func persistSuccessfulPatchFieldsInSettingsSnapshot(patch: DevicePatch, device: MouseDevice, lightingZoneID: String) {
-        guard patch.ledBrightness != nil || patch.ledRGB != nil || patch.lightingEffect != nil else { return }
+        let savesBluetoothThreshold = device.transport == .bluetooth && device.supportsLowBatteryThresholdControls && patch.lowBatteryThresholdRaw != nil
+        guard savesBluetoothThreshold || patch.ledBrightness != nil || patch.ledRGB != nil || patch.lightingEffect != nil else { return }
 
         var snapshot = loadPersistedSettingsSnapshot(device: device)
         if snapshot == nil, deviceStore.selectedDevice?.id == device.id {
@@ -370,6 +374,7 @@ import OpenSnekCore
         }
         guard var snapshot else { return }
 
+        if savesBluetoothThreshold, let raw = patch.lowBatteryThresholdRaw { snapshot.explicitBluetoothThresholdRaw = max(0x0C, min(0x3F, raw)) }
         if let ledBrightness = patch.ledBrightness { snapshot.ledBrightness = ledBrightness }
 
         if let lightingEffect = patch.lightingEffect {
@@ -702,7 +707,7 @@ import OpenSnekCore
 
         if let pollRate = snapshot.pollRate { editorStore.editablePollRate = pollRate }
         if let sleepTimeout = snapshot.sleepTimeout { editorStore.editableSleepTimeout = max(60, min(900, sleepTimeout)) }
-        if let lowBatteryThresholdRaw = snapshot.lowBatteryThresholdRaw { editorStore.editableLowBatteryThresholdRaw = max(0x0C, min(0x3F, lowBatteryThresholdRaw)) }
+        if let lowBatteryThresholdRaw = snapshot.restorableThreshold(for: device) { editorStore.editableLowBatteryThresholdRaw = max(0x0C, min(0x3F, lowBatteryThresholdRaw)) }
         AppLog.debug("AppState", "hydrateConnectPresentation.scroll source=persistedSnapshot device=\(device.id) " + "snapshot=\(Self.diagnosticScrollSnapshot(snapshot))")
         if let scrollMode = snapshot.scrollMode { editorStore.editableScrollMode = max(0, min(1, scrollMode)) }
         if let scrollAcceleration = snapshot.scrollAcceleration { editorStore.editableScrollAcceleration = scrollAcceleration }

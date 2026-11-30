@@ -238,11 +238,7 @@
       ],
       "features": {
         "dpi_stages": {
-          "status": "contributor_validated",
-          "source": "Contributor hardware validation by Jack Adamson, 2026-10-18",
-          "evidence": [
-            "captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md"
-          ]
+          "status": "mapped"
         },
         "independent_xy": {
           "status": "unsupported"
@@ -295,7 +291,7 @@
       "limitations": [
         "Direct USB cable PID 00EB; extended 00:C0/40 polling validated for 125/250/500/1000 Hz via register readback without physical cadence measurement.",
         "Nine standard and wheel-tilt button slots validated on cable; extra slots 14, 57, and 128 are validated on receiver/Bluetooth and not yet verified over cable.",
-        "Linked X/Y DPI stage transitions validated; independent X/Y editing, high-DPI ceiling writes, power-cycle persistence, and charging transitions remain untested on cable.",
+        "Current app DPI writes require a five-stage baseline from the current HID handle. The archived cable run started with two stages and does not validate that path; independent X/Y editing, high-DPI ceiling writes, power-cycle persistence, and charging transitions remain untested on cable.",
         "Seven built-in lighting effects (off, static, spectrum, wave, pulse random/single/dual) validated via LED 0x0A; Reactive failed physical validation and stays hidden."
       ]
     }

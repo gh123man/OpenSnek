@@ -1,6 +1,6 @@
 # USB/BLE parity follow-up
 
-Local maintainer hardware, Jack, 2026-10-18. Owner authorized stopping the app/service and exact-scope, journaled, reversible probes. One V4 Bluetooth HID candidate (`068E:00EC`, `BSK V4 HS`) was present. All vendor exchanges were serialized with app/service stopped. No DPI, profile-assignment, device-mode, or polling-rate writes were sent.
+Contributor hardware, Jack Adamson, 2026-10-18. Owner authorized stopping the app/service and exact-scope, journaled, reversible probes. One V4 Bluetooth HID candidate (`068E:00EC`, `BSK V4 HS`) was present. All vendor exchanges were serialized with app/service stopped. No DPI, profile-assignment, device-mode, or polling-rate writes were sent.
 
 ## Outcomes
 
@@ -29,16 +29,14 @@ Unsupported saved/backend color/effect patches are filtered before BLE writes. T
 - Probe build passed; read-only lighting probe prints `color=unsupported`, and regular color writes reject before mutation. Formatting, validation manifest, and `git diff --check` passed. Additional patch-merge/recovery-adapter and editor regression suites passed; no full pre-push/publishing run or power-cycle/persistence check.
 - Rebuilt/restarted with `./run.sh`; foreground app/window verified and service running. Jack confirmed the new Bluetooth Low Battery Threshold card appears and the mouse/lighting otherwise look normal. This is UI/normal-behavior confirmation, not physical validation of a new lighting encoder.
 
-For a new hardware threshold run, stop app/service, keep only the selected V4 connected, and use a **new absolute journal**:
+The named Swift tests above describe the contributor’s October checkout. For a new raw parity run, build the current probe and stop the app and service. Use `bt-info` for the CoreBluetooth UUID and `bt-profile-hid-watch --pid 0x00ec --duration 1` for the matching HID identity. The script changes the threshold and tries an alternate effect address, then restores and verifies the original registers.
 
 ```bash
-OPEN_SNEK_HW=1 \
-OPEN_SNEK_HW_DEVICE_ID='068e:00ec:97eee623:bluetooth' \
-OPEN_SNEK_HW_JOURNAL=/tmp/v4-ble-threshold-NEW.json \
-swift test --package-path OpenSnek \
-  --filter BasiliskV4BluetoothParityTests/testHardwareThresholdApplyReadbackAndExactRestore
+python3 captures/ble/2026-10-18-basilisk-v4-hyperspeed/validate-parity.py \
+  --probe OpenSnek/.build/debug/OpenSnekProbe --device-id "$HID_DEVICE_ID" \
+  --peripheral-id "$PERIPHERAL_UUID" --journal "$NEW_ABSOLUTE_JOURNAL"
 ```
 
-That exact app ID was observed locally; rediscover the device if its location changes. The passive HID research command prints `:bluetooth-hid`, whereas `BridgeClient` scopes the same identity with `:bluetooth`. Do not choose the first available mouse. Recovery uses the same test, same exact app ID, and `OPEN_SNEK_HW_RECOVER_JOURNAL` in place of the new journal variable. Preserve failed journals; never substitute factory defaults.
+For recovery, repeat the command with the same journal and both original identities and append `--recover`. October’s restored journals predate UUID pinning and are historical evidence.
 
 Next lighting evidence should be a V4-specific official Synapse BLE capture of a changed static color/effect followed by restore, including its setup traffic. Neither an ACK nor a readable unrelated stored bank establishes a working live lighting encoder. See the Windows BTVS workflow in `captures/README.md`.

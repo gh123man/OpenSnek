@@ -29,7 +29,7 @@ app/service stopped, new journals and verified raw-original restoration.
   `wired-buttons-power-pass.txt`, `wired-buttons-power-restored.json`: **pass**
   for right-click + Default on all nine slots, sleep/low-battery/brightness changed
   writes/readbacks and exact originals restored. The legacy test name is retained
-  for recovery, but scope and archived journal identify the wired device.
+  to identify the historical transcript. The scope and archived journal identify the wired device.
 - `BasiliskV4LightingTests/testHardwareEffectApplyReadbackAndExactRestore`,
   `wired-lighting-pass.txt`, `wired-lighting-restored.json`: **pass**, seven
   supported modes via app apply + direct readback with exact raw original restore.
@@ -192,12 +192,14 @@ changed to make it agree with the UI. This does not establish an effect read map
   button right-click/Default transitions plus changed power/brightness and exact
   final restoration. Test: `BasiliskV4OnboardingTests/testHardwareReceiverButtonsAndPowerRestoreExactly`.
 
-Hardware tests must stop app/service, keep the mouse awake, set `OPEN_SNEK_HW=1`,
-set the exact `OPEN_SNEK_HW_DEVICE_ID` above, and use a new absolute
-`OPEN_SNEK_HW_JOURNAL`. Recovery uses `OPEN_SNEK_HW_RECOVER_JOURNAL` with the same
-test. Recovery resolves a working control interface before writes. The DPI script
-is a focused evidence harness, not a general recovery tool; preserve its journal
-and restore its exact recorded raw payloads if an interrupted run needs recovery.
+The Swift hardware test names above identify historical contributor transcripts. For a fresh raw check, build the current probe and stop the app and service. Obtain the exact USB device ID from `usb-info` and the device serial from macOS System Information. Use a new local journal for each run. The wired polling helper targets `00EB`. The DPI and effect helpers target the `00EA` receiver with its original paired mouse.
+
+```bash
+python3 captures/usb/2026-10-18-basilisk-v4-hyperspeed/validate-wired-poll.py \
+  "$NEW_JOURNAL" --device-id "$USB_DEVICE_ID" --serial "$USB_SERIAL"
+```
+
+For recovery, use the original helper, journal, device ID and serial and append `--recover`. Scoped recovery requires a journal created by the current helper. Keep journals with serials private. The October wired DPI capture began with two stages and zero-filled hidden rows. The current app requires a five-stage baseline from the same handle before editing, so that transcript does not validate the current app’s wired DPI writes.
 
 These finite checks establish only the listed transitions, not long-term
 reliability or power-cycle persistence. App launched with `./run.sh`; foreground

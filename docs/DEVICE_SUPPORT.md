@@ -82,7 +82,7 @@ Replaceable-battery devices show the reported percentage only.
 `1532:00EA` (receiver) is locally validated for DPI X/Y and stages up to 33K, 125/500/1000 Hz,
 battery reads, sleep and brightness, built-in lighting effects (off, static,
 spectrum, wave, and random/single/dual breathing — Wave contributor-validated with physical confirmation), and all 12 advertised button/wheel actions.
-The brightness read LED is `0A`; receiver writes/effects use `00`. Writes verify changed
+The brightness read LED is `0A`. Wave writes and readback use `0A`; brightness writes and the six other effects use `00`. Writes verify changed
 register state. Original settings were journaled and restored byte-for-byte.
 
 Primary clicks and all three extra controls are editable on receiver `00EA`. Guided receiver press
@@ -95,7 +95,7 @@ remain untested. Profile CRUD, wheel-mode settings, Reactive, and software light
 
 Direct cable PID `1532:00EB` (`basilisk_v4_hyperspeed_wired`) is `Contributor validated`
 (Jack Adamson, [evidence](../captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md)) for
-extended `00:C0/40` polling at `125/250/500/1000 Hz`, linked X/Y DPI stage transitions,
+extended `00:C0/40` polling at `125/250/500/1000 Hz`,
 sleep timeout, low-battery threshold, underglow brightness and all seven lighting effects
 (off, static, spectrum, wave, pulse random/single/dual via LED `0x0A`), and the nine standard
 and wheel-tilt button slots. Extra slots `14`, `57`, and `128`, independent X/Y editing,

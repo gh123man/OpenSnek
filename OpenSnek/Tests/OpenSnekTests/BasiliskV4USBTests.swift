@@ -17,6 +17,7 @@ final class BasiliskV4USBTests: XCTestCase {
         XCTAssertEqual(profile.allUSBBrightnessLEDIDs, [0])
         XCTAssertEqual(profile.allUSBBrightnessReadLEDIDs, [10])
         XCTAssertEqual(profile.lightingLEDIDs(), [0])
+        for kind in profile.supportedLightingEffects { XCTAssertEqual(profile.usbEffectLEDID(for: kind, target: 0), kind == .wave ? 0x0A : 0) }
         XCTAssertEqual(Set(profile.buttonLayout.writableSlots), [1, 2, 3, 4, 5, 9, 10, 14, 52, 53, 57, 128])
         XCTAssertEqual(Set(profile.supportedLightingEffects), [.off, .staticColor, .spectrum, .wave, .pulseRandom, .pulseSingle, .pulseDual])
         XCTAssertFalse(profile.supportsScrollModeControls)
@@ -39,6 +40,11 @@ final class BasiliskV4USBTests: XCTestCase {
         XCTAssertEqual(profile.allUSBBrightnessLEDIDs, [0x0A])
         XCTAssertEqual(profile.allUSBBrightnessReadLEDIDs, [0x0A])
         XCTAssertEqual(profile.lightingLEDIDs(), [0x0A])
+        for kind in profile.supportedLightingEffects { XCTAssertEqual(profile.usbEffectLEDID(for: kind, target: 0x0A), 0x0A) }
+        for slot in [14, 57, 128] {
+            XCTAssertNil(ButtonBindingSupport.defaultUSBFunctionBlock(for: slot, profileID: profile.id))
+            XCTAssertNotNil(ButtonBindingSupport.defaultUSBFunctionBlock(for: slot, profileID: .basiliskV4Hyperspeed))
+        }
         XCTAssertEqual(Set(profile.buttonLayout.writableSlots), [1, 2, 3, 4, 5, 9, 10, 52, 53])
         XCTAssertEqual(Set(profile.supportedLightingEffects), [.off, .staticColor, .spectrum, .wave, .pulseRandom, .pulseSingle, .pulseDual])
         XCTAssertEqual(ButtonBindingSupport.defaultUSBFunctionBlock(for: 52, profileID: .basiliskV4HyperspeedWired), [0x0E, 0x01, 0x68, 0, 0x14, 0, 0])
@@ -80,6 +86,15 @@ final class BasiliskV4USBTests: XCTestCase {
         let receiverFiltered = patch250.supportedUSBControls(for: receiverDevice)
         XCTAssertNil(receiverFiltered.pollRate)
         XCTAssertNil(receiverFiltered.lightingEffect)
+    }
+
+    func testWiredTwoStageCaptureRequiresFullBaselineBeforeWriting() {
+        // Stored table in wired-dpi-restored.json: visible 1200/2200 DPI, hidden rows zeroed.
+        let rows: [UInt8] = [1, 2, 2, 1, 4, 176, 4, 176, 0, 0, 2, 8, 152, 8, 152, 0, 0]
+        let captured = rows + Array(repeating: UInt8(0), count: 21)
+        XCTAssertNil(USBHIDProtocol.basiliskV4DPIBaseline(payload: captured, previous: nil))
+        let retained = USBHIDProtocol.basiliskV4DPIBaseline(payload: captured, previous: baseline)
+        XCTAssertEqual(retained, rows + baseline.dropFirst(rows.count))
     }
 
     func testSingleToMultipleStageTransitionPreservesObservedRowsAndOpaqueBytes() throws {

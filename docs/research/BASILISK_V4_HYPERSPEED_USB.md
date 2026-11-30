@@ -3,7 +3,7 @@
 Local mapping on 2026-11-08: `1532:00EA`, product name
 `Razer Basilisk V4 HyperSpeed`, 90-byte vendor feature reports, transaction `1F`.
 [Evidence](../../captures/usb/2026-11-08-basilisk-v4-hyperspeed/README.md).
-This is the HyperSpeed receiver; cable PID `00EB` remains unvalidated/unregistered.
+This is the HyperSpeed receiver; the later contributor cable results for PID `00EB` are documented below.
 
 ## Sources
 
@@ -98,8 +98,10 @@ Contributor hardware validation by Jack Adamson on 2026-10-18
 - **Direct USB cable `1532:00EB`** (`basilisk_v4_hyperspeed_wired`, transaction `1F`):
   - Extended polling `00:C0` / `00:40`, size 2, args `[00, rate]`: `125` (`40`), `250` (`20`),
     `500` (`10`), `1000` (`08`) Hz — all four verified via register readback and exact restore.
-  - Linked X/Y DPI stage transitions, sleep timeout (`07:83`/`07:03`), low-battery threshold
+  - Sleep timeout (`07:83`/`07:03`), low-battery threshold
     (`07:81`/`07:01`), LED `0A` brightness and seven built-in effects (off, static, spectrum,
     wave, pulse random/single/dual), and the nine standard and wheel-tilt button slots.
   - Extra button slots `14`, `57`, and `128`, independent X/Y DPI editing, high-DPI ceiling
     writes, and power-cycle persistence remain untested over cable.
+
+Wired DPI editing requires five complete stages observed on the current handle. The contributor’s two-stage cable capture does not validate that app path.

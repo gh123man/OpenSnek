@@ -30,7 +30,7 @@ final class AppStateRestoreTests: XCTestCase {
 
         XCTAssertEqual(patch.pollRate, 500)
         XCTAssertEqual(patch.sleepTimeout, 420)
-        XCTAssertEqual(patch.lowBatteryThresholdRaw, 0x20)
+        XCTAssertNil(patch.lowBatteryThresholdRaw)
         XCTAssertNil(patch.scrollMode)
         XCTAssertNil(patch.scrollAcceleration)
         XCTAssertNil(patch.scrollSmartReel)
@@ -44,6 +44,33 @@ final class AppStateRestoreTests: XCTestCase {
         XCTAssertEqual(editableColor, persistedColor)
         XCTAssertEqual(editableActiveStage, 2)
         XCTAssertEqual(liveActiveStage, 1)
+    }
+
+    @MainActor func testV4BluetoothRestoresOnlyAnExplicitThresholdEdit() throws {
+        let device = MouseDevice(id: "v4-bt", vendor_id: 0x068E, product_id: 0x00EC, product_name: "BSK V4 HS", transport: .bluetooth, path_b64: "", serial: UUID().uuidString, firmware: nil, profile_id: .basiliskV4Hyperspeed)
+        defer { clearRefactorPreferences(for: device) }
+        let preferences = DevicePreferenceStore()
+        preferences.persistConnectBehavior(.restoreOpenSnekSettings, device: device)
+        var legacy = makeRefactorSettingsSnapshot(color: RGBColor(r: 0, g: 0, b: 0))
+        legacy.lowBatteryThresholdRaw = 0x26
+        preferences.persistDeviceSettingsSnapshot(legacy, device: device)
+        let app = AppState(launchRole: .app, backend: AppStateRefactorStubBackend(devices: [], stateByDeviceID: [:]), autoStart: false)
+        app.deviceStore.devices = [device]
+        app.deviceStore.selectedDeviceID = device.id
+        let editor = app.editorController
+        func restore() throws -> DevicePatch { try XCTUnwrap(editor.persistedSettingsRestorePlan(device: device)).patch }
+        XCTAssertNil(try restore().lowBatteryThresholdRaw)
+        // 0x4D on hardware is beyond the slider range. Saving unrelated changes must not persist 0x3F.
+        let observed = MouseState(
+            device: DeviceSummary(id: device.id, product_name: device.product_name, serial: device.serial, transport: .bluetooth, firmware: nil), connection: "bluetooth", battery_percent: 80, charging: nil, dpi: nil, dpi_stages: DpiStages(active_stage: nil, values: nil), poll_rate: nil,
+            device_mode: nil, low_battery_threshold_raw: 0x4D, led_value: nil, capabilities: Capabilities(dpi_stages: true, poll_rate: false, power_management: true, button_remap: true, lighting: true))
+        editor.hydrateEditable(from: observed)
+        XCTAssertEqual(app.editorStore.editableLowBatteryThresholdRaw, 0x3F)
+        editor.persistCurrentSettingsSnapshot(for: device)
+        XCTAssertNil(try restore().lowBatteryThresholdRaw)
+        editor.persistSuccessfulPatchFieldsInSettingsSnapshot(patch: DevicePatch(lowBatteryThresholdRaw: 0x33), device: device, lightingZoneID: "all")
+        editor.persistCurrentSettingsSnapshot(for: device)
+        XCTAssertEqual(try restore().lowBatteryThresholdRaw, 0x33)
     }
 
     func testUSBHyperSpeedPersistedSettingsRestoreOmitsUnsupportedScrollAndBrightnessFields() async throws {

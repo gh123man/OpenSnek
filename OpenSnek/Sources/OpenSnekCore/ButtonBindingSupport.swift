@@ -356,7 +356,8 @@ public enum ButtonBindingSupport {
     }
 
     public static func defaultUSBFunctionBlock(for slot: Int, profileID: DeviceProfileID? = nil) -> [UInt8]? {
-        if profileID?.isBasiliskV4HyperspeedFamily == true, let block = basiliskV4NativeBlockBySlot[slot] { return block }
+        if profileID == .basiliskV4HyperspeedWired, !DeviceProfiles.basiliskV4HyperspeedWiredUSB.buttonLayout.isEditable(slot) { return nil }
+        if profileID == .basiliskV4Hyperspeed, let block = basiliskV4NativeBlockBySlot[slot] { return block }
         if profileID == .basiliskMobile, let block = basiliskMobileNativeBlockBySlot[slot] { return block }
         // Basilisk V3 X Hypershift / Sniper: the same class-0x0C Hypershift block the V4 and Naga V3
         // Pro ship on slot 57. The 0x00B9 receiver accepts and reads it back on both layers.

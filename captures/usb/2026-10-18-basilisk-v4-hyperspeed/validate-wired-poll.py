@@ -1,23 +1,22 @@
 #!/usr/bin/env python3
 """Exact wired-device polling check. Never routes to the receiver or another mouse."""
-import json
-import os
+from capture_scope import CaptureScope
 from pathlib import Path
 import re
 import subprocess
 import sys
 
 PROBE = Path('OpenSnek/.build/debug/OpenSnekProbe').resolve()
-DEVICE = '1532:00eb:02141000:usb'
-JOURNAL = Path(sys.argv[1]).resolve()
-RECOVER = '--recover' in sys.argv[2:]
-
+scope = CaptureScope('00eb')
+DEVICE = scope.device_id
+JOURNAL = scope.journal
+SCHEMA = 'v4-wired-poll-2'
 
 def command(cmd, args):
     if subprocess.run(['pgrep', '-f', '/OpenSnek.app/Contents/MacOS/OpenSnek'], capture_output=True).returncode == 0:
         raise RuntimeError('Stop app and service first')
     print(f'00:{cmd:02x} args={bytes(args).hex()}', flush=True)
-    result = subprocess.run([str(PROBE), 'usb-raw', '--pid', '0x00eb', '--class', '0',
+    result = subprocess.run([str(PROBE), *scope.probe_args(), '--pid', '0x00eb', '--class', '0',
                              '--cmd', hex(cmd), '--size', '2',
                              '--args', ','.join(f'{b:02x}' for b in args)],
                             text=True, capture_output=True, timeout=15)
@@ -42,22 +41,12 @@ def snapshot():
     return [read(0), read(1)]
 
 
-def save(journal):
-    temp = JOURNAL.with_suffix('.tmp')
-    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, 'w') as stream:
-        json.dump(journal, stream, indent=2)
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(temp, JOURNAL)
-
 
 def restore(journal):
     originals = journal['original']
     if len(originals) != 2 or any(value not in (1, 2, 4, 8, 16, 32, 64) for value in originals):
         raise RuntimeError('Invalid recovery payload')
-    journal['phase'] = 'restoring'
-    save(journal)
+    scope.begin_restore(journal)
     errors = []
     for target in (1, 0):
         try:
@@ -67,20 +56,18 @@ def restore(journal):
     if errors or snapshot() != originals:
         raise RuntimeError('RESTORE FAILED; retain journal: ' + '; '.join(errors))
     journal['phase'] = 'restored'
-    save(journal)
+    scope.save(journal)
     print('PASS: exact original polling values restored and verified on both targets.')
 
 
-if RECOVER:
-    journal = json.loads(JOURNAL.read_text())
-    if journal.get('schema') != 'v4-wired-poll-1' or journal.get('device_id') != DEVICE:
-        raise RuntimeError('Journal identity/schema mismatch')
+if scope.recover:
+    journal = scope.load(SCHEMA)
     restore(journal)
     sys.exit(0)
 if JOURNAL.exists():
     raise RuntimeError('Use a new journal path; retain existing recovery data')
-journal = dict(schema='v4-wired-poll-1', device_id=DEVICE, phase='prepared', original=snapshot(), results=[])
-save(journal)
+journal = dict(schema=SCHEMA, device_id=DEVICE, serial=scope.serial, phase='prepared', original=snapshot(), results=[])
+scope.save(journal, new=True)
 try:
     for target in (0, 1):
         for hz, raw in ((125, 64), (250, 32), (500, 16), (1000, 8)):
@@ -89,7 +76,7 @@ try:
             if read(target) != raw:
                 raise RuntimeError('Changed polling value did not read back')
             journal['results'].append(dict(target=target, hz=hz, snapshot=snapshot()))
-            save(journal)
+            scope.save(journal)
     journal['result'] = 'pass'
 finally:
     restore(journal)

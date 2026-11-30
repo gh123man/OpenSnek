@@ -575,7 +575,8 @@ extension BridgeClient {
         var wroteAny = false
         let targets = usbLightingLEDIDs(for: device, override: ledIDs)
         AppLog.debug("Bridge", "setScrollLEDEffect device=\(device.id) kind=\(effect.kind.rawValue) requested=\(ledIDs.map { $0.map(String.init).joined(separator: ",") } ?? "nil") targets=\(targets.map(String.init).joined(separator: ","))")
-        for ledID in targets {
+        for target in targets {
+            let ledID = usbDeviceProfile(for: device)?.usbEffectLEDID(for: effect.kind, target: target) ?? target
             let args = BLEVendorProtocol.buildScrollLEDEffectArgs(effect: effect, ledID: ledID)
             guard let r = try perform(session, device, classID: 0x0F, cmdID: 0x02, size: UInt8(max(0, min(255, args.count))), args: args), r[0] == 0x02 else {
                 AppLog.debug("Bridge", "setScrollLEDEffect led=0x\(String(format: "%02x", ledID)) FAILED args=\(args.map { String(format: "%02x", $0) }.joined(separator: " "))")

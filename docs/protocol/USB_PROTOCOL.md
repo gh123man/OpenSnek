@@ -888,10 +888,10 @@ reliable on the local USB stack.
 ### Basilisk V4 HyperSpeed receiver and wired cable
 
 `1532:00EA` (receiver) uses `00:8E/0E` polling (125/500/1000 Hz), LED `0A` brightness reads,
-and LED `00` lighting writes (off, static, spectrum, wave, pulse random/single/dual).
+and LED `00` for brightness and the six earlier effects. Wave writes and readback use LED `0A`.
 `1532:00EB` (wired cable, contributor validated) uses extended `00:C0/40` polling (`125=0x40`,
 `250=0x20`, `500=0x10`, `1000=0x08` Hz) and LED `0A` brightness/effect addressing.
-DPI reads zero-fill hidden rows, requiring a retained full baseline.
+DPI reads zero-fill hidden rows. Edits require a retained five-stage baseline from the current handle.
 See the [scoped mapping and limits](../research/BASILISK_V4_HYPERSPEED_USB.md) and
 [contributor cable/wave captures](../../captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md).
 

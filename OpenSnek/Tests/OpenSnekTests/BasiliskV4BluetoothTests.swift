@@ -104,6 +104,8 @@ final class BasiliskV4BluetoothTests: XCTestCase {
         XCTAssertNil(v4Filtered.ledRGB)
         XCTAssertNil(v4Filtered.lightingEffect)
 
+        let unknown = MouseDevice(id: "unknown", vendor_id: 0x068E, product_id: 0xFFFF, product_name: "Unknown", transport: .bluetooth, path_b64: "", serial: nil, firmware: nil)
+        XCTAssertNil(patch.supportedBluetoothControls(for: unknown).lowBatteryThresholdRaw)
         let v3xFiltered = patch.supportedBluetoothControls(for: v3x)
         XCTAssertNil(v3xFiltered.lowBatteryThresholdRaw)
         XCTAssertEqual(v3xFiltered.ledRGB, RGBPatch(r: 0, g: 255, b: 64))

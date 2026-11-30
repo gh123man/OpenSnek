@@ -334,6 +334,11 @@ public struct DeviceProfile: Hashable, Sendable {
 
     public func lightingZone(id zoneID: String) -> USBLightingZoneDescriptor? { usbLightingZones.first(where: { $0.id == zoneID }) }
 
+    public func usbEffectLEDID(for kind: LightingEffectKind, target: UInt8) -> UInt8 {
+        if transport == .usb, id == .basiliskV4Hyperspeed, kind == .wave { return 0x0A }
+        return target
+    }
+
     public func lightingTargets(for zoneID: String? = nil) -> [USBLightingTargetDescriptor]? {
         let normalizedZoneID = zoneID?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 

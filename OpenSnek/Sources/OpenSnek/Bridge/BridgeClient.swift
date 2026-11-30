@@ -631,9 +631,9 @@ actor BridgeClient {
     }
 
     func readLightingColor(device: MouseDevice) async throws -> RGBPatch? {
-        if device.transport == .usb, device.profile_id?.isBasiliskV4HyperspeedFamily == true, let session = sessionFor(device: device) {
+        if device.transport == .usb, device.profile_id?.isBasiliskV4HyperspeedFamily == true, let ledID = usbLightingLEDIDs(for: device).first, let session = sessionFor(device: device) {
             return try session.withExclusiveDeviceAccess {
-                guard let response = try perform(session, device, classID: 0x0F, cmdID: 0x82, size: 12, args: [1, 0]) else { return nil }
+                guard let response = try perform(session, device, classID: 0x0F, cmdID: 0x82, size: 12, args: [1, ledID]) else { return nil }
                 return USBHIDProtocol.profileLightingEffectState(from: response, expectedLEDID: 0x0A)?.staticColor
             }
         }
