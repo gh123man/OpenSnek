@@ -31,6 +31,7 @@ public enum DeviceTransportKind: String, CaseIterable, Codable, Hashable, Sendab
 /// Defines device profile ID values.
 public enum DeviceProfileID: String, Codable, Hashable, Sendable {
     case basiliskV4Hyperspeed = "basilisk_v4_hyperspeed"
+    case basiliskV4HyperspeedWired = "basilisk_v4_hyperspeed_wired"
     case basiliskMobile = "basilisk_mobile"
     case basiliskV3XHyperspeed = "basilisk_v3_x_hyperspeed"
     case basiliskV3 = "basilisk_v3"
@@ -53,8 +54,17 @@ public enum DeviceProfileID: String, Codable, Hashable, Sendable {
 extension DeviceProfileID {
     public var hasRechargeableBattery: Bool {
         switch self {
-        case .basiliskV3Pro, .basiliskV3Pro35K, .basiliskV4Hyperspeed, .basiliskMobile, .nagaPro, .nagaV2Pro, .nagaV3Pro: return true
+        case .basiliskV3Pro, .basiliskV3Pro35K, .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaPro, .nagaV2Pro, .nagaV3Pro: return true
         case .basiliskV3XHyperspeed, .orochiV2, .basiliskV3, .basiliskV335K, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return false
+        }
+    }
+
+    /// Basilisk V4 HyperSpeed receiver/Bluetooth (`00EA`/`00EC`) and wired cable (`00EB`) share
+    /// DPI baseline preservation, readback-verified writes, and 33K sensor limits.
+    public var isBasiliskV4HyperspeedFamily: Bool {
+        switch self {
+        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired: return true
+        default: return false
         }
     }
 
@@ -104,7 +114,7 @@ extension DeviceProfileID {
     public var isBasiliskV3ProFamily: Bool {
         switch self {
         case .basiliskV3Pro, .basiliskV3Pro35K: return true
-        case .basiliskV4Hyperspeed, .basiliskMobile, .basiliskV3XHyperspeed, .basiliskV3, .basiliskV335K, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return false
+        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3XHyperspeed, .basiliskV3, .basiliskV335K, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return false
         }
     }
 }

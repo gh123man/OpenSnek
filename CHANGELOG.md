@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Added contributor-validated wired USB (`1532:00EB`) support for the Razer Basilisk V4 HyperSpeed, including extended `00:C0/40` polling at 125/250/500/1000 Hz, linked DPI stage transitions, power settings, underglow lighting, and the nine standard and wheel-tilt button slots.
+- Added the built-in Wave lighting effect to Basilisk V4 HyperSpeed USB profiles (receiver and wired).
+- Added contributor-validated Bluetooth low-battery threshold control (`05 82`/`05 02`) for the Basilisk V4 HyperSpeed (`068E:00EC`).
+
+### Fixed
+
+- Sized the Polling Rate segmented picker to fit four-option profiles (such as 125/250/500/1000 Hz on wired Basilisk V4 HyperSpeed) without clipping while preserving alignment on three-option profiles.
+
 ## [1.5.1]
 
 ### Added

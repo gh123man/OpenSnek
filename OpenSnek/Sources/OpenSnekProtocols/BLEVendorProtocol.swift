@@ -105,6 +105,8 @@ public enum BLEVendorProtocol {
         public static let lightingModeSet = Key(b0: 0x10, b1: 0x03, b2: 0x00, b3: 0x00)
         public static let lightingFrameGet = Key(b0: 0x10, b1: 0x84, b2: 0x00, b3: 0x00)
         public static let lightingFrameSet = Key(b0: 0x10, b1: 0x04, b2: 0x00, b3: 0x00)
+        public static let lowBatteryThresholdGet = Key(b0: 0x05, b1: 0x82, b2: 0x00, b3: 0x00)
+        public static let lowBatteryThresholdSet = Key(b0: 0x05, b1: 0x02, b2: 0x00, b3: 0x00)
         public static let powerTimeoutGet = Key(b0: 0x05, b1: 0x84, b2: 0x00, b3: 0x00)
         public static let powerTimeoutSet = Key(b0: 0x05, b1: 0x04, b2: 0x00, b3: 0x00)
         public static let batteryRaw = Key(b0: 0x05, b1: 0x81, b2: 0x00, b3: 0x01)

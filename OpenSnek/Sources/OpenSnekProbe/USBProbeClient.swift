@@ -69,7 +69,7 @@ final class USBProbeClient: @unchecked Sendable {
             let args = [0x01, target.ledID, brightness]
             let acknowledged = try writeLightingCommand(cmdID: 0x04, args: args)
             let succeeded: Bool
-            if acknowledged, profileID == .basiliskV4Hyperspeed { succeeded = try readLightingBrightness(ledID: 0x0A) == Int(brightness) } else { succeeded = acknowledged }
+            if acknowledged, profileID?.isBasiliskV4HyperspeedFamily == true { succeeded = try readLightingBrightness(ledID: 0x0A) == Int(brightness) } else { succeeded = acknowledged }
             return USBLightingWriteResult(target: target, args: args, succeeded: succeeded)
         }
     }
@@ -80,8 +80,8 @@ final class USBProbeClient: @unchecked Sendable {
             let args = BLEVendorProtocol.buildScrollLEDEffectArgs(effect: effect, ledID: target.ledID)
             let acknowledged = try writeLightingCommand(cmdID: 0x02, args: args)
             let succeeded: Bool
-            if acknowledged, profileID == .basiliskV4Hyperspeed {
-                let response = try rawCommand(classID: 15, cmdID: 0x82, size: 12, args: [1, 0])
+            if acknowledged, profileID?.isBasiliskV4HyperspeedFamily == true {
+                let response = try rawCommand(classID: 15, cmdID: 0x82, size: 12, args: [1, target.ledID])
                 succeeded = response.map { USBHIDProtocol.basiliskV4LightingWriteMatches(response: $0, args: args) } ?? false
             } else {
                 succeeded = acknowledged

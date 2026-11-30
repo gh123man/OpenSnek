@@ -112,9 +112,10 @@
         },
         "power_management": {
           "status": "maintainer_validated",
-          "source": "Local maintainer hardware probes, 2026-11-08",
+          "source": "Local maintainer hardware probes, 2026-11-08; BLE low-battery threshold contributor validated by Jack Adamson, 2026-10-18",
           "evidence": [
-            "captures/ble/2026-11-08-basilisk-v4-hyperspeed/README.md"
+            "captures/ble/2026-11-08-basilisk-v4-hyperspeed/README.md",
+            "captures/ble/2026-10-18-basilisk-v4-hyperspeed/parity-followup.md"
           ]
         },
         "button_remap": {
@@ -205,9 +206,10 @@
         },
         "advanced_lighting_effects": {
           "status": "maintainer_validated",
-          "source": "Local maintainer receiver hardware probes, 2026-11-08",
+          "source": "Local maintainer receiver hardware probes, 2026-11-08; Wave effect contributor validated by Jack Adamson, 2026-10-18",
           "evidence": [
-            "captures/usb/2026-11-08-basilisk-v4-hyperspeed/README.md"
+            "captures/usb/2026-11-08-basilisk-v4-hyperspeed/README.md",
+            "captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md"
           ]
         },
         "onboard_profiles": {
@@ -221,11 +223,80 @@
         }
       },
       "limitations": [
-        "Receiver only; cable 00EB is not registered or validated.",
-        "Changed-write/readback/exact-restore validation plus guided press correlation for the three extra buttons; physical rendering, persistence and lifecycle validation remain untested.",
+        "Receiver PID 00EA; wired cable PID 00EB is registered separately under basilisk_v4_hyperspeed_wired.",
+        "Changed-write/readback/exact-restore validation plus guided press correlation for the three extra buttons; persistence and lifecycle validation remain untested.",
         "All 12 button/wheel actions have changed-write/readback/restore evidence. Receiver press checks identify slot 128 as Front Side Button, 57 as Thumb Paddle, and 14 as Underside Button.",
         "DPI table edits require a complete five-stage baseline from the current HID handle.",
-        "Only off/static/spectrum/random/single/dual breathing effects exposed; no custom frames, profile CRUD or scroll-mode controls."
+        "Off/static/spectrum/wave/random/single/dual breathing effects exposed (Wave contributor-validated with physical check; Reactive failed physical validation and stays hidden); no custom frames, profile CRUD or scroll-mode controls."
+      ]
+    },
+    {
+      "profile_id": "basilisk_v4_hyperspeed_wired",
+      "transport": "usb",
+      "product_ids": [
+        "0x00EB"
+      ],
+      "features": {
+        "dpi_stages": {
+          "status": "contributor_validated",
+          "source": "Contributor hardware validation by Jack Adamson, 2026-10-18",
+          "evidence": [
+            "captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md"
+          ]
+        },
+        "independent_xy": {
+          "status": "unsupported"
+        },
+        "poll_rate": {
+          "status": "contributor_validated",
+          "source": "Contributor hardware validation by Jack Adamson, 2026-10-18",
+          "evidence": [
+            "captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md"
+          ]
+        },
+        "power_management": {
+          "status": "contributor_validated",
+          "source": "Contributor hardware validation by Jack Adamson, 2026-10-18",
+          "evidence": [
+            "captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md"
+          ]
+        },
+        "button_remap": {
+          "status": "contributor_validated",
+          "source": "Contributor hardware validation by Jack Adamson, 2026-10-18",
+          "evidence": [
+            "captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md"
+          ]
+        },
+        "lighting_brightness": {
+          "status": "contributor_validated",
+          "source": "Contributor hardware validation by Jack Adamson, 2026-10-18",
+          "evidence": [
+            "captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md"
+          ]
+        },
+        "advanced_lighting_effects": {
+          "status": "contributor_validated",
+          "source": "Contributor hardware validation by Jack Adamson, 2026-10-18",
+          "evidence": [
+            "captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md"
+          ]
+        },
+        "onboard_profiles": {
+          "status": "unsupported"
+        },
+        "scroll_controls": {
+          "status": "unsupported"
+        },
+        "software_lighting": {
+          "status": "unsupported"
+        }
+      },
+      "limitations": [
+        "Direct USB cable PID 00EB; extended 00:C0/40 polling validated for 125/250/500/1000 Hz via register readback without physical cadence measurement.",
+        "Nine standard and wheel-tilt button slots validated on cable; extra slots 14, 57, and 128 are validated on receiver/Bluetooth and not yet verified over cable.",
+        "Linked X/Y DPI stage transitions validated; independent X/Y editing, high-DPI ceiling writes, power-cycle persistence, and charging transitions remain untested on cable.",
+        "Seven built-in lighting effects (off, static, spectrum, wave, pulse random/single/dual) validated via LED 0x0A; Reactive failed physical validation and stays hidden."
       ]
     }
   ]

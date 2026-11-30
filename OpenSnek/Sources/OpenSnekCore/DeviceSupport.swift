@@ -264,6 +264,10 @@ public struct DeviceProfile: Hashable, Sendable {
     /// Lowest brightness OpenSnek writes. Some firmware latches the LED off at brightness 0 and
     /// ignores later brightness raises until an effect is re-sent.
     public let minimumLightingBrightness: Int
+    /// USB polling-rate register contract (`00:85/05`, `00:C0/40`, or `00:8E/0E`).
+    public let usbPollRateProtocol: USBPollRateProtocol
+    /// Polling rates exposed in the UI and accepted by USB patch filtering/writes.
+    public let supportedPollRates: [Int]
     public let isLocallyValidated: Bool
 
     public init(
@@ -271,7 +275,7 @@ public struct DeviceProfile: Hashable, Sendable {
         usbLightingLEDIDs: [UInt8] = [], usbLightingZones: [USBLightingZoneDescriptor] = [], softwareLightingFrameLayout: SoftwareLightingFrameLayout? = nil, supportedSoftwareLightingPresets: [SoftwareLightingPresetID] = [], passiveDPIInput: PassiveDPIInputDescriptor? = nil,
         supportsIndependentXYDPI: Bool = false, supportsScrollModeControls: Bool = false, supportsLightingBrightnessControls: Bool = false, supportsLightingStateReads: Bool = true, usesProjectedDPIStageWriteReadback: Bool = false, onboardProfileSupport: OnboardProfileSupport = .unavailable,
         onboardProfileCount: Int = 1, formFactor: DeviceFormFactor = .mouse, supportsDPIControls: Bool = true, supportsPollRateControls: Bool = true, supportsPowerManagementControls: Bool = true, supportsButtonRemapControls: Bool = true, usbBrightnessLEDIDs: [UInt8]? = nil,
-        usbBrightnessReadLEDIDs: [UInt8]? = nil, bluetoothStoredLightingTarget: UInt8? = nil, minimumLightingBrightness: Int = 0, isLocallyValidated: Bool = true
+        usbBrightnessReadLEDIDs: [UInt8]? = nil, bluetoothStoredLightingTarget: UInt8? = nil, minimumLightingBrightness: Int = 0, usbPollRateProtocol: USBPollRateProtocol = .standard, supportedPollRates: [Int] = [125, 500, 1000], isLocallyValidated: Bool = true
     ) {
         self.id = id
         self.productName = productName
@@ -302,6 +306,8 @@ public struct DeviceProfile: Hashable, Sendable {
         self.usbBrightnessReadLEDIDs = usbBrightnessReadLEDIDs
         self.bluetoothStoredLightingTarget = bluetoothStoredLightingTarget
         self.minimumLightingBrightness = minimumLightingBrightness
+        self.usbPollRateProtocol = usbPollRateProtocol
+        self.supportedPollRates = supportedPollRates
         self.isLocallyValidated = isLocallyValidated
     }
 
@@ -343,6 +349,9 @@ public struct DeviceProfile: Hashable, Sendable {
     public func lightingLEDIDs(for zoneID: String? = nil) -> [UInt8]? { lightingTargets(for: zoneID)?.map(\.ledID) }
 
     public var supportsMappedOnboardProfileCRUD: Bool { onboardProfileSupport == .mappedCore }
+
+    /// Changed-write/readback and raw-original restore are validated on Basilisk V4 BLE (`05 82/02`).
+    public var supportsBluetoothLowBatteryThresholdControls: Bool { transport == .bluetooth && id == .basiliskV4Hyperspeed }
 }
 
 /// Adds scoped helpers for `MouseDevice`.
@@ -379,6 +388,13 @@ public extension MouseDevice {
         guard showsLightingControls else { return false }
         return resolvedProfile?.supportsLightingBrightnessControls ?? false
     }
+
+    var supportsLowBatteryThresholdControls: Bool {
+        if transport == .bluetooth { return resolvedProfile?.supportsBluetoothLowBatteryThresholdControls ?? false }
+        return resolvedProfile?.supportsPowerManagementControls ?? true
+    }
+
+    var supportedPollRates: [Int] { resolvedProfile?.supportedPollRates ?? [125, 500, 1000] }
 
     func clampedLightingBrightness(_ value: Int) -> Int { max(value, resolvedProfile?.minimumLightingBrightness ?? 0) }
 
@@ -494,18 +510,30 @@ public enum DeviceProfiles {
         ButtonSlotDescriptor(slot: 57, friendlyName: "Thumb Paddle", defaultKind: .default), ButtonSlotDescriptor(slot: 128, friendlyName: "Front Side Button", defaultKind: .default), ButtonSlotDescriptor(slot: 14, friendlyName: "Underside Button", defaultKind: .default)
     ]
 
+    // Wired cable validation covered the nine standard and wheel-tilt slots; the three extra
+    // buttons are validated on receiver/Bluetooth and remain unverified over cable `00EB`.
+    public static let basiliskV4WiredButtonSlots: [ButtonSlotDescriptor] = Array(basiliskV4ButtonSlots.prefix(9))
+
     // Scoped local read/write/restore evidence: captures/ble/2026-11-08-basilisk-v4-hyperspeed/.
+    // Low-battery threshold write/readback/restore evidence: captures/ble/2026-10-18-basilisk-v4-hyperspeed/parity-followup.md.
     // Effect ACKs did not change authoritative state, so lighting is brightness-only.
     public static let basiliskV4HyperspeedBluetooth = DeviceProfile(
         id: .basiliskV4Hyperspeed, productName: "Basilisk V4 HyperSpeed", transport: .bluetooth, supportedProducts: [0x00EC], buttonLayout: ButtonSlotLayout(visibleSlots: basiliskV4ButtonSlots, writableSlots: basiliskV4ButtonSlots.map(\.slot)), supportsAdvancedLightingEffects: false,
         supportedLightingEffects: [], usbLightingLEDIDs: [0x0A], usbLightingZones: [USBLightingZoneDescriptor(id: "underglow", label: "Underglow", ledIDs: [0x0A])], supportsIndependentXYDPI: true, supportsLightingBrightnessControls: true, supportsLightingStateReads: false,
         supportsPollRateControls: false)
 
-    // Receiver only: the cable PID 00EB remains unvalidated.
+    // Receiver PID 00EA (`00:8E/0E` polling); Wave effect contributor-validated in captures/usb/2026-10-18-basilisk-v4-hyperspeed/.
     public static let basiliskV4HyperspeedUSB = DeviceProfile(
         id: .basiliskV4Hyperspeed, productName: "Basilisk V4 HyperSpeed", transport: .usb, supportedProducts: [0x00EA], usbTransactionID: 0x1F, buttonLayout: ButtonSlotLayout(visibleSlots: basiliskV4ButtonSlots, writableSlots: basiliskV4ButtonSlots.map(\.slot)),
-        supportsAdvancedLightingEffects: true, supportedLightingEffects: [.off, .staticColor, .spectrum, .pulseRandom, .pulseSingle, .pulseDual], usbLightingLEDIDs: [0x00], usbLightingZones: [USBLightingZoneDescriptor(id: "underglow", label: "Underglow", ledIDs: [0x00])],
-        supportsIndependentXYDPI: true, supportsLightingBrightnessControls: true, usbBrightnessLEDIDs: [0x00], usbBrightnessReadLEDIDs: [0x0A])
+        supportsAdvancedLightingEffects: true, supportedLightingEffects: [.off, .staticColor, .spectrum, .wave, .pulseRandom, .pulseSingle, .pulseDual], usbLightingLEDIDs: [0x00], usbLightingZones: [USBLightingZoneDescriptor(id: "underglow", label: "Underglow", ledIDs: [0x00])],
+        supportsIndependentXYDPI: true, supportsLightingBrightnessControls: true, usbBrightnessLEDIDs: [0x00], usbBrightnessReadLEDIDs: [0x0A], usbPollRateProtocol: .profileScoped)
+
+    // Contributor-validated wired cable PID 00EB: captures/usb/2026-10-18-basilisk-v4-hyperspeed/.
+    // Uses extended `00:C0/40` polling (125/250/500/1000 Hz) and direct LED `0x0A` addressing.
+    public static let basiliskV4HyperspeedWiredUSB = DeviceProfile(
+        id: .basiliskV4HyperspeedWired, productName: "Basilisk V4 HyperSpeed", transport: .usb, supportedProducts: [0x00EB], usbTransactionID: 0x1F, buttonLayout: ButtonSlotLayout(visibleSlots: basiliskV4WiredButtonSlots, writableSlots: basiliskV4WiredButtonSlots.map(\.slot)),
+        supportsAdvancedLightingEffects: true, supportedLightingEffects: [.off, .staticColor, .spectrum, .wave, .pulseRandom, .pulseSingle, .pulseDual], usbLightingLEDIDs: [0x0A], usbLightingZones: [USBLightingZoneDescriptor(id: "underglow", label: "Underglow", ledIDs: [0x0A])],
+        supportsIndependentXYDPI: false, supportsLightingBrightnessControls: true, usbBrightnessLEDIDs: [0x0A], usbBrightnessReadLEDIDs: [0x0A], usbPollRateProtocol: .extended, supportedPollRates: [125, 250, 500, 1000], isLocallyValidated: false)
 
     // MARK: - Razer Basilisk Mobile (Bluetooth, 068E:00D5)
 
@@ -902,7 +930,7 @@ public enum DeviceProfiles {
 
     public static let all: [DeviceProfile] = [
         basiliskV3XUSB, basiliskV3USB, basiliskV3ProUSB, basiliskV335KUSB, basiliskV3Pro35KPhantomGreenUSB, basiliskV3XBluetooth, basiliskV3ProBluetooth, basiliskV3Pro35KPhantomGreenBluetooth, orochiV2Bluetooth, nagaProUSB, nagaProBluetooth, nagaV2ProUSB, nagaV2ProBluetooth, nagaV3ProUSB,
-        nagaV3ProBluetooth, basiliskV4HyperspeedBluetooth, basiliskV4HyperspeedUSB, basiliskMobileBluetooth, basiliskMobileUSB, basiliskUSB, lanceheadTEUSB, huntsmanMiniUSB, tartarusProUSB, mouseDockUSB, mouseDockProUSB
+        nagaV3ProBluetooth, basiliskV4HyperspeedBluetooth, basiliskV4HyperspeedUSB, basiliskV4HyperspeedWiredUSB, basiliskMobileBluetooth, basiliskMobileUSB, basiliskUSB, lanceheadTEUSB, huntsmanMiniUSB, tartarusProUSB, mouseDockUSB, mouseDockProUSB
     ]
 
     public static func resolve(vendorID: Int, productID: Int, transport: DeviceTransportKind) -> DeviceProfile? { all.first(where: { $0.matches(vendorID: vendorID, productID: productID, transport: transport) }) }
@@ -915,7 +943,7 @@ public enum DeviceProfiles {
 
     public static func maximumDPI(for profileID: DeviceProfileID?) -> Int {
         switch profileID {
-        case .basiliskV4Hyperspeed: return 33_000
+        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired: return 33_000
         case .basiliskV3XHyperspeed: return 18_000
         // Focus X 18K optical sensor.
         case .basiliskMobile: return 18_000
@@ -1040,7 +1068,7 @@ public enum DeviceProfiles {
     public static func supportsIndependentXYDPI(for profileID: DeviceProfileID?) -> Bool {
         switch profileID {
         case .basiliskV4Hyperspeed, .basiliskMobile, .basiliskV3, .basiliskV3Pro, .basiliskV335K, .basiliskV3Pro35K, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition: return true
-        case .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, nil: return false
+        case .basiliskV4HyperspeedWired, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, nil: return false
         }
     }
 

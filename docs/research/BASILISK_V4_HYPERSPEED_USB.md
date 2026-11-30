@@ -81,7 +81,25 @@ banks do not establish usable CRUD. Wheel GETs `02:94`, `02:96`, `02:97` return 
 on targets 0/1; no tactile/free-spin/Smart-Reel controls are exposed.
 
 No physical unplug/replug, sleep/wake, charging transition or power-cycle test was
-performed. The cable, optional high-polling receiver and dock remain separate,
-unvalidated transport identities. Future Synapse captures are most useful for
+performed in the receiver pass. The optional high-polling receiver and dock remain
+separate, unvalidated transport identities. Future Synapse captures are most useful for
 profile metadata/assignment and special-button behavior; none were required for
 this receiver mapping.
+
+## Contributor follow-up: wired cable (`1532:00EB`) and Wave lighting
+
+Contributor hardware validation by Jack Adamson on 2026-10-18
+([evidence](../../captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md)) established:
+
+- **Wave lighting (`0F:02` effect `04`, left/right directions)**: changed write, `0F:82`
+  readback, exact restore, and physical rendering confirmation on both receiver `00EA`
+  and wired cable `00EB`. Reactive (`05`) echoed in `0F:82` but failed physical rendering
+  and remains hidden.
+- **Direct USB cable `1532:00EB`** (`basilisk_v4_hyperspeed_wired`, transaction `1F`):
+  - Extended polling `00:C0` / `00:40`, size 2, args `[00, rate]`: `125` (`40`), `250` (`20`),
+    `500` (`10`), `1000` (`08`) Hz — all four verified via register readback and exact restore.
+  - Linked X/Y DPI stage transitions, sleep timeout (`07:83`/`07:03`), low-battery threshold
+    (`07:81`/`07:01`), LED `0A` brightness and seven built-in effects (off, static, spectrum,
+    wave, pulse random/single/dual), and the nine standard and wheel-tilt button slots.
+  - Extra button slots `14`, `57`, and `128`, independent X/Y DPI editing, high-DPI ceiling
+    writes, and power-cycle persistence remain untested over cable.

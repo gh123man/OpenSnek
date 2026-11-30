@@ -236,6 +236,16 @@ Early attempts exposed empty successful exchanges after ATT acknowledgements;
 the transport now waits for the first vendor notification before idle completion.
 The capture README preserves those failures and successful journal recoveries.
 
+## Contributor follow-up: low-battery threshold (`05 82` / `05 02`)
+
+Contributor hardware validation by Jack Adamson on 2026-10-18
+([`captures/ble/2026-10-18-basilisk-v4-hyperspeed/parity-followup.md`](../../captures/ble/2026-10-18-basilisk-v4-hyperspeed/parity-followup.md))
+validated single-byte low-battery threshold reads and writes on `068E:00EC`:
+`05 82 00 00` / `05 02 00 00` round-tripped `4D -> 33 -> 4D` directly and passed app-path
+apply, clamping (`0C...3F`), delta/full readback verification, and exact raw-original
+restore (`4D`). The low-battery threshold card is therefore enabled for Basilisk V4
+HyperSpeed Bluetooth; other Bluetooth profiles continue to hide it until validated.
+
 ## Physical labels established on the receiver
 
 A later guided receiver press session identified the front small side button as

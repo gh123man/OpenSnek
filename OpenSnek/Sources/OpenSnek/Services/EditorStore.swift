@@ -248,6 +248,8 @@ import OpenSnekCore
         return selectedDevice.supportedSoftwareLightingPresets
     }
 
+    var supportedPollRates: [Int] { deviceStore.selectedDevice?.supportedPollRates ?? [125, 500, 1000] }
+
     var visibleOnboardProfileCount: Int {
         let deviceCount = deviceStore.selectedDevice?.onboard_profile_count ?? 1
         let stateCount = deviceStore.state?.onboard_profile_count ?? 1
