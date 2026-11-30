@@ -7,7 +7,7 @@ struct SettingsView: View {
     let deviceStore: DeviceStore
     let runtimeStore: RuntimeStore
     @AppStorage(AppLog.levelDefaultsKey) private var logLevelRawValue = AppLog.currentLevel.rawValue
-    @AppStorage(ReleaseUpdateChecker.includeReleaseCandidatesDefaultsKey) private var includeReleaseCandidates = false
+    @AppStorage(ReleaseChannel.defaultsKey) private var releaseChannelPreference: String?
     @AppStorage(DeveloperRuntimeOptions.pollingEnabledDefaultsKey) private var developerPollingEnabled = true
     @AppStorage(DeveloperRuntimeOptions.passiveHIDUpdatesEnabledDefaultsKey) private var developerPassiveHIDUpdatesEnabled = true
     @AppStorage(DeveloperRuntimeOptions.rememberWindowSizeEnabledDefaultsKey) private var developerRememberWindowSizeEnabled = true
@@ -40,7 +40,7 @@ struct SettingsView: View {
                     developerRememberWindowSizeEnabled = true
                     developerReleaseUpdateDryRunEnabled = false
                     developerSettingStorageEnabled = true
-                    includeReleaseCandidates = false
+                    releaseChannelPreference = nil
                 }
             }
         } message: {
@@ -94,10 +94,11 @@ struct SettingsView: View {
                 if deviceStore.updateCheckState == .checking || deviceStore.isInstallingUpdate { ProgressView().controlSize(.small) }
             }.disabled(deviceStore.updateCheckState == .checking || deviceStore.isInstallingUpdate)
             if let updateStatus { Text(updateStatus).font(.callout).foregroundStyle(.secondary) }
-            Toggle("Include release candidates", isOn: $includeReleaseCandidates).disabled(deviceStore.isInstallingUpdate).onChange(of: includeReleaseCandidates) { _, _ in runtimeStore.updatePreferencesDidChange() }
-            Text("Receive suggestions for newer release candidates as well as stable releases. RC builds always receive newer RC suggestions.").font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(.secondary)
+            Picker("Release channel", selection: releaseChannel) { ForEach(ReleaseChannel.allCases, id: \.self) { channel in Text(channel.label).tag(channel) } }.disabled(deviceStore.isInstallingUpdate).onChange(of: releaseChannelPreference) { _, _ in runtimeStore.updatePreferencesDidChange() }
         }
     }
+
+    private var releaseChannel: Binding<ReleaseChannel> { Binding(get: { ReleaseChannel.selected(currentVersion: ReleaseUpdateChecker.currentAppVersion(), preference: releaseChannelPreference) }, set: { releaseChannelPreference = $0.rawValue }) }
 
     private var updateStatus: String? {
         if case .failed(let message) = deviceStore.updateInstallState { return message }

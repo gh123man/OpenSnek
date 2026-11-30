@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Choose Stable, RC, or Nightly in Settings → Updates. Signed nightly builds are available on days when `main` has new commits.
+
 ## [1.5.1]
 
 ### Added
