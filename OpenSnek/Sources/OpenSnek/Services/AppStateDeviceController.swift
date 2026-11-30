@@ -62,6 +62,9 @@ import OpenSnekHardware
     @WeakBound("AppStateDeviceController", dependency: "applyController") var applyController: AppStateApplyController
     @WeakBound("AppStateDeviceController", dependency: "runtimeController") var runtimeController: AppStateRuntimeController
 
+    // Follow-on operations honor display sleep without changing existing system-sleep behavior.
+    var canStartHardwareOperation: Bool { !runtimeController.isDisplayAsleep }
+
     var stateCacheByDeviceID: [String: MouseState] = [:]
     var lastUpdatedByDeviceID: [String: Date] = [:]
     var lastStateMutationAtByDeviceID: [String: Date] = [:]
@@ -177,7 +180,7 @@ import OpenSnekHardware
     }
 
     func refreshConnectionDiagnostics(for device: MouseDevice) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         guard !isStrictlyUnsupported(device) else {
             setDpiUpdateTransportStatus(.unsupported, for: device.id)
             return

@@ -3,14 +3,31 @@ import Network
 import OpenSnekCore
 import OpenSnekHardware
 
+/// Provides the hardware operations for restoring onboard lighting after a software effect.
+protocol SoftwareLightingOnboardProfileAccess: Sendable {
+    func refreshActiveOnboardProfile(device: MouseDevice) async throws -> MouseState
+    func readOnboardProfileCore(device: MouseDevice, profileID: Int) async throws -> OnboardProfileSnapshot
+    func updateOnboardProfile(device: MouseDevice, profileID: Int, mutation: OnboardProfileMutation) async throws -> OnboardProfileSnapshot
+    func activateOnboardProfile(device: MouseDevice, profileID: Int) async throws -> MouseState
+}
+
+/// Uses the bridge's normal profile transactions for lighting restoration.
+extension BridgeClient: SoftwareLightingOnboardProfileAccess {}
+
 /// Serializes local bridge backend state and operations.
-final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptionsSupportingBackend {
+final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptionsSupportingBackend, DisplaySleepStateReceivingBackend {
     static let shared = LocalBridgeBackend()
     private static let usbDisconnectDebounceInterval: TimeInterval = 0.75
     private static let softwareLightingUSBReachabilityProbeInterval: TimeInterval = 1.0
-    private static let softwareLightingUSBHeartbeatInterval: TimeInterval = 2.0
+    private let softwareLightingUSBHeartbeatInterval: TimeInterval
+    private let softwareLightingUSBHeartbeatRead: @Sendable (MouseDevice) async throws -> USBControlAvailability
+    private let softwareLightingOnboardProfileAccess: any SoftwareLightingOnboardProfileAccess
+    private var displaySleepState: DisplaySleepState?
 
-    private let client = BridgeClient()
+    private let client: BridgeClient
+    private let discoverDevices: @Sendable () async throws -> [MouseDevice]
+    private let presenceRefreshDelay: @Sendable () async throws -> Void
+    private let prepareBluetoothControlConnection: @Sendable (String?) async -> Bool
     private var launchProfile = ServiceProfilePreparation()
     private var profileMutationCount = 0
     private let softwareLightingEngine: SoftwareLightingEngine
@@ -34,7 +51,12 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     private let stateUpdatesStream = BroadcastStream<BackendStateUpdate>()
     private var devicePresenceRefreshTask: Task<Void, Never>?
     private var pendingUSBDisconnectRefreshTasks: [String: Task<Void, Never>] = [:]
-    private var activeBluetoothWarmupKeys: Set<String> = []
+    private var activeBluetoothWarmupTokensByKey: [String: UUID] = [:]
+    private var bluetoothWarmupTasksByKey: [String: Task<Void, Never>] = [:]
+    // Reconcile through fresh discovery on wake; never replay a stale connect event directly.
+    private var needsPresenceRefresh = false
+    var hasDeferredPresenceWork: Bool { needsPresenceRefresh || !deferredBluetoothWarmupDeviceIDs.isEmpty }
+    private var deferredBluetoothWarmupDeviceIDs: Set<String> = []
     private var activeApplyCount = 0
     private var maxConcurrentApplyCount = 0
     private var serviceSelectedDeviceID: String?
@@ -42,8 +64,19 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
 
     nonisolated var usesRemoteServiceTransport: Bool { false }
 
-    init() {
-        softwareLightingEngine = SoftwareLightingEngine(frameWriter: BridgeSoftwareLightingFrameWriter(client: client))
+    init(
+        client: BridgeClient = BridgeClient(), softwareLightingEngine: SoftwareLightingEngine? = nil, softwareLightingUSBHeartbeatInterval: TimeInterval = 2.0, softwareLightingUSBHeartbeatRead: (@Sendable (MouseDevice) async throws -> USBControlAvailability)? = nil,
+        softwareLightingOnboardProfileAccess: (any SoftwareLightingOnboardProfileAccess)? = nil, discoverDevices: (@Sendable () async throws -> [MouseDevice])? = nil, prepareBluetoothControlConnection: (@Sendable (String?) async -> Bool)? = nil,
+        presenceRefreshDelay: @escaping @Sendable () async throws -> Void = { try await Task.sleep(for: .milliseconds(200)) }
+    ) {
+        self.client = client
+        self.presenceRefreshDelay = presenceRefreshDelay
+        self.discoverDevices = discoverDevices ?? { try await client.listDevices() }
+        self.prepareBluetoothControlConnection = prepareBluetoothControlConnection ?? { await client.prepareBluetoothControlConnection(preferredPeripheralName: $0) }
+        self.softwareLightingOnboardProfileAccess = softwareLightingOnboardProfileAccess ?? client
+        self.softwareLightingUSBHeartbeatInterval = softwareLightingUSBHeartbeatInterval
+        self.softwareLightingUSBHeartbeatRead = softwareLightingUSBHeartbeatRead ?? { try await client.usbControlAvailability(device: $0) }
+        self.softwareLightingEngine = softwareLightingEngine ?? SoftwareLightingEngine(frameWriter: BridgeSoftwareLightingFrameWriter(client: client))
         Task { [weak self] in
             guard let self else { return }
             let stream = await self.client.passiveDpiEventStream()
@@ -73,19 +106,33 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
         }
     }
 
+    func setDisplaySleepState(_ state: DisplaySleepState) async {
+        displaySleepState = state
+        await softwareLightingEngine.setDisplaySleepState(state)
+    }
+
+    private var isDisplayAsleep: Bool { displaySleepState?.snapshot().isAsleep == true }
+
     func listDevices() async throws -> [MouseDevice] {
+        guard !isDisplayAsleep else { return cachedDevices }
         let startedAt = Date()
-        if let cachedDevicesAt, Date().timeIntervalSince(cachedDevicesAt) < 1.0, !cachedDevices.isEmpty {
+        if !hasDeferredPresenceWork, let cachedDevicesAt, Date().timeIntervalSince(cachedDevicesAt) < 1.0, !cachedDevices.isEmpty {
             #if DEBUG
                 OpenSnekUITestSupport.recordListDevices(cachedDevices, elapsed: Date().timeIntervalSince(startedAt), source: "local-cache")
             #endif
             return cachedDevices
         }
+        // Wake discovery supersedes callbacks for the deferred event, including delayed refreshes.
+        if hasDeferredPresenceWork { devicePresenceRefreshTask?.cancel() }
         do {
             let previousIDs = Set(cachedDevices.map(\.id))
-            let devices = try await client.listDevices()
+            let devices = try await discoverDevices()
+            let deferredIDs = deferredBluetoothWarmupDeviceIDs
+            deferredBluetoothWarmupDeviceIDs.removeAll()
+            needsPresenceRefresh = false
+            for device in devices where deferredIDs.contains(device.id) { invalidateCachedTelemetry(for: device.id) }
             updateCachedDevices(devices, updatedAt: Date(), publishUpdate: false)
-            scheduleBluetoothWarmups(for: devices.filter { device in device.transport == .bluetooth && !previousIDs.contains(device.id) })
+            scheduleBluetoothWarmups(for: devices.filter { device in device.transport == .bluetooth && (!previousIDs.contains(device.id) || deferredIDs.contains(device.id)) })
             publishSnapshotIfService()
             #if DEBUG
                 OpenSnekUITestSupport.recordListDevices(devices, elapsed: Date().timeIntervalSince(startedAt), source: "local")
@@ -387,6 +434,11 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     }
 
     private func restoreOnDeviceLightingAfterSoftwareLightingStop(device: MouseDevice) async {
+        // Sleep prevents starting a restore, but cannot abandon one already in flight.
+        guard !isDisplayAsleep else {
+            AppLog.info("Backend", "software lighting stopped while displays are asleep; skipping onboard restore device=\(device.id)")
+            return
+        }
         let cachedState = cachedStateByDeviceID[device.id] ?? reconnectSeedStateByDeviceID[device.id]
         let cachedProfileID = cachedState?.active_onboard_profile
         let onboardProfileCount = max(1, cachedState?.onboard_profile_count ?? device.onboard_profile_count)
@@ -396,7 +448,7 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
             activeProfileID = cachedProfileID
         } else {
             do {
-                let state = try await client.refreshActiveOnboardProfile(device: device)
+                let state = try await softwareLightingOnboardProfileAccess.refreshActiveOnboardProfile(device: device)
                 cacheAndPublishState(state, for: device.id, updatedAt: Date())
                 guard let refreshedProfileID = state.active_onboard_profile else {
                     AppLog.debug("Backend", "software lighting stop skipped onboard restore: no active profile for device=\(device.id)")
@@ -415,10 +467,10 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
         }
 
         do {
-            let snapshot = try await client.readOnboardProfileCore(device: device, profileID: activeProfileID)
+            let snapshot = try await softwareLightingOnboardProfileAccess.readOnboardProfileCore(device: device, profileID: activeProfileID)
             let mutation = OnboardProfileMutation(brightnessByLEDID: snapshot.brightnessByLEDID.isEmpty ? nil : snapshot.brightnessByLEDID, staticColorByLEDID: snapshot.staticColorByLEDID.isEmpty ? nil : snapshot.staticColorByLEDID)
-            if !mutation.isEmpty { _ = try await client.updateOnboardProfile(device: device, profileID: activeProfileID, mutation: mutation) }
-            let state = try await client.activateOnboardProfile(device: device, profileID: activeProfileID)
+            if !mutation.isEmpty { _ = try await softwareLightingOnboardProfileAccess.updateOnboardProfile(device: device, profileID: activeProfileID, mutation: mutation) }
+            let state = try await softwareLightingOnboardProfileAccess.activateOnboardProfile(device: device, profileID: activeProfileID)
             cacheAndPublishState(state, for: device.id, updatedAt: Date())
         } catch { AppLog.warning("Backend", "software lighting stop onboard restore failed device=\(device.id) profile=\(activeProfileID): \(error.localizedDescription)") }
     }
@@ -454,13 +506,26 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
 
     func debugUSBReadButtonBinding(device: MouseDevice, slot: Int, profile: Int) async throws -> [UInt8]? { try await client.debugUSBReadButtonBinding(device: device, slot: slot, profile: profile) }
 
-    private func handleDevicePresenceEvent(_ event: HIDDevicePresenceEvent) {
+    func handleDevicePresenceEvent(_ event: HIDDevicePresenceEvent) {
         launchProfile.invalidate(deviceID: event.deviceID)
+        if event.change == .disconnected {
+            deferredBluetoothWarmupDeviceIDs.remove(event.deviceID)
+            activeBluetoothWarmupTokensByKey.removeValue(forKey: event.deviceID)
+        }
+        // A same-ID replug can be invisible to discovery. Invalidate reachability even
+        // while asleep so the next successful heartbeat reapplies the active frame.
+        if event.transport == .usb, event.change == .connected {
+            pendingUSBDisconnectRefreshTasks.removeValue(forKey: event.deviceID)?.cancel()
+            invalidateCachedTelemetry(for: event.deviceID)
+            recordUSBControlAvailability(.unknown, for: event.deviceID, updatedAt: event.observedAt, publishSnapshot: !isDisplayAsleep)
+        }
+        if isDisplayAsleep {
+            needsPresenceRefresh = true
+            if event.change == .disconnected { invalidateCachedTelemetry(for: event.deviceID) } else if event.transport == .bluetooth { deferredBluetoothWarmupDeviceIDs.insert(event.deviceID) }
+            return
+        }
         if event.transport == .usb {
             if event.change == .connected {
-                pendingUSBDisconnectRefreshTasks.removeValue(forKey: event.deviceID)?.cancel()
-                invalidateCachedTelemetry(for: event.deviceID)
-                recordUSBControlAvailability(.unknown, for: event.deviceID, updatedAt: event.observedAt, publishSnapshot: true)
                 devicePresenceRefreshTask?.cancel()
                 devicePresenceRefreshTask = Task { [weak self] in
                     guard let self, !Task.isCancelled else { return }
@@ -477,15 +542,29 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
         devicePresenceRefreshTask?.cancel()
         devicePresenceRefreshTask = Task { [weak self] in
             guard let self, !Task.isCancelled else { return }
-            await self.refreshCachedDevicesAfterPresenceChange(observedAt: event.observedAt, event: event)
+            guard await self.refreshCachedDevicesAfterPresenceChange(observedAt: event.observedAt, event: event) else { return }
 
             guard event.transport == .bluetooth, event.change == .connected else { return }
 
-            do { try await Task.sleep(nanoseconds: 200_000_000) } catch { return }
+            do { try await self.presenceRefreshDelay() } catch { return }
 
             guard !Task.isCancelled else { return }
             await self.refreshCachedDevicesAfterPresenceChange(observedAt: Date(), event: event)
         }
+    }
+
+    /// Waits for the current callback chain without cancelling or starting operations.
+    func waitForPresenceWork() async {
+        let disconnectTasks = Array(pendingUSBDisconnectRefreshTasks.values)
+        for task in disconnectTasks { await task.value }
+        let refreshTask = devicePresenceRefreshTask
+        await refreshTask?.value
+        await waitForPresenceWarmups()
+    }
+
+    func waitForPresenceWarmups() async {
+        let warmupTasks = Array(bluetoothWarmupTasksByKey.values)
+        for task in warmupTasks { await task.value }
     }
 
     private func scheduleUSBDisconnectRefresh(for event: HIDDevicePresenceEvent) {
@@ -517,17 +596,28 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
 
     private func scheduleBluetoothWarmup(deviceID: String? = nil, preferredPeripheralName: String?) {
         let normalizedKey = deviceID ?? preferredPeripheralName?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? "*"
-        guard activeBluetoothWarmupKeys.insert(normalizedKey).inserted else { return }
+        guard activeBluetoothWarmupTokensByKey[normalizedKey] == nil else { return }
+        let token = UUID()
+        activeBluetoothWarmupTokensByKey[normalizedKey] = token
 
-        let client = self.client
-        Task { [deviceID, preferredPeripheralName, normalizedKey] in
-            let warmed = await client.prepareBluetoothControlConnection(preferredPeripheralName: preferredPeripheralName)
-            self.finishBluetoothWarmup(key: normalizedKey, deviceID: deviceID, warmed: warmed)
+        bluetoothWarmupTasksByKey[normalizedKey] = Task { [deviceID, preferredPeripheralName, normalizedKey] in
+            defer { if self.activeBluetoothWarmupTokensByKey[normalizedKey] == nil { self.bluetoothWarmupTasksByKey.removeValue(forKey: normalizedKey) } }
+            guard self.activeBluetoothWarmupTokensByKey[normalizedKey] == token else { return }
+            guard !self.isDisplayAsleep else {
+                self.activeBluetoothWarmupTokensByKey.removeValue(forKey: normalizedKey)
+                self.needsPresenceRefresh = true
+                if let deviceID { self.deferredBluetoothWarmupDeviceIDs.insert(deviceID) }
+                return
+            }
+            if let deviceID { self.deferredBluetoothWarmupDeviceIDs.remove(deviceID) }
+            let warmed = await self.prepareBluetoothControlConnection(preferredPeripheralName)
+            self.finishBluetoothWarmup(key: normalizedKey, token: token, deviceID: deviceID, warmed: warmed)
         }
     }
 
-    private func finishBluetoothWarmup(key: String, deviceID: String?, warmed: Bool) {
-        activeBluetoothWarmupKeys.remove(key)
+    private func finishBluetoothWarmup(key: String, token: UUID, deviceID: String?, warmed: Bool) {
+        guard activeBluetoothWarmupTokensByKey[key] == token else { return }
+        activeBluetoothWarmupTokensByKey.removeValue(forKey: key)
         guard warmed, let deviceID else { return }
         bluetoothControlReadyDeviceIDs.insert(deviceID)
         promoteReconnectSeedIfAvailable(deviceID: deviceID)
@@ -643,6 +733,7 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     private func shouldServeCachedTelemetryDuringSoftwareLighting(deviceID: String) -> Bool { softwareLightingStatusByDeviceID[deviceID]?.state == .running }
 
     private func verifyUSBReachabilityDuringSoftwareLightingIfNeeded(device: MouseDevice, now: Date) async throws {
+        guard !isDisplayAsleep else { return }
         guard device.transport == .usb else { return }
         if let lastProbeAt = softwareLightingUSBReachabilityProbeAtByDeviceID[device.id], now.timeIntervalSince(lastProbeAt) < Self.softwareLightingUSBReachabilityProbeInterval, usbControlAvailabilityByDeviceID[device.id] == .receiverPresentMouseReachable { return }
 
@@ -681,7 +772,7 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     private func runSoftwareLightingUSBHeartbeat(deviceID: String, token: UUID) async {
         defer { finishSoftwareLightingUSBHeartbeat(deviceID: deviceID, token: token) }
         while !Task.isCancelled {
-            do { try await Task.sleep(nanoseconds: UInt64(Self.softwareLightingUSBHeartbeatInterval * 1_000_000_000)) } catch { return }
+            do { try await Task.sleep(nanoseconds: UInt64(softwareLightingUSBHeartbeatInterval * 1_000_000_000)) } catch { return }
             guard shouldContinueSoftwareLightingUSBHeartbeat(deviceID: deviceID, token: token) else { return }
             guard let device = cachedDevices.first(where: { $0.id == deviceID }), device.transport == .usb else { return }
             await probeSoftwareLightingUSBHeartbeat(device: device)
@@ -700,10 +791,15 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
         return status.state == .running || status.state == .suspended
     }
 
+    func readSoftwareLightingUSBHeartbeatAvailability(_ read: () async throws -> USBControlAvailability) async throws -> USBControlAvailability? {
+        guard !isDisplayAsleep else { return nil }
+        return try await read()
+    }
+
     private func probeSoftwareLightingUSBHeartbeat(device: MouseDevice) async {
         let observedAt = Date()
         do {
-            let availability = try await client.usbControlAvailability(device: device)
+            guard let availability = try await readSoftwareLightingUSBHeartbeatAvailability({ try await self.softwareLightingUSBHeartbeatRead(device) }) else { return }
             softwareLightingUSBReachabilityProbeAtByDeviceID[device.id] = observedAt
             recordUSBControlAvailability(availability, for: device.id, updatedAt: observedAt, publishSnapshot: true)
             if availability.blocksUSBControlInteraction { await suspendSoftwareLightingForUSBHeartbeat(deviceID: device.id, availability: availability) }
@@ -832,10 +928,15 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
 
     private func publishStateUpdate(_ update: BackendStateUpdate) { stateUpdatesStream.yield(update) }
 
-    private func refreshCachedDevicesAfterPresenceChange(observedAt: Date, event: HIDDevicePresenceEvent? = nil) async {
+    @discardableResult private func refreshCachedDevicesAfterPresenceChange(observedAt: Date, event: HIDDevicePresenceEvent? = nil) async -> Bool {
+        guard !isDisplayAsleep else {
+            needsPresenceRefresh = true
+            return false
+        }
         do {
             let previousIDs = Set(cachedDevices.map(\.id))
-            let devices = try await client.listDevices()
+            let devices = try await discoverDevices()
+            guard !Task.isCancelled else { return false }
             updateCachedDevices(devices, updatedAt: observedAt, publishUpdate: true)
             let bluetoothDevicesToWarm: [MouseDevice]
             if let event, event.transport == .bluetooth, event.change == .connected, let eventDevice = devices.first(where: { $0.id == event.deviceID }) {
@@ -847,9 +948,10 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
             for device in bluetoothDevicesToWarm { promoteReconnectSeedIfAvailable(deviceID: device.id, updatedAt: observedAt) }
             publishSnapshotIfService()
         } catch { AppLog.warning("Backend", "device presence refresh failed: \(error.localizedDescription)") }
+        return true
     }
 
-    private func updateCachedDevices(_ devices: [MouseDevice], updatedAt: Date, publishUpdate: Bool) {
+    func updateCachedDevices(_ devices: [MouseDevice], updatedAt: Date, publishUpdate: Bool) {
         let previousIDs = Set(cachedDevices.map(\.id))
         let nextIDs = Set(devices.map(\.id))
         purgeCaches(forRemovedDeviceIDs: previousIDs.subtracting(nextIDs))

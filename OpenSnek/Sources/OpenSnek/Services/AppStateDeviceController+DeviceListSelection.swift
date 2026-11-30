@@ -5,7 +5,7 @@ import OpenSnekHardware
 /// Adds device list selection behavior to `AppStateDeviceController`.
 @MainActor extension AppStateDeviceController {
     func refreshDevices() async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         guard runtimeController.isBackendReady else {
             AppLog.debug("AppState", "refreshDevices deferred until backend is ready")
             return
@@ -38,7 +38,7 @@ import OpenSnekHardware
     }
 
     func pollDevicePresence() async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         guard !isPollingDevices, !deviceStore.isLoading else { return }
         isPollingDevices = true
         defer { isPollingDevices = false }
@@ -326,14 +326,14 @@ import OpenSnekHardware
 
     func scheduleSelectedDeviceButtonBindingHydration(device: MouseDevice) {
         Task { [weak self] in
-            guard let self, !self.isTearingDown, let editorController = self.optionalEditorController else { return }
+            guard let self, !self.isTearingDown, self.canStartHardwareOperation, let editorController = self.optionalEditorController else { return }
             await editorController.hydrateButtonBindingsIfNeeded(device: device)
         }
     }
 
     func scheduleSelectedDeviceLightingHydration(device: MouseDevice) {
         Task { [weak self] in
-            guard let self, !self.isTearingDown, let editorController = self.optionalEditorController else { return }
+            guard let self, !self.isTearingDown, self.canStartHardwareOperation, let editorController = self.optionalEditorController else { return }
             await editorController.hydrateLightingStateIfNeeded(device: device)
         }
     }
@@ -351,8 +351,9 @@ import OpenSnekHardware
                 }
             }
 
+            guard self.canStartHardwareOperation else { return }
             await editorController.hydrateLightingStateIfNeeded(device: device)
-            guard !Task.isCancelled, !self.isTearingDown, self.deviceStore.selectedDeviceID == device.id else { return }
+            guard !Task.isCancelled, !self.isTearingDown, self.canStartHardwareOperation, self.deviceStore.selectedDeviceID == device.id else { return }
             await editorController.hydrateButtonBindingsIfNeeded(device: device)
         }
     }
@@ -446,7 +447,7 @@ import OpenSnekHardware
     }
 
     func refreshDpiUpdateTransportStatuses(for devices: [MouseDevice]) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         for device in devices { await refreshConnectionDiagnostics(for: device) }
     }
 
@@ -568,10 +569,10 @@ import OpenSnekHardware
 
             if delay > 0 { do { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) } catch { return } }
 
-            guard !Task.isCancelled, !self.isTearingDown, self.deviceStore.selectedDeviceID == device.id, self.selectedDeviceNeedsRecovery(device), !self.refreshingStateDeviceIDs.contains(device.id) else { return }
+            guard !Task.isCancelled, !self.isTearingDown, self.canStartHardwareOperation, self.deviceStore.selectedDeviceID == device.id, self.selectedDeviceNeedsRecovery(device), !self.refreshingStateDeviceIDs.contains(device.id) else { return }
 
             let refreshed = await self.refreshState(for: device)
-            guard !refreshed, !Task.isCancelled, !self.isTearingDown, self.deviceStore.selectedDeviceID == device.id, self.selectedDeviceNeedsRecovery(device) else { return }
+            guard !refreshed, !Task.isCancelled, !self.isTearingDown, self.canStartHardwareOperation, self.deviceStore.selectedDeviceID == device.id, self.selectedDeviceNeedsRecovery(device) else { return }
 
             let failures = max(1, self.refreshFailureCountByDeviceID[device.id] ?? 0)
             let retryDelay = self.selectedRecoveryRetryDelay(for: device, failures: failures)

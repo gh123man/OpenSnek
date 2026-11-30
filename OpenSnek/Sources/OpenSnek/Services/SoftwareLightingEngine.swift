@@ -59,6 +59,7 @@ actor SoftwareLightingEngine {
         let frameInterval: TimeInterval
     }
 
+    private var displaySleepState: DisplaySleepState?
     private let frameWriter: any SoftwareLightingFrameWriting
     private let minimumFrameInterval: TimeInterval
     private let failureLimit: Int
@@ -81,11 +82,16 @@ actor SoftwareLightingEngine {
     private var generationByDeviceKey: [String: UInt64] = [:]
     private var batteryPercentByDeviceKey: [String: Int] = [:]
 
-    init(frameWriter: any SoftwareLightingFrameWriting, minimumFrameInterval: TimeInterval = 1.0 / 30.0, failureLimit: Int = 3) {
+    init(frameWriter: any SoftwareLightingFrameWriting, minimumFrameInterval: TimeInterval = 1.0 / 30.0, failureLimit: Int = 3, displaySleepState: DisplaySleepState? = nil) {
+        self.displaySleepState = displaySleepState
         self.frameWriter = frameWriter
         self.minimumFrameInterval = max(0.001, minimumFrameInterval)
         self.failureLimit = max(1, failureLimit)
     }
+
+    func setDisplaySleepState(_ state: DisplaySleepState) { displaySleepState = state }
+
+    private var awakeTime: TimeInterval { displaySleepState?.snapshot().awakeTime ?? ProcessInfo.processInfo.systemUptime }
 
     func updates() -> AsyncStream<SoftwareLightingEngineStatus> { statusUpdates.makeStream() }
 
@@ -245,11 +251,12 @@ actor SoftwareLightingEngine {
         let layout = context.layout
         let request = context.request
         let frameInterval = context.frameInterval
-        let startedAt = Date()
+        let startedAt = awakeTime
         var consecutiveFailures = 0
         var lastWrittenFrame: USBLightingFramePatch?
 
         if request.presetID == .batteryMeter, chargingByDeviceKey[deviceKey]?.frameOverride != .charging {
+            guard await waitForDisplayWake(context) else { return }
             let clearFrame = SoftwareLightingRenderer.render(request: request, layout: layout, elapsedTime: 0.0, batteryPercent: nil)
             do {
                 try await frameWriter.writeSoftwareLightingFrame(device: device, frame: clearFrame)
@@ -268,9 +275,9 @@ actor SoftwareLightingEngine {
         }
 
         while !Task.isCancelled {
-            guard isCurrent(deviceKey: deviceKey, generation: generation) else { return }
+            guard await waitForDisplayWake(context) else { return }
             let frameStartedAt = Date()
-            let elapsed = frameStartedAt.timeIntervalSince(startedAt)
+            let elapsed = awakeTime - startedAt
             let frame = SoftwareLightingRenderer.render(request: request, layout: layout, elapsedTime: elapsed, batteryPercent: batteryPercentByDeviceKey[deviceKey])
             if chargingByDeviceKey[deviceKey]?.frameOverride == .restoreFrame {
                 lastWrittenFrame = nil
@@ -303,6 +310,15 @@ actor SoftwareLightingEngine {
             let sleepInterval = max(0.0, frameInterval - elapsedThisFrame)
             do { try await Task.sleep(nanoseconds: UInt64(sleepInterval * 1_000_000_000)) } catch { return }
         }
+    }
+
+    private func waitForDisplayWake(_ context: RenderLoopContext) async -> Bool {
+        while !Task.isCancelled {
+            guard isCurrent(deviceKey: context.deviceKey, generation: context.generation) else { return false }
+            guard displaySleepState?.snapshot().isAsleep == true else { return true }
+            do { try await Task.sleep(nanoseconds: UInt64(context.frameInterval * 1_000_000_000)) } catch { return false }
+        }
+        return false
     }
 
     private func suspendForRecoverableFrameFailure(_ error: any Error, deviceID: String, deviceKey: String, generation: UInt64, request: SoftwareLightingEffectRequest) -> Bool {
