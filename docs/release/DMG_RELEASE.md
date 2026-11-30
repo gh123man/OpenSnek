@@ -98,6 +98,8 @@ OpenSnek/.release/logs/
 ## GitHub Actions release flow
 
 The workflow lives at `.github/workflows/release-dmg.yml`.
+Tag pushes and manual release builds run on the MacBook in a disposable VM. Approve the
+`macbook-ci` deployment in GitHub Actions so the job can use its run-specific runner.
 
 Before committing the release changes, refresh the README screenshot from the
 current UI and review `docs/media/screenshots/desktop.png`:
