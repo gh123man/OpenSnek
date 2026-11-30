@@ -374,6 +374,7 @@ import OpenSnekCore
         let snapshot: OnboardProfileSnapshot
         if selected == 1 {
             snapshot = try await environment.backend.updateOnboardProfile(device: device, profileID: selected, mutation: mutation)
+            rememberBaseProfileEdit(snapshot, mutation: mutation, device: device)
         } else {
             snapshot = try await environment.backend.createOnboardProfile(device: device, mutation: mutation, targetProfileID: selected, replaceAssignedProfile: true)
         }

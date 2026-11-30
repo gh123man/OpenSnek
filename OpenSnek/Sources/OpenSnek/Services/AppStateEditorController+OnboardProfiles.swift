@@ -154,7 +154,7 @@ import OpenSnekCore
         buttonBindingsCacheByHydrationKey[buttonBindingsHydrationKey(device: device, profile: profile.profileID)] = profile.buttonBindings
     }
 
-    private func snapshotPreservingExistingLocalProfileDPI(_ snapshot: OnboardProfileSnapshot, device: MouseDevice, expectedDPIReadback: OnboardDPIProfileSnapshot?) -> OnboardProfileSnapshot {
+    func snapshotPreservingExistingLocalProfileDPI(_ snapshot: OnboardProfileSnapshot, device: MouseDevice, expectedDPIReadback: OnboardDPIProfileSnapshot?) -> OnboardProfileSnapshot {
         guard supportsOnboardProfileCRUD(device: device), let readbackDPI = snapshot.dpi, let logicalDPI = expectedDPIReadback ?? existingLocalProfile(matching: snapshot)?.content.dpi, shouldPreserveExistingLogicalDPI(logicalDPI, readbackDPI: readbackDPI, device: device) else { return snapshot }
 
         let activeStage = readbackDPI.activeStage.map { max(0, min(max(0, logicalDPI.pairs.count - 1), $0)) } ?? logicalDPI.activeStage
@@ -493,6 +493,7 @@ import OpenSnekCore
             let priorName = onboardProfileInventoryByDeviceID[device.id]?.summary(for: selected)?.displayName ?? "<missing>"
             AppLog.debug("AppState", "rename onboard profile start device=\(device.id) transport=\(device.transport.rawValue) profile=\(selected) priorName=\"\(priorName)\" requestedName=\"\(requestedName)\" active=\(deviceStore.state?.active_onboard_profile.map(String.init) ?? "<nil>")")
             let snapshot = try await environment.backend.renameOnboardProfile(device: device, profileID: selected, name: name)
+            if selected == 1, let saved = preferenceStore.baseProfileRestoreSnapshot(device: device) { preferenceStore.setBaseProfileRestoreSnapshot(saved.replacingMetadata(snapshot.metadata), device: device) }
             storeCurrentOnboardProfileSnapshot(snapshot, device: device, source: "renameOnboardProfile", projectMetadataForRefresh: true)
             selectedOnboardProfileIDByDeviceID[device.id] = selected
             deviceStore.errorMessage = nil
@@ -565,6 +566,7 @@ import OpenSnekCore
         do {
             let resolvedMutation = mutation.preservingDpiIdentity(from: currentSelectedOnboardProfileSnapshot(device: device))
             let snapshot = try await environment.backend.updateOnboardProfile(device: device, profileID: selected, mutation: resolvedMutation)
+            rememberBaseProfileEdit(snapshot, mutation: resolvedMutation, device: device)
             guard deviceStore.selectedDeviceID == device.id, selectedOnboardProfileIDByDeviceID[device.id] == selected else {
                 AppLog.debug("AppState", "update onboard profile stale-drop device=\(device.id) profile=\(selected)")
                 #if DEBUG

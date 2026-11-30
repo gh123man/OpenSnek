@@ -229,7 +229,7 @@ final class AppStateRestoreTests: XCTestCase {
         let initialBehavior = await MainActor.run { appState.editorStore.connectBehavior }
         XCTAssertEqual(initialBehavior, .useMouseSettings)
 
-        await MainActor.run { appState.editorStore.updateConnectBehavior(.restoreOpenSnekSettings) }
+        await appState.editorStore.updateConnectBehavior(.restoreOpenSnekSettings)
 
         let updatedBehavior = await MainActor.run { appState.editorStore.connectBehavior }
         let showsCard = await MainActor.run { appState.editorStore.showsConnectBehaviorCard }
@@ -237,25 +237,89 @@ final class AppStateRestoreTests: XCTestCase {
         XCTAssertFalse(showsCard)
     }
 
-    func testOnboardStorageHidesConnectBehaviorAndIgnoresRestorePreference() async throws {
-        let device = makeRefactorTestDevice(id: "onboard-storage-connect-behavior", transport: .usb, serial: "ONBOARD-CONNECT-BEHAVIOR-\(UUID().uuidString)", onboardProfileCount: 5, profileID: .basiliskV3Pro)
-        let preferenceStore = DevicePreferenceStore()
-        preferenceStore.persistConnectBehavior(.restoreOpenSnekSettings, device: device)
-        preferenceStore.persistDeviceSettingsSnapshot(makeRefactorSettingsSnapshot(color: RGBColor(r: 10, g: 20, b: 30)), device: device)
-        defer { clearRefactorPreferences(for: device) }
+    @MainActor func testRestoreChoiceIsScopedToTheBaseSlotAcrossTheMappedCatalog() async {
+        let backend = AppStateRefactorStubBackend(devices: [], stateByDeviceID: [:])
+        let app = AppState(launchRole: .app, backend: backend, autoStart: false)
+        let preferences = DevicePreferenceStore()
+        for profile in DeviceProfiles.all where profile.supportsMappedOnboardProfileCRUD {
+            for product in profile.supportedProducts {
+                let device = MouseDevice(
+                    id: String(product), vendor_id: profile.transport == .bluetooth ? 0x068E : 0x1532, product_id: product, product_name: profile.productName, transport: profile.transport, path_b64: "", serial: UUID().uuidString, firmware: nil, profile_id: profile.id,
+                    onboard_profile_count: profile.onboardProfileCount)
+                defer { preferences.setBaseProfileRestoreSnapshot(nil, device: device) }
+                app.deviceStore.devices = [device]
+                app.deviceStore.selectedDeviceID = device.id
+                app.editorController.selectedOnboardProfileIDByDeviceID[device.id] = 2
+                await app.editorStore.updateConnectBehavior(.restoreOpenSnekSettings)
+                XCTAssertEqual(app.editorStore.connectBehavior, .useMouseSettings, device.product_name)
+                app.editorController.selectedOnboardProfileIDByDeviceID[device.id] = 1
+                await app.editorStore.updateConnectBehavior(.restoreOpenSnekSettings)
+                XCTAssertEqual(preferences.baseProfileRestoreSnapshot(device: device)?.profileID, 1, device.product_name)
+                XCTAssertNil(app.editorController.persistedSettingsRestorePlan(device: device), "Multi-slot mice must never replay device-wide patches")
+            }
+        }
+    }
 
-        let backend = AppStateRefactorStubBackend(devices: [device], stateByDeviceID: [device.id: makeRefactorTestState(device: device, telemetry: RefactorTestStateTelemetry(connection: "usb", batteryPercent: 71, dpiValues: [800, 1600, 3200], activeStage: 1))])
-        let appState = await MainActor.run { AppState(launchRole: .app, backend: backend, autoStart: false) }
+    @MainActor func testBaseProfileRestoreUsesOnlySlotOneAfterReconnect() async throws {
+        for transport in [DeviceTransportKind.usb, .bluetooth] {
+            let device = makeRefactorTestDevice(id: "base-restore", transport: transport, serial: UUID().uuidString, onboardProfileCount: 5, profileID: .basiliskV3Pro)
+            defer { clearRefactorPreferences(for: device) }
+            let telemetry = RefactorTestStateTelemetry(connection: transport.rawValue, batteryPercent: 71, dpiValues: [600, 1200], activeStage: 1)
+            func state(slot: Int?) -> MouseState { makeRefactorTestState(device: device, telemetry: telemetry, options: RefactorTestStateOptions(activeOnboardProfile: slot, onboardProfileCount: 5)) }
+            let backend = AppStateRefactorStubBackend(devices: [device], stateByDeviceID: [device.id: state(slot: 1)])
+            let base = makeRefactorOnboardProfileSnapshot(profileID: 1, name: "My base profile")
+            await backend.setOnboardSnapshot(base, forDeviceID: device.id)
+            let app = AppState(launchRole: .app, backend: backend, autoStart: false)
+            await app.deviceStore.refreshDevices()
+            await app.editorStore.refreshOnboardProfiles()
+            XCTAssertEqual(app.editorStore.connectBehavior, .useMouseSettings)
+            await app.editorStore.updateConnectBehavior(.restoreOpenSnekSettings)
+            XCTAssertEqual(app.editorStore.connectBehavior, .restoreOpenSnekSettings)
+            let button = ButtonBindingDraft(kind: .keyboardSimple, hidKey: 14, turboEnabled: false, turboRate: 0x8E)
+            let edit = await app.editorController.applyOnboardProfileMutationForCurrentSelection(OnboardProfileMutation(buttonBindings: [4: button]))
+            XCTAssertTrue(edit)
+            await app.editorController.renameSelectedOnboardProfile(name: "Edited base")
+            let editCount = await backend.recordedOnboardUpdates().count
+            let changed = makeRefactorOnboardProfileSnapshot(profileID: 1, name: "Synapse", dpiValues: [600, 1200])
+            await backend.setOnboardSnapshot(changed, forDeviceID: device.id)
+            let reconnected = AppState(launchRole: .app, backend: backend, autoStart: false)
+            await backend.setState(state(slot: 2), forDeviceID: device.id)
+            await reconnected.deviceStore.refreshDevices()
+            let inactiveUpdates = await backend.recordedOnboardUpdates()
+            XCTAssertEqual(inactiveUpdates.count, editCount)
+            await backend.setState(state(slot: 1), forDeviceID: device.id)
+            _ = await reconnected.deviceController.refreshState(for: device)
+            let afterSwitch = await backend.recordedOnboardUpdates()
+            XCTAssertEqual(afterSwitch.count, editCount, "Switching to slot 1 after reconnect must not replay a pending restore")
 
-        await appState.deviceStore.refreshDevices()
-        await MainActor.run { appState.editorStore.updateConnectBehavior(.restoreOpenSnekSettings) }
+            _ = reconnected.deviceController.applyDeviceList([], source: "refresh")
+            await backend.setState(state(slot: nil), forDeviceID: device.id)
+            await reconnected.deviceStore.refreshDevices()
+            let unknownUpdates = await backend.recordedOnboardUpdates()
+            XCTAssertEqual(unknownUpdates.count, editCount)
+            await backend.setState(state(slot: 1), forDeviceID: device.id)
+            if transport == .bluetooth {
+                reconnected.deviceController.applyBackendDeviceStateUpdate(deviceID: device.id, state: state(slot: 1), updatedAt: Date())
+                try await waitForRefactorCondition { await backend.recordedOnboardUpdates().count > editCount }
+            } else {
+                _ = await reconnected.deviceController.refreshState(for: device)
+            }
+            let updates = await backend.recordedOnboardUpdates().dropFirst(editCount)
+            XCTAssertEqual(updates.map(\.profileID), [1])
+            let mutation = try XCTUnwrap(updates.first?.mutation)
+            XCTAssertEqual(mutation.metadata?.name, "Edited base")
+            XCTAssertEqual(mutation.buttonBindings, [4: button])
+            XCTAssertEqual(mutation.dpi?.pairs, base.dpi?.pairs)
+            XCTAssertEqual(mutation.dpi?.activeStage, 1)
+            let patches = await backend.recordedPatches()
+            XCTAssertTrue(patches.isEmpty)
+            let activations = await backend.recordedOnboardActivations()
+            XCTAssertTrue(activations.isEmpty)
 
-        let connectBehavior = await MainActor.run { appState.editorStore.connectBehavior }
-        let showsCard = await MainActor.run { appState.editorStore.showsConnectBehaviorCard }
-        let applyCount = await backend.applyCount()
-        XCTAssertEqual(connectBehavior, .useMouseSettings)
-        XCTAssertFalse(showsCard)
-        XCTAssertEqual(applyCount, 0)
+            await reconnected.editorStore.updateConnectBehavior(.useMouseSettings)
+            XCTAssertEqual(reconnected.editorStore.connectBehavior, .useMouseSettings)
+            XCTAssertNil(DevicePreferenceStore().baseProfileRestoreSnapshot(device: device))
+        }
     }
 
     func testUSBHyperspeedUsesProfilePickerInsteadOfOnConnectCard() async throws {

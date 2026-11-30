@@ -280,7 +280,8 @@ import OpenSnekHardware
         runtimeController.updateStatusItemTransientDpi(previous: previous, next: merged, deviceID: presentationDeviceID)
 
         applySelectedBackendStateUpdate(merged, presentationDevice: presentationDevice)
-        if shouldRestoreSettingsAfterRecovery { Task { @MainActor [weak self] in await self?.restorePersistedSettingsIfNeeded(for: presentationDevice) } }
+        let reportsPendingSlot = updatedState.active_onboard_profile != nil && pendingSettingsRestoreDeviceIDs.contains(presentationDeviceID) && presentationDevice.onboard_profile_count > 1
+        if shouldRestoreSettingsAfterRecovery || reportsPendingSlot { Task { @MainActor [weak self] in await self?.restorePersistedSettingsIfNeeded(for: presentationDevice, reportedProfileID: updatedState.active_onboard_profile) } }
     }
 
     func logBackendStateUpdate(sourceDeviceID: String, presentationDevice: MouseDevice, incoming updatedState: MouseState, merged: MouseState) {

@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Multi-slot mice now offer Restore Last Profile on slot 1. Enable it in the profile picker to restore the base profile after Synapse changes it when the mouse reconnects with slot 1 active.
+
 - Added contributor-validated wired USB (`1532:00EB`) support for the Razer Basilisk V4 HyperSpeed, including extended `00:C0/40` polling at 125/250/500/1000 Hz, power settings, underglow lighting, and the nine standard and wheel-tilt button slots.
 - Added the built-in Wave lighting effect to Basilisk V4 HyperSpeed USB profiles (receiver and wired).
 - Added contributor-validated Bluetooth low-battery threshold control (`05 82`/`05 02`) for the Basilisk V4 HyperSpeed (`068E:00EC`).

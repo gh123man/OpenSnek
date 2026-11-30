@@ -151,7 +151,9 @@ private struct RefreshStateReadContext {
         let merged = fetched.merged(with: previous)
         let shouldFocusOnActivity = shouldFocusServiceSelectionOnActivity(previous: previous, next: merged)
         await finishSuccessfulRefreshState(
-            SuccessfulRefreshContext(merged: merged, sourceDevice: context.sourceDevice, presentationDevice: presentationDevice, previous: previous, sourceDeviceID: context.refreshDeviceID, start: context.start, shouldFocusOnActivity: shouldFocusOnActivity, clearSeededReconnectState: true))
+            SuccessfulRefreshContext(
+                merged: merged, reportedProfileID: fetched.active_onboard_profile, sourceDevice: context.sourceDevice, presentationDevice: presentationDevice, previous: previous, sourceDeviceID: context.refreshDeviceID, start: context.start, shouldFocusOnActivity: shouldFocusOnActivity,
+                clearSeededReconnectState: true))
         logSuccessfulRefreshState(merged: merged, presentationDeviceID: presentationDeviceID, start: context.start)
         return true
     }
@@ -223,7 +225,8 @@ private struct RefreshStateReadContext {
         guard shouldPreferRecentDynamicDpiMutation(over: fetched, latestCachedState: latestCachedState, latestCachedMutationAt: latestMutationAt, latestCachedStableUpdateAt: latestCachedStableUpdateAt), let latestCachedState else { return nil }
 
         let merged = latestCachedState.mergedWithStableReadTelemetry(from: fetched)
-        await finishSuccessfulRefreshState(SuccessfulRefreshContext(merged: merged, sourceDevice: sourceDevice, presentationDevice: presentationDevice, previous: nil, sourceDeviceID: sourceDeviceID, start: start, shouldFocusOnActivity: false, clearSeededReconnectState: false))
+        await finishSuccessfulRefreshState(
+            SuccessfulRefreshContext(merged: merged, reportedProfileID: fetched.active_onboard_profile, sourceDevice: sourceDevice, presentationDevice: presentationDevice, previous: nil, sourceDeviceID: sourceDeviceID, start: start, shouldFocusOnActivity: false, clearSeededReconnectState: false))
         logRecentDynamicDpiMerge(merged: merged, presentationDeviceID: presentationDevice.id)
         return true
     }
@@ -245,7 +248,9 @@ private struct RefreshStateReadContext {
         let start = context.start
         if let latestCachedState, latestCachedState.differsOnlyInDynamicDpiState(from: cachedStateBeforeRefresh) {
             let merged = latestCachedState.mergedWithStableReadTelemetry(from: fetched)
-            await finishSuccessfulRefreshState(SuccessfulRefreshContext(merged: merged, sourceDevice: sourceDevice, presentationDevice: presentationDevice, previous: nil, sourceDeviceID: sourceDeviceID, start: start, shouldFocusOnActivity: false, clearSeededReconnectState: false))
+            await finishSuccessfulRefreshState(
+                SuccessfulRefreshContext(merged: merged, reportedProfileID: fetched.active_onboard_profile, sourceDevice: sourceDevice, presentationDevice: presentationDevice, previous: nil, sourceDeviceID: sourceDeviceID, start: start, shouldFocusOnActivity: false, clearSeededReconnectState: false)
+            )
             return true
         }
         AppLog.debug("AppState", "refreshState superseded-drop device=\(presentationDevice.id) startedAt=\(start.timeIntervalSince1970) " + "cachedAt=\(latestCachedStableUpdateAt?.timeIntervalSince1970 ?? 0) mutationAt=\(latestMutationAt.timeIntervalSince1970)")
@@ -280,7 +285,7 @@ private struct RefreshStateReadContext {
         if shouldFocusOnActivity { focusServiceSelectionOnActivity(deviceID: presentationDeviceID) }
         if let previous { runtimeController.updateStatusItemTransientDpi(previous: previous, next: merged, deviceID: presentationDeviceID) }
         applySelectedSuccessfulRefreshState(merged, presentationDevice: presentationDevice)
-        await restorePersistedSettingsIfNeeded(for: presentationDevice)
+        await restorePersistedSettingsIfNeeded(for: presentationDevice, reportedProfileID: context.reportedProfileID)
     }
 
     func shouldRestoreSettingsAfterSuccessfulRecovery(sourceDeviceID: String, presentationDeviceID: String, device: MouseDevice) -> Bool {
@@ -326,6 +331,7 @@ private struct RefreshStateReadContext {
     }
 
     func handleRefreshStateFailure(_ error: Error, device: MouseDevice, refreshDeviceID: String) -> Bool {
+        guard !isTearingDown else { return false }
         if runtimeController.recordHIDAccessDenial(error) { return false }
         let context = refreshFailureContext(error, device: device, refreshDeviceID: refreshDeviceID)
         applyRefreshFailureBackoffIfNeeded(context, error: error, device: device, refreshDeviceID: refreshDeviceID)

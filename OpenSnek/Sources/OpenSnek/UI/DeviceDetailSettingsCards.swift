@@ -8,7 +8,7 @@ struct OnConnectBehaviorCard: View {
     let editorStore: EditorStore
     @State private var showsExpandedInfo = false
 
-    private var connectBehaviorBinding: Binding<DeviceConnectBehavior> { Binding(get: { editorStore.connectBehavior }, set: { editorStore.updateConnectBehavior($0) }) }
+    private var connectBehaviorBinding: Binding<DeviceConnectBehavior> { Binding(get: { editorStore.connectBehavior }, set: { behavior in Task { await editorStore.updateConnectBehavior(behavior) } }) }
 
     private var selectedDescription: String {
         switch editorStore.connectBehavior {

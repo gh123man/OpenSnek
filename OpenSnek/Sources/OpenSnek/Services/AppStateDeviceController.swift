@@ -47,6 +47,7 @@ import OpenSnekHardware
     /// Carries successful refresh context.
     struct SuccessfulRefreshContext {
         let merged: MouseState
+        let reportedProfileID: Int?
         let sourceDevice: MouseDevice
         let presentationDevice: MouseDevice
         let previous: MouseState?
@@ -87,7 +88,7 @@ import OpenSnekHardware
     var unavailableDeviceIDs: Set<String> = []
     var dpiUpdateTransportStatusByDeviceID: [String: DpiUpdateTransportStatus] = [:]
     var pendingSettingsRestoreDeviceIDs: Set<String> = []
-    var pendingSettingsRestoreGenerationByDeviceID: [String: Int] = [:]
+    var pendingSettingsRestoreGenerationByDeviceID: [String: UUID] = [:]
     var restoringSettingsDeviceIDs: Set<String> = []
     var settingsRestoreRevisionByDeviceID: [String: Int] = [:]
     var seededReconnectStateDeviceIDs: Set<String> = []
@@ -137,7 +138,7 @@ import OpenSnekHardware
     func armPendingSettingsRestore(for deviceIDs: some Sequence<String>) {
         for deviceID in deviceIDs {
             pendingSettingsRestoreDeviceIDs.insert(deviceID)
-            pendingSettingsRestoreGenerationByDeviceID[deviceID, default: 0] += 1
+            pendingSettingsRestoreGenerationByDeviceID[deviceID] = UUID()
         }
     }
 
@@ -156,7 +157,7 @@ import OpenSnekHardware
     func cancelPendingSettingsRestore(for device: MouseDevice) {
         for deviceID in deviceIDsSharingIdentity(with: device) {
             pendingSettingsRestoreDeviceIDs.remove(deviceID)
-            pendingSettingsRestoreGenerationByDeviceID[deviceID, default: 0] += 1
+            pendingSettingsRestoreGenerationByDeviceID[deviceID] = nil
             settingsRestoreRevisionByDeviceID[deviceID, default: 0] += 1
         }
     }

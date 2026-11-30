@@ -619,7 +619,7 @@ func clearRefactorPreferences(for device: MouseDevice) {
     let key = DevicePersistenceKeys.key(for: device)
     let legacyKey = DevicePersistenceKeys.legacyKey(for: device)
     let prefixes = [
-        "lightingColor.\(key)", "lightingColor.\(legacyKey)", "lightingZone.\(key)", "lightingZone.\(legacyKey)", "lightingEffect.\(key)", "lightingEffect.\(legacyKey)", "softwareLightingApplyOnConnect.\(key)", "softwareLightingRequest.\(key)", "connectBehavior.\(key)",
+        "lightingColor.\(key)", "lightingColor.\(legacyKey)", "lightingZone.\(key)", "lightingZone.\(legacyKey)", "lightingEffect.\(key)", "lightingEffect.\(legacyKey)", "softwareLightingApplyOnConnect.\(key)", "softwareLightingRequest.\(key)", "baseProfileRestore.\(key)", "connectBehavior.\(key)",
         "connectBehavior.\(legacyKey)", "selectedLocalProfile.\(key)", "selectedLocalProfile.\(legacyKey)", "settingsSnapshot.\(key)", "settingsSnapshot.\(legacyKey)", "buttonBindings.\(key)", "buttonBindings.\(legacyKey)", "buttonBindings.\(key).profile1", "buttonBindings.\(key).profile2",
         "buttonBindings.\(key).profile3", "buttonBindings.\(key).profile4", "buttonBindings.\(key).profile5", "buttonBindings.\(legacyKey).profile1", "buttonBindings.\(legacyKey).profile2", "buttonBindings.\(legacyKey).profile3", "buttonBindings.\(legacyKey).profile4",
         "buttonBindings.\(legacyKey).profile5"

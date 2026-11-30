@@ -182,7 +182,7 @@ private struct ProfilePickerPanel: View {
 
     private var selectedNameIsEmpty: Bool { renameName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-    private var connectBehaviorBinding: Binding<DeviceConnectBehavior> { Binding(get: { editorStore.connectBehavior }, set: { editorStore.updateConnectBehavior($0) }) }
+    private var connectBehaviorBinding: Binding<DeviceConnectBehavior> { Binding(get: { editorStore.connectBehavior }, set: { behavior in Task { await editorStore.updateConnectBehavior(behavior) } }) }
 
     private var profileListHeight: CGFloat {
         let count = max(1, editorStore.onboardProfileSummaries.count)
@@ -297,11 +297,9 @@ private struct ProfilePickerPanel: View {
                     actionPanelNameField(selectedProfileID: selectedProfileID, selectedSummary: selectedSummary)
                     assignedActions(selectedProfileID: selectedProfileID)
                 }
-            } else {
-                singleSlotActions
             }
 
-            if editorStore.supportsOnboardProfileCRUD && selectedSummary.profileID == 1 { baseProfileWarning }
+            if selectedSummary.profileID == 1 { onConnectActions }
 
             LocalProfileLibraryPanel(editorStore: editorStore, isBusy: isBusy, selectedSlotIsAssigned: selectedSummary.isAssigned, newLocalProfileName: $newLocalProfileName, localProfileRenameNames: $localProfileRenameNames)
         }
@@ -321,7 +319,7 @@ private struct ProfilePickerPanel: View {
     private var baseProfileWarning: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Color(hex: 0xFFD166)).frame(width: 14, height: 14)
-            Text("Synapse will overwrite this profile. Save settings to a stored slot if you want to keep them.").font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(Color(hex: 0xFFD166).opacity(0.92)).frame(maxWidth: .infinity, alignment: .leading).fixedSize(
+            Text("Synapse can overwrite slot 1. Choose Restore Last Profile to recover your OpenSnek settings on reconnect.").font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(Color(hex: 0xFFD166).opacity(0.92)).frame(maxWidth: .infinity, alignment: .leading).fixedSize(
                 horizontal: false, vertical: true)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 8).background(RoundedRectangle(cornerRadius: 7).fill(Color(hex: 0xFFD166).opacity(0.10))).overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(hex: 0xFFD166).opacity(0.22), lineWidth: 1))
             .accessibilityIdentifier("base-profile-synapse-warning")
@@ -343,7 +341,7 @@ private struct ProfilePickerPanel: View {
         }.controlSize(.small)
     }
 
-    private var singleSlotActions: some View {
+    private var onConnectActions: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("On Connect").font(.system(size: 11, weight: .black, design: .rounded)).foregroundStyle(.white.opacity(0.74))
 
@@ -352,7 +350,11 @@ private struct ProfilePickerPanel: View {
                 Text("Restore Last Profile").tag(DeviceConnectBehavior.restoreOpenSnekSettings)
             }.labelsHidden().pickerStyle(.segmented).disabled(isBusy).accessibilityIdentifier("profile-on-connect-picker")
 
-            if editorStore.connectBehavior == .useMouseSettings { singleSlotSynapseWarning }
+            if editorStore.supportsOnboardProfileCRUD {
+                if editorStore.connectBehavior == .useMouseSettings { baseProfileWarning } else { Text("OpenSnek restores this profile when the device reconnects with slot 1 active.").hintTextStyle() }
+            } else if editorStore.connectBehavior == .useMouseSettings {
+                singleSlotSynapseWarning
+            }
         }
     }
 

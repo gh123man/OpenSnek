@@ -83,6 +83,11 @@ The response can report `data_size = 00` while still carrying the active profile
 ID in `args[0]`. Validate the success status and class/cmd echo, then read
 `args[0]`.
 
+For Restore Last Profile, a missing or invalid selector leaves the active slot
+unknown. Wait for a valid read before restoring. When the selector reports
+profile 1, compare its saved settings with profile 1 and address changes to
+that profile. A reconnect on profiles 2–5 consumes the restore request.
+
 ### `activateProfile(profile)`
 
 Select an assigned profile:
