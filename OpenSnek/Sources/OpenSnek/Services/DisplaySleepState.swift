@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Shares the runtime's display state with lighting actors without another power observer.
@@ -14,6 +15,14 @@ final class DisplaySleepState: @unchecked Sendable {
     private var elapsedSleep: TimeInterval = 0
 
     init(uptime: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) { self.uptime = uptime }
+
+    static func allOnlineDisplaysAreAsleep() -> Bool {
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(0, nil, &count) == .success, count > 0 else { return false }
+        var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
+        guard CGGetOnlineDisplayList(UInt32(displays.count), &displays, &count) == .success, count > 0 else { return false }
+        return displays.prefix(Int(count)).allSatisfy { CGDisplayIsAsleep($0) != 0 }
+    }
 
     func setAsleep(_ asleep: Bool) {
         lock.lock()

@@ -68,6 +68,19 @@ final class AppStateRuntimeControllerTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(start), 0.3)
     }
 
+    @MainActor func testObserverRegistrationWhileDisplaysAlreadyAsleepDefersFirstPollUntilWake() async throws {
+        let backend = RuntimePollingRecordingBackend()
+        let app = AppState(launchRole: .service, backend: backend, autoStart: false)
+        let runtime = app.runtimeController
+        runtime.installPowerObservers(displaysAreAsleep: { true })
+        await runtime.pollRuntimeOnce()
+        let sleeping = await backend.pollCounts()
+        XCTAssertTrue(runtime.isDisplayAsleep)
+        XCTAssertEqual(sleeping["presence", default: 0], 0)
+        runtime.handleDisplayDidWake()
+        try await waitForAppStateCondition { await backend.pollCounts()["presence", default: 0] > 0 }
+    }
+
     @MainActor func testDisplaySleepSuspendsPresenceStateAndFastDpiPolling() async {
         let backend = RuntimePollingRecordingBackend()
         let appState = AppState(launchRole: .service, backend: backend, autoStart: false)

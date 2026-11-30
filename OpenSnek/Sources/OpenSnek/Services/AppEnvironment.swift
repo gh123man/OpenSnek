@@ -2,6 +2,7 @@ import Foundation
 
 /// Coordinates app environment behavior.
 @MainActor final class AppEnvironment {
+    let displaySleepState = DisplaySleepState()
     let launchRole: OpenSnekProcessRole
     let serviceCoordinator: BackgroundServiceCoordinator
     let releaseUpdateChecker: any ReleaseUpdateChecking

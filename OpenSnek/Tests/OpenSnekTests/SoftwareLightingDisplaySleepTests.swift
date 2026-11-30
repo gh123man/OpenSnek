@@ -311,6 +311,33 @@ final class SoftwareLightingDisplaySleepTests: XCTestCase {
         }
     }
 
+    func testSameIDUSBReplugDuringDisplaySleepRestoresUnchangedFrame() async throws {
+        let device = displaySleepLightingDevice()
+        let writer = DisplaySleepFrameWriter()
+        let probes = DisplaySleepLightingOperations()
+        let power = DisplaySleepState()
+        let engine = SoftwareLightingEngine(frameWriter: writer, displaySleepState: power)
+        let backend = LocalBridgeBackend(client: BridgeClient(startHIDMonitoring: false), softwareLightingEngine: engine, softwareLightingUSBHeartbeatInterval: 0.03, softwareLightingUSBHeartbeatRead: { _ in await probes.read() }, discoverDevices: { [device] })
+        await backend.setDisplaySleepState(power)
+        _ = try await backend.listDevices()
+        let request = SoftwareLightingEffectRequest(presetID: .scrollingRainbow, palette: [RGBPatch(r: 255, g: 0, b: 0)])
+        _ = try await backend.startSoftwareLighting(device: device, request: request)
+        try await Self.waitUntil { await probes.readCount() >= 3 }
+        let before = await writer.frames()
+        XCTAssertFalse(before.isEmpty)
+        power.setAsleep(true)
+        for change in [HIDDevicePresenceChangeKind.disconnected, .connected] { await backend.handleDevicePresenceEvent(HIDDevicePresenceEvent(deviceID: device.id, vendorID: device.vendor_id, productID: device.product_id, locationID: 1, transport: .usb, change: change, observedAt: Date())) }
+        let sleepingFrames = await writer.frames()
+        XCTAssertEqual(sleepingFrames, before)
+        power.setAsleep(false)
+        _ = try await backend.listDevices()
+        let wakeReads = await probes.readCount()
+        try await Self.waitUntil { await probes.readCount() >= wakeReads + 4 }
+        let after = await writer.frames()
+        XCTAssertEqual(Array(after.dropFirst(before.count)), Array(before.suffix(1)), "A reconnected device needs the same frame once even when its ID and color do not change")
+        _ = await backend.stopAllSoftwareLighting()
+    }
+
     private func makeBackend(engine: SoftwareLightingEngine, operations: DisplaySleepLightingOperations) -> LocalBridgeBackend {
         LocalBridgeBackend(client: BridgeClient(startHIDMonitoring: false), softwareLightingEngine: engine, softwareLightingUSBHeartbeatInterval: 0.03, softwareLightingUSBHeartbeatRead: { _ in await operations.read() }, softwareLightingOnboardProfileAccess: operations)
     }

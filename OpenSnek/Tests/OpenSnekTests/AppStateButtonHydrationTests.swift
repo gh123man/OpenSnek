@@ -67,6 +67,27 @@ final class AppStateButtonHydrationTests: XCTestCase {
         await backend.releaseButtonBindingRead(deviceID: device.id, slot: 1, profile: 1)
     }
 
+    @MainActor func testSleepDuringUSBButtonReadStopsBatchAndWakeRetriesIt() async throws {
+        let device = makeRefactorTestDevice(id: "sleep-button-read", transport: .usb, serial: UUID().uuidString, onboardProfileCount: 1)
+        defer { clearRefactorPreferences(for: device) }
+        let backend = AppStateRefactorStubBackend(devices: [device], stateByDeviceID: [device.id: makeRefactorTestState(device: device, telemetry: RefactorTestStateTelemetry(connection: "usb", batteryPercent: 80, dpiValues: [800], activeStage: 1))])
+        let app = AppState(launchRole: .app, backend: backend, autoStart: false)
+        await backend.holdButtonBindingRead(deviceID: device.id, slot: 1, profile: 1)
+        await backend.setButtonBindingBlock([0x01, 0x01, 0x02, 0, 0, 0, 0], forDeviceID: device.id, slot: 4, profile: 1)
+        await app.deviceStore.refreshDevices()
+        try await waitForRefactorCondition { await backend.buttonReadCount(for: device.id) > 0 }
+        app.runtimeController.handleDisplayDidSleep()
+        await backend.releaseButtonBindingRead(deviceID: device.id, slot: 1, profile: 1)
+        try await waitForRefactorCondition { await MainActor.run { app.editorController.buttonBindingsReadbackInFlightKeys.isEmpty } }
+        let sleepingReadCount = await backend.buttonReadCount(for: device.id)
+        XCTAssertEqual(sleepingReadCount, 1)
+        XCTAssertFalse(app.editorController.hasKnownButtonBindingsSnapshot(device: device, profile: 1))
+        app.runtimeController.handleDisplayDidWake()
+        try await waitForRefactorCondition { await MainActor.run { app.editorStore.buttonBindingKind(for: 4) == .rightClick } }
+        let awakeReadCount = await backend.buttonReadCount(for: device.id)
+        XCTAssertGreaterThan(awakeReadCount, sleepingReadCount)
+    }
+
     func testUSBWheelTiltDefaultHydrationUsesDefaultPickerSelection() async throws {
         let device = makeRefactorTestDevice(id: "usb-tilt-default-device", transport: .usb, serial: "USB-TILT-\(UUID().uuidString)", onboardProfileCount: 1)
         defer { clearRefactorPreferences(for: device) }

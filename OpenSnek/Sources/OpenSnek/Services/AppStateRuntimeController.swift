@@ -45,7 +45,7 @@ import OpenSnekCore
     private var lastRemoteClientPresencePingAt: Date = .distantPast
     private var statusItemTransientDpiResetTask: Task<Void, Never>?
     private var powerState: PowerState = .active
-    let displaySleepState = DisplaySleepState()
+    var displaySleepState: DisplaySleepState { environment.displaySleepState }
     var isDisplayAsleep: Bool { displaySleepState.snapshot().isAsleep }
     var isHardwarePollingSuspended: Bool { powerState == .sleeping || isDisplayAsleep }
     private var systemWillSleepObserver: NSObjectProtocol?
@@ -332,16 +332,18 @@ import OpenSnekCore
         requestImmediateRuntimePoll(resetPollingDeadlines: true)
     }
 
-    func installPowerObservers() {
+    func installPowerObservers(displaysAreAsleep: () -> Bool = DisplaySleepState.allOnlineDisplaysAreAsleep) {
+        guard screensDidWakeObserver == nil else { return }
         let notificationCenter = NSWorkspace.shared.notificationCenter
 
-        if systemWillSleepObserver == nil { systemWillSleepObserver = notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleSystemWillSleep() } } }
+        systemWillSleepObserver = notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleSystemWillSleep() } }
 
-        if systemDidWakeObserver == nil { systemDidWakeObserver = notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleSystemDidWake() } } }
+        systemDidWakeObserver = notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleSystemDidWake() } }
 
-        if screensDidSleepObserver == nil { screensDidSleepObserver = notificationCenter.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleDisplayDidSleep() } } }
+        screensDidSleepObserver = notificationCenter.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleDisplayDidSleep() } }
 
-        if screensDidWakeObserver == nil { screensDidWakeObserver = notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleDisplayDidWake() } } }
+        screensDidWakeObserver = notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleDisplayDidWake() } }
+        displaySleepState.setAsleep(displaysAreAsleep())
     }
 
     func restartBackendStateUpdates() async {
@@ -421,8 +423,8 @@ import OpenSnekCore
     func start() async {
         guard !didStartRuntime else { return }
         didStartRuntime = true
-        await ensureBackendStateUpdatesStarted()
         installPowerObservers()
+        await ensureBackendStateUpdatesStarted()
 
         #if DEBUG
             let shouldSynchronizeLaunchAgent = !OpenSnekUITestSupport.forcesLocalBackend
@@ -675,6 +677,7 @@ import OpenSnekCore
         Task { @MainActor [weak self] in
             guard let self else { return }
             await self.refreshHIDAccessStatus(forceRefresh: false)
+            if !DeveloperRuntimeOptions.pollingEnabled(), let backend = environment.backend as? LocalBridgeBackend, await backend.hasDeferredPresenceWork, !isHardwarePollingSuspended { await deviceController.pollDevicePresence() }
             await self.pollRuntimeOnce(now: now)
         }
     }

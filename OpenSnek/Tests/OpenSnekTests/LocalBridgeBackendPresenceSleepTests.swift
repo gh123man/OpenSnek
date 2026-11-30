@@ -1,4 +1,5 @@
 import XCTest
+import OpenSnekAppSupport
 import OpenSnekCore
 import OpenSnekHardware
 @testable import OpenSnek
@@ -197,6 +198,31 @@ final class LocalBridgeBackendPresenceSleepTests: XCTestCase {
         let finished = await operations.counts()
         XCTAssertEqual(finished.discovery, 2)
         XCTAssertEqual(finished.warmup, reconciled.warmup)
+    }
+
+    @MainActor func testWakeDeliversDeferredDisconnectWithDeveloperPollingOff() async throws {
+        let defaults = UserDefaults.standard
+        let key = DeveloperRuntimeOptions.pollingEnabledDefaultsKey
+        let previous = defaults.object(forKey: key)
+        defaults.set(false, forKey: key)
+        defer { defaults.set(previous, forKey: key) }
+        try XCTSkipIf(DeveloperRuntimeOptions.pollingEnabled(), "The polling override is only available in Debug builds")
+        let device = Self.device()
+        let operations = PresenceHardwareOperations(devices: [])
+        let backend = Self.backend(operations: operations)
+        let app = AppState(launchRole: .service, backend: backend, autoStart: false)
+        await app.runtimeController.ensureBackendStateUpdatesStarted()
+        await backend.updateCachedDevices([device], updatedAt: Date(), publishUpdate: false)
+        app.deviceStore.devices = [device]
+        app.runtimeController.handleDisplayDidSleep()
+        await backend.handleDevicePresenceEvent(Self.event(device, change: .disconnected))
+        let asleep = await operations.counts()
+        XCTAssertEqual(asleep.discovery, 0)
+        app.runtimeController.handleDisplayDidWake()
+        try await waitForAppStateCondition { await MainActor.run { app.deviceStore.devices.isEmpty } }
+        await app.runtimeController.pollRuntimeOnce(now: Date().addingTimeInterval(120))
+        let afterWake = await operations.counts()
+        XCTAssertEqual(afterWake.discovery, 1)
     }
 
     private static func backend(operations: PresenceHardwareOperations) -> LocalBridgeBackend { LocalBridgeBackend(client: BridgeClient(startHIDMonitoring: false), discoverDevices: { await operations.discover() }, prepareBluetoothControlConnection: { await operations.warmup($0) }) }

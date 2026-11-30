@@ -55,6 +55,7 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     private var bluetoothWarmupTasksByKey: [String: Task<Void, Never>] = [:]
     // Reconcile through fresh discovery on wake; never replay a stale connect event directly.
     private var needsPresenceRefresh = false
+    var hasDeferredPresenceWork: Bool { needsPresenceRefresh || !deferredBluetoothWarmupDeviceIDs.isEmpty }
     private var deferredBluetoothWarmupDeviceIDs: Set<String> = []
     private var activeApplyCount = 0
     private var maxConcurrentApplyCount = 0
@@ -115,14 +116,14 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     func listDevices() async throws -> [MouseDevice] {
         guard !isDisplayAsleep else { return cachedDevices }
         let startedAt = Date()
-        if !needsPresenceRefresh, deferredBluetoothWarmupDeviceIDs.isEmpty, let cachedDevicesAt, Date().timeIntervalSince(cachedDevicesAt) < 1.0, !cachedDevices.isEmpty {
+        if !hasDeferredPresenceWork, let cachedDevicesAt, Date().timeIntervalSince(cachedDevicesAt) < 1.0, !cachedDevices.isEmpty {
             #if DEBUG
                 OpenSnekUITestSupport.recordListDevices(cachedDevices, elapsed: Date().timeIntervalSince(startedAt), source: "local-cache")
             #endif
             return cachedDevices
         }
         // Wake discovery supersedes callbacks for the deferred event, including delayed refreshes.
-        if needsPresenceRefresh || !deferredBluetoothWarmupDeviceIDs.isEmpty { devicePresenceRefreshTask?.cancel() }
+        if hasDeferredPresenceWork { devicePresenceRefreshTask?.cancel() }
         do {
             let previousIDs = Set(cachedDevices.map(\.id))
             let devices = try await discoverDevices()
@@ -511,6 +512,13 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
             deferredBluetoothWarmupDeviceIDs.remove(event.deviceID)
             activeBluetoothWarmupTokensByKey.removeValue(forKey: event.deviceID)
         }
+        // A same-ID replug can be invisible to discovery. Invalidate reachability even
+        // while asleep so the next successful heartbeat reapplies the active frame.
+        if event.transport == .usb, event.change == .connected {
+            pendingUSBDisconnectRefreshTasks.removeValue(forKey: event.deviceID)?.cancel()
+            invalidateCachedTelemetry(for: event.deviceID)
+            recordUSBControlAvailability(.unknown, for: event.deviceID, updatedAt: event.observedAt, publishSnapshot: !isDisplayAsleep)
+        }
         if isDisplayAsleep {
             needsPresenceRefresh = true
             if event.change == .disconnected { invalidateCachedTelemetry(for: event.deviceID) } else if event.transport == .bluetooth { deferredBluetoothWarmupDeviceIDs.insert(event.deviceID) }
@@ -518,9 +526,6 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
         }
         if event.transport == .usb {
             if event.change == .connected {
-                pendingUSBDisconnectRefreshTasks.removeValue(forKey: event.deviceID)?.cancel()
-                invalidateCachedTelemetry(for: event.deviceID)
-                recordUSBControlAvailability(.unknown, for: event.deviceID, updatedAt: event.observedAt, publishSnapshot: true)
                 devicePresenceRefreshTask?.cancel()
                 devicePresenceRefreshTask = Task { [weak self] in
                     guard let self, !Task.isCancelled else { return }
