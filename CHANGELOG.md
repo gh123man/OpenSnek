@@ -2,12 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [1.5.1]
 
 ### Added
 
+- Added Basilisk Mobile support over Bluetooth, USB cable, and the HyperSpeed receiver. You can remap all ten buttons, set a DPI clutch and independent X/Y sensitivity, and control seven lighting effects. USB also supports polling-rate changes.
 - Settings → Updates now lets you check for updates immediately and install an available release.
 - You can now remap the side Hypershift / Sniper button on the Basilisk V3 X HyperSpeed over the USB receiver or Bluetooth. The mouse shares the binding across both connections.
+- The battery icon animates while charging. Hover over the battery percentage to see the estimated time remaining once OpenSnek has learned the discharge rate for your device.
+
+### Changed
+
+- Connection messages and profile controls now use “device” terminology for mice, keyboards, keypads, and accessories.
 
 ### Fixed
 

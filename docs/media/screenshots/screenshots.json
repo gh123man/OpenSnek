@@ -40,7 +40,7 @@
     "OpenSnek/Sources/OpenSnek/Services/AppStateEditorController+OnboardProfiles.swift": "2a2d2a08ce9e3742855e1a92b6b0089ebea406437b91b0540f2f6790b884175b",
     "OpenSnek/Sources/OpenSnek/Services/AppStateEditorController+SelectionLighting.swift": "7d99cc84475208c5ef5fb2136de8bfa3125ea97ca855b5609e55aa92beba5883",
     "OpenSnek/Sources/OpenSnek/Services/AppStateEditorController.swift": "48ebce97015b03681640230cd6476cfc4d56cdea018411b9f94c06da32eb8f97",
-    "OpenSnek/Sources/OpenSnek/Services/AppStateRuntimeController.swift": "c498ce7494758c50aa9790a422af2cde705213dc4a05276ea92b9b08cd37b538",
+    "OpenSnek/Sources/OpenSnek/Services/AppStateRuntimeController.swift": "bf24a938e919e9cfc63f8452acb9c71caa95b4f26ee40e538782bb6152414be8",
     "OpenSnek/Sources/OpenSnek/Services/AppStateTypes.swift": "d33dc36e57f76513c900d4ed1a7cf1d59de27710be9c228d77ff793c846bfb26",
     "OpenSnek/Sources/OpenSnek/Services/BackendSession.swift": "d3e32b55205673a656876c1b9bd10b87932c09ee27012695597966cd07f53abe",
     "OpenSnek/Sources/OpenSnek/Services/BackgroundServiceCoordinator.swift": "4f94a6f7618878bcb75a5151e374a518bbd358dcc6d943def48e34c8ef99aa69",
@@ -49,7 +49,7 @@
     "OpenSnek/Sources/OpenSnek/Services/BackgroundServiceTransport.swift": "0cb7fdd4876fe6a15999d7ddd95784e1138f22ff6fe208f8659c11cf59624443",
     "OpenSnek/Sources/OpenSnek/Services/BatteryRuntimeEstimator.swift": "08a1cb3fe52720ddc562e08ac89e1da615efd668c77ec488d47390cc38c7c486",
     "OpenSnek/Sources/OpenSnek/Services/BroadcastStream.swift": "950bdad174d6b2a29ab5b8854daba999009adb07db372bcd9e938dd3b96b52dc",
-    "OpenSnek/Sources/OpenSnek/Services/DeviceStore.swift": "6d92bef09124fe871d8d3d685101ea8fa6dde5642e0c81c68fd83ed5f6c2b22c",
+    "OpenSnek/Sources/OpenSnek/Services/DeviceStore.swift": "421ad42bc3a0d56d48be11176c9a99ae4059e81eab38436fd951332fc3e32693",
     "OpenSnek/Sources/OpenSnek/Services/EditorStore.swift": "bfe54edaf06fc525c6ad4d9e187822f9615340d2321453f39304375db6c16f90",
     "OpenSnek/Sources/OpenSnek/Services/IPCDeviceBackend.swift": "44168c8dbda74ed8097cebe1714467ddb0964b333cb2c3cdc4173ee29630f3c7",
     "OpenSnek/Sources/OpenSnek/Services/KeyboardBindingSupport.swift": "8690741f1c6edd91f67f00920a2e652ad1c2e28d73495f099ad8257681d29d9e",
@@ -59,7 +59,7 @@
     "OpenSnek/Sources/OpenSnek/Services/OnboardProfileEditorModels.swift": "2bbe202acae0b4e159d91230cf0c214b83b29a1314e713f9c8f00d0ccc4dd76c",
     "OpenSnek/Sources/OpenSnek/Services/OpenSnekUITestSupport.swift": "fd5799d9e9814bd152845170f9c0e130d4c9a2e2c3735f26be2a90636b050cf3",
     "OpenSnek/Sources/OpenSnek/Services/PermissionSupport.swift": "bc7e07597bd7efda541c29607da9c1091d089a9b12bbdd68d7ddebb1fa725d03",
-    "OpenSnek/Sources/OpenSnek/Services/ReleaseUpdateChecker.swift": "b75909c7d8d2cf14549fea14b0b3e06b37d444e86ce3b19606f7d7bdbe526968",
+    "OpenSnek/Sources/OpenSnek/Services/ReleaseUpdateChecker.swift": "77c50afbcbecd9a1971fa15f476c32b7675981a29281eb3f6c71dee5f66b95ec",
     "OpenSnek/Sources/OpenSnek/Services/RuntimeStore.swift": "ab3060dc4973eeb6ccbdf8c2b72d77027de7139d20fb80d93f60b81a911e600e",
     "OpenSnek/Sources/OpenSnek/Services/ServiceLaunchPresentation.swift": "f0aa2f2f9d4e2052b48ea78e95afe089c54dc169939726d6a3c72f7b9f7a4578",
     "OpenSnek/Sources/OpenSnek/Services/SoftwareLightingBatterySampler.swift": "c9ae59fb454b4813d0565ef46fc2f2deadb49f1916d966279c6bba45394ff351",
@@ -82,7 +82,7 @@
     "OpenSnek/Sources/OpenSnek/UI/OpenSnekAppearance.swift": "db70b4133b55e70a54954835836a7697c9431944e59ade92d170653af7db7382",
     "OpenSnek/Sources/OpenSnek/UI/OpenSnekBranding.swift": "572cfbcff5053e3dbb516c928ecaf6b360f299c1d7699c047f1b6d25effe1a6e",
     "OpenSnek/Sources/OpenSnek/UI/ServiceMenuBarView.swift": "bed13919021962294ea82884892d148e19bc2c474962dd799fe0eb7e0da4b5d6",
-    "OpenSnek/Sources/OpenSnek/UI/SettingsView.swift": "69b88bf2b7f7fadef1c6f916ede046273f6d4411e6167a5af84e271e1f677b17",
+    "OpenSnek/Sources/OpenSnek/UI/SettingsView.swift": "f8e15d22226edaee730193e068b491f57ea1c25f7c92e3ff30a5f07627f6fc4b",
     "OpenSnek/Sources/OpenSnek/UI/UIPrimitives.swift": "2cf483622340a505748059992b93dd423588314bfc1b63507e246e78db5dc6cb",
     "OpenSnek/Sources/OpenSnek/UI/WindowChromeConfigurator.swift": "7e331a8af05b1ef0e0a8ed260fb194795163666477b67870431a63df7bec1a33",
     "OpenSnek/Sources/OpenSnekAppSupport/AppSupportModule.swift": "73d46f360645ed549be296830fc8c245821e58ea6245b6b15771b5500833cc24",
@@ -90,11 +90,11 @@
     "OpenSnek/Sources/OpenSnekAppSupport/DeveloperRuntimeOptions.swift": "fc7795c4988be3cfec0a4bf256f27318be69e42d0ec0574f6f7a555bd2b3d9c4",
     "OpenSnek/Sources/OpenSnekAppSupport/DevicePreferenceStore.swift": "69279349f81ece0fbe79a396704d7475213b3f8e3042cf5bfcafa3caa4ce4daa",
     "OpenSnek/Sources/OpenSnekCore/BluetoothNameMatcher.swift": "5f09586563eb1f677307911451419f16214f5c536bb807446c222d6ce4ccaf5b",
-    "OpenSnek/Sources/OpenSnekCore/ButtonBindingSupport.swift": "2c5550181f18364debd0b113b47c2267c5e145dd3f1ff0215272c8ef285b0633",
+    "OpenSnek/Sources/OpenSnekCore/ButtonBindingSupport.swift": "f9987f47f3f38612be6057888fa39f9b34de0df202b80cbd9b60aad15d05aaa9",
     "OpenSnek/Sources/OpenSnekCore/DeviceDiagnosticsFormatter.swift": "d4e122091f3c1b89acfc5800b9bab989a8ae60f5cf827b2fb2e736f6689db05e",
     "OpenSnek/Sources/OpenSnekCore/DevicePatch+USBControls.swift": "4827cfc266bdcefe539702586506c60b19a636a2a0a7f3eab88ac2b20bc166ff",
     "OpenSnek/Sources/OpenSnekCore/DevicePersistenceKeys.swift": "001071c4cf6ab733636051b29ec86beb4bf49a629d40d76f0494869fedfd4a93",
-    "OpenSnek/Sources/OpenSnekCore/DeviceSupport.swift": "241a1e23cf4397f8f8d13e06a70df20ab50c02e6d887d93ac9aa8511a50a8f48",
+    "OpenSnek/Sources/OpenSnekCore/DeviceSupport.swift": "5179a1716729fa1230f373383d83cc36367ffbf73448c94cdc48cfae2a2fbc4b",
     "OpenSnek/Sources/OpenSnekCore/DeviceValidationCatalog.swift": "0695925bd2bf12d068f2ddf22f30b8590aa70da589f513e4a004b7251d02b8fe",
     "OpenSnek/Sources/OpenSnekCore/IssueReportFormatter.swift": "d5737129d93b1a8d34b561244ad4be9d389e392bc167ed07f0a2913324170761",
     "OpenSnek/Sources/OpenSnekCore/Models.swift": "95e41fdd700838aec2fdf2a14ac4b4a491843e19748c6e6fdbf1d40abc78d654",
@@ -106,6 +106,6 @@
     "run.sh": "0f9e3531ede3d530321c3ec9f5dfeb88093e74cb0e3d3e9e3cc95b68b13e05f0"
   },
   "images": {
-    "desktop.png": "d6101794fa21e73f80e5afd3d7849ce1d1096e29ef6abf27057570a2e090f92e"
+    "desktop.png": "3cd1d8a5e4b79a4a8247f4dea652442067b3a83d84f9d078f0c79803b7c4b694"
   }
 }
