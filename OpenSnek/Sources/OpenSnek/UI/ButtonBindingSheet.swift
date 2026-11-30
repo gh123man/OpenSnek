@@ -109,10 +109,12 @@ struct ButtonBindingSheet: View {
         return Picker("Action", selection: $draft.kind) {
             ForEach(ButtonActionGroup.allCases, id: \.self) { group in
                 let kinds = available.filter { ButtonActionGroup(kind: $0) == group }
-                if !kinds.isEmpty { Section(group.rawValue) { ForEach(kinds) { kind in MouseBindingLabel(text: kind.label, icon: MouseBindingIcon.action(for: kind), size: nil).tag(kind) } } }
+                if !kinds.isEmpty { Section(group.rawValue) { ForEach(kinds) { kind in actionLabel(for: kind).tag(kind) } } }
             }
         }.labelsHidden().pickerStyle(.menu).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("button-binding-kind-picker-\(slot.slot)")
     }
+
+    @ViewBuilder private func actionLabel(for kind: ButtonBindingKind) -> some View { if kind == .keyboardSimple { Label(kind.label, systemImage: "keyboard").labelStyle(.titleAndIcon) } else { MouseBindingLabel(text: kind.label, icon: MouseBindingIcon.action(for: kind), size: nil) } }
 
     private var clutchControls: some View {
         let range = DeviceProfiles.dpiRange(for: profileID)

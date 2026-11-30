@@ -47,6 +47,7 @@ for plate_size, first_number in ((6, 24), (12, 30)):
         entries.append((first_number + key - 1, stem, f"{plate_size}-key plate · {key}",
                         f"plate-{plate_size}", f"key-{key}"))
     CATALOG.append((f"{plate_size}-button thumb plate", entries))
+CATALOG.append(("Device list", [(42, "mouse", "Mouse", "top", None)]))
 
 
 def build_icon(name, label, view, target):
@@ -57,10 +58,10 @@ def build_icon(name, label, view, target):
         region = shape.attrib.pop("data-target", None)
         if only not in (None, name) or region not in (None, target):
             drawing.remove(shape)
-        elif region == target:
+        elif region is not None and region == target:
             shape.set("fill", "currentColor")
             hits += 1
-    if hits != 1:
+    if target is not None and hits != 1:
         raise ValueError(f"{name} needs exactly one target region named {target}")
     title = ET.Element("title")
     title.text = label

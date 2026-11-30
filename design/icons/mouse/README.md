@@ -2,6 +2,8 @@
 
 These original SVGs identify the physical control in a binding row. The set uses generic top, side, underside, and thumb-plate drawings. In the top view the nose points up. In the thumb-side view it points left, with a small circular wheel arc to orient the reader. Each export shows the mouse silhouette and a single filled control. The top view shows the narrow tread of the wheel. An arrow beside the filled wheel distinguishes scrolling from pressing.
 
+The device list uses **#42**, a generic mouse drawn from the same top-view silhouette with an outlined wheel. Its catalog target is `None` so the exporter leaves the controls unfilled.
+
 ![Numbered mouse binding icons with enlarged and 24 px samples](preview.svg)
 
 ## Using an icon
