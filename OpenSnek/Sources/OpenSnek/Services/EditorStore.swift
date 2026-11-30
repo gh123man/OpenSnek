@@ -663,6 +663,16 @@ import OpenSnekCore
 
     func updateLightingReactiveSpeed(_ speed: Int) { editorController.updateLightingReactiveSpeed(speed) }
 
+    func buttonBinding(for slot: Int) -> ButtonBindingDraft { editableButtonBindings[slot] ?? editorController.defaultButtonBinding(for: slot) }
+
+    func saveButtonBinding(_ draft: ButtonBindingDraft, for slot: Int) {
+        guard deviceStore.selectedDevice != nil, deviceStore.visibleButtonSlots.contains(where: { $0.slot == slot }), deviceStore.isButtonSlotEditable(slot), !isButtonProfileOperationInFlight, !isOnboardProfileLoadInFlight,
+            ButtonBindingSupport.availableButtonBindingKinds(for: slot, profileID: selectedDeviceProfileID).contains(draft.kind), draft != buttonBinding(for: slot)
+        else { return }
+        editableButtonBindings[slot] = draft
+        editorController.handleButtonWorkspaceDidChange(slot: slot)
+    }
+
     func buttonBindingKind(for slot: Int) -> ButtonBindingKind { editorController.buttonBindingKind(for: slot) }
 
     func buttonBindingTurboEnabled(for slot: Int) -> Bool { editorController.buttonBindingTurboEnabled(for: slot) }

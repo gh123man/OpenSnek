@@ -3,6 +3,17 @@ import OpenSnekCore
 
 /// Exercises device profiles behavior.
 final class DeviceProfilesTests: XCTestCase {
+    func testBindingLocationsRespectProfileSpecificButtonsAndSwappablePanels() {
+        let naga = DeviceProfiles.nagaV3ProUSBButtonSlots
+        let basilisk = DeviceProfiles.basiliskV4ButtonSlots
+        XCTAssertEqual(naga.first { $0.slot == 57 }?.locationGroup, "Pinky")
+        XCTAssertEqual(basilisk.first { $0.slot == 57 }?.locationGroup, "Thumb")
+        XCTAssertEqual(naga.first { $0.slot == 128 }?.locationGroup, "Wheel")
+        XCTAssertEqual(basilisk.first { $0.slot == 128 }?.locationGroup, "Thumb")
+        XCTAssertEqual(naga.filter { $0.locationGroup == "12-Button Panel" }.map(\.slot), Array(64...75))
+        XCTAssertEqual(DeviceProfiles.basiliskV3XUSBButtonSlots.filter { $0.locationGroup == "Thumb" }.map(\.slot), [4, 5, 57])
+    }
+
     func testResolveUSBProfileForBasiliskV3X() {
         let profile = DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x00B9, transport: .usb)
         XCTAssertEqual(profile?.id, .basiliskV3XHyperspeed)

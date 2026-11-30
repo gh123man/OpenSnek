@@ -25,6 +25,7 @@ final class V3ProBluetoothFeatureSweepUITests: OpenSnekHardwareUITestCase {
         scrollElementToVisible(card)
         let row = try findElementWhileScrolling("button-binding-row-15", maxScrolls: 12)
         scrollElementToVisible(row)
+        XCTAssertTrue(openBindingEditor(slot: 15))
         ensureSensitivityClutchDPIControls()
 
         let field = try requireElement("button-binding-clutch-dpi-field-15", timeout: 2)
@@ -37,11 +38,11 @@ final class V3ProBluetoothFeatureSweepUITests: OpenSnekHardwareUITestCase {
         XCTAssertEqual(event.onboardMutation?.buttonBindingKindsBySlot?["15"], "dpi_clutch")
         XCTAssertEqual(event.onboardMutation?.buttonBindingClutchDPIBySlot?["15"], targetDPI)
         XCTAssertLessThanOrEqual(event.elapsed ?? .greatestFiniteMagnitude, 5)
-        try assertSensitivityClutchDPIFieldStays(targetDPI, duration: 2)
+        try assertSensitivityClutchSummaryStays(targetDPI, duration: 2)
 
         if targetDPI != originalDPI {
             _ = try setSensitivityClutchDPI(originalDPI, timeout: 5)
-            try assertSensitivityClutchDPIFieldStays(originalDPI, duration: 1)
+            try assertSensitivityClutchSummaryStays(originalDPI, duration: 1)
         }
         pendingClutchRestoreDPI = nil
     }
@@ -63,13 +64,15 @@ final class V3ProBluetoothFeatureSweepUITests: OpenSnekHardwareUITestCase {
     }
 
     @discardableResult private func setSensitivityClutchDPI(_ dpi: Int, timeout: TimeInterval) throws -> UITestEvent {
+        if !app.buttons["button-binding-save"].exists { XCTAssertTrue(openBindingEditor(slot: 15)) }
+        ensureSensitivityClutchDPIControls()
         let field = try requireElement("button-binding-clutch-dpi-field-15", timeout: 2)
         scrollElementToVisible(field)
         clickElement(field)
         field.typeKey("a", modifierFlags: .command)
         let changedAt = Date()
         field.typeText(String(dpi))
-        field.typeKey(.return, modifierFlags: [])
+        closeBindingEditor(saving: true)
 
         return try XCTUnwrap(
             waitForEvent(named: "onboardProfileMutationEnd", timeout: timeout) { event in
@@ -78,15 +81,11 @@ final class V3ProBluetoothFeatureSweepUITests: OpenSnekHardwareUITestCase {
             }, "Sensitivity clutch mutation did not complete within \(timeout)s")
     }
 
-    private func assertSensitivityClutchDPIFieldStays(_ dpi: Int, duration: TimeInterval, file: StaticString = #filePath, line: UInt = #line) throws {
+    private func assertSensitivityClutchSummaryStays(_ dpi: Int, duration: TimeInterval, file: StaticString = #filePath, line: UInt = #line) throws {
+        let row = try requireElement("button-binding-row-15", timeout: 2, file: file, line: line)
         let deadline = Date().addingTimeInterval(duration)
-        var observedValues: [Int] = []
         repeat {
-            let field = try requireElement("button-binding-clutch-dpi-field-15", timeout: 1, file: file, line: line)
-            scrollElementToVisible(field)
-            let observed = integerValue(from: field)
-            if let observed { observedValues.append(observed) }
-            XCTAssertEqual(observed, Optional(dpi), "Sensitivity clutch field changed while waiting for post-write stability; observed \(observedValues)", file: file, line: line)
+            XCTAssertEqual(row.value as? String, "DPI Clutch · \(dpi) DPI", file: file, line: line)
             RunLoop.current.run(until: Date().addingTimeInterval(0.15))
         } while Date() < deadline
     }
