@@ -91,9 +91,6 @@ extension BridgeClient {
             let readsPollRate = statedProfile?.supportsPollRateControls ?? true
             let readsOnboardProfiles = (statedProfile?.formFactor ?? .mouse) == .mouse
 
-            // A cached session-level kIOReturnNotPermitted can be transient around sleep/wake.
-            // Always attempt a fresh HID exchange here instead of trapping the process in a
-            // self-sustaining permission loop until restart.
             let dpi: (Int, Int)?
             if readsDPI {
                 guard let read = try getDPI(session, device) else { throw BridgeError.usbMouseUnavailable }
@@ -145,6 +142,7 @@ extension BridgeClient {
 
     func usbControlAvailability(device: MouseDevice) async throws -> USBControlAvailability {
         guard device.transport == .usb else { return .unknown }
+        try requireHIDAccess()
 
         try await deferUSBReconnectReadIfNeeded(deviceID: device.id, operation: "usb-control-availability")
 
@@ -191,23 +189,11 @@ extension BridgeClient {
     }
 
     func perform(_ session: USBHIDControlSession, _ device: MouseDevice, classID: UInt8, cmdID: UInt8, size: UInt8, args: [UInt8] = [], responseAttempts: Int = 6, responseDelayUs: useconds_t = 30_000) throws -> [UInt8]? {
-        #if DEBUG
-            OpenSnekUITestSupport.recordUSBCommand(device: device, classID: classID, cmdID: cmdID, size: size, args: args)
-        #endif
-        do {
-            let response = try session.perform(classID: classID, cmdID: cmdID, size: size, args: args, transactionID: usbDeviceProfile(for: device)?.usbTransactionID, responseAttempts: responseAttempts, responseDelayUs: responseDelayUs)
-            hidAccessDenied = false
-            return response
-        } catch let error as BridgeError {
-            if case .commandFailed(let message) = error, message.contains("USB HID access denied") {
-                hidAccessDenied = true
-                let now = Date()
-                if lastOpenDeniedLogAt == nil || now.timeIntervalSince(lastOpenDeniedLogAt!) > 2.0 {
-                    AppLog.warning("Bridge", "USB HID access denied device=\(device.id); Input Monitoring is required")
-                    lastOpenDeniedLogAt = now
-                }
-            }
-            throw error
+        try performHIDOperation {
+            #if DEBUG
+                OpenSnekUITestSupport.recordUSBCommand(device: device, classID: classID, cmdID: cmdID, size: size, args: args)
+            #endif
+            return try session.perform(classID: classID, cmdID: cmdID, size: size, args: args, transactionID: usbDeviceProfile(for: device)?.usbTransactionID, responseAttempts: responseAttempts, responseDelayUs: responseDelayUs)
         }
     }
 

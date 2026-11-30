@@ -140,7 +140,7 @@ final class AppStateMultiDeviceSelectionTests: XCTestCase {
     func testConnectedStatusPillWarnsWhenRealtimeHIDFallsBack() async {
         let bluetoothDevice = makeTestDevice(id: "bt-warning", productName: "Basilisk V3 Pro", identity: MultiDeviceTestIdentity(transport: .bluetooth, serial: "BT-WARNING", locationID: 5), profile: .basiliskV3Pro)
         let initialState = makeTestState(device: bluetoothDevice, connection: "bluetooth", batteryPercent: 71, dpiValues: [800, 1600, 3200], activeStage: 1)
-        let backend = DeviceListUpdatingStubBackend(devices: [bluetoothDevice], stateByDeviceID: [bluetoothDevice.id: initialState], shouldUseFastDPIPolling: true, dpiUpdateTransportStatus: .pollingFallback, hidAccessAuthorization: .denied)
+        let backend = DeviceListUpdatingStubBackend(devices: [bluetoothDevice], stateByDeviceID: [bluetoothDevice.id: initialState], shouldUseFastDPIPolling: true, dpiUpdateTransportStatus: .pollingFallback, hidAccessAuthorization: .granted)
         let appState = await MainActor.run { AppState(launchRole: .app, backend: backend, autoStart: false) }
 
         await appState.deviceStore.refreshDevices()
@@ -158,7 +158,7 @@ final class AppStateMultiDeviceSelectionTests: XCTestCase {
             Connection state: Live
             Control transport: bluetooth
             Real-time HID: Polling fallback active
-            Input Monitoring: Denied
+            Input Monitoring: Granted
             """)
         XCTAssertEqual(
             tooltip,
@@ -166,8 +166,26 @@ final class AppStateMultiDeviceSelectionTests: XCTestCase {
             Control transport: bluetooth
             Telemetry: Live
             Real-time HID: Polling fallback active
-            Input Monitoring: Denied
+            Input Monitoring: Granted
             """)
+    }
+
+    func testInputMonitoringDenialPresentsPermissionRequiredInsteadOfPollingFallback() async {
+        let device = makeTestDevice(id: "bt-denied", productName: "Basilisk V3 Pro", identity: MultiDeviceTestIdentity(transport: .bluetooth, serial: "BT-DENIED", locationID: 5), profile: .basiliskV3Pro)
+        let initialState = makeTestState(device: device, connection: "bluetooth", batteryPercent: 71, dpiValues: [800, 1600, 3200], activeStage: 1)
+        let backend = DeviceListUpdatingStubBackend(devices: [device], stateByDeviceID: [device.id: initialState], shouldUseFastDPIPolling: true, dpiUpdateTransportStatus: .pollingFallback, hidAccessAuthorization: .denied)
+        let appState = await MainActor.run { AppState(launchRole: .app, backend: backend, autoStart: false) }
+
+        await appState.deviceStore.refreshDevices()
+
+        await MainActor.run {
+            XCTAssertTrue(appState.runtimeStore.hidAccessStatus.isDenied)
+            XCTAssertEqual(appState.deviceStore.errorMessage, PermissionSupport.hidAccessDeniedMessage)
+            XCTAssertNotEqual(appState.deviceStore.currentDeviceStatusIndicator.label, "Connected")
+            XCTAssertNil(appState.deviceStore.currentDeviceStatusTooltip)
+            XCTAssertNil(appState.deviceStore.currentDeviceConnectionTooltip)
+            XCTAssertFalse(appState.deviceController.canStartHardwareOperation)
+        }
     }
 
     func testConnectionDiagnosticsRevisionUpdatesWhenTransportStatusChanges() async {

@@ -137,7 +137,25 @@ commit the refreshed images, and merge them before tagging. The release workflow
 retains its fresh render and manifest as artifacts; it never edits the tagged
 source or pushes an automatic README commit.
 
-Versions with a prerelease suffix, such as `1.2.0-beta.1`, are published by the GitHub Actions workflow as GitHub prereleases with `latest=false`. Stable builds use GitHub's latest full release endpoint by default. RC builds automatically consider newer RC and stable releases; Settings → Updates → Include release candidates opts other builds in (default off). Other prereleases, drafts, and releases missing update artifacts are excluded. Candidates are compared by semantic version, and the installer uses the selected release's appcast.
+### Nightly builds
+
+At 07:17 UTC each day, a read-only job compares the checked-out `main` commit with the tag of the most recently published nightly. The first run builds the current commit. Subsequent runs start the macOS signing job only when the previous nightly is a strict ancestor. Failed builds and draft releases leave the last published baseline available for the next run. To run the same check manually, dispatch **Release DMG** on `main` with the tag field empty.
+
+Nightlies go through the Swift tests, Developer ID signing, Apple notarization, stapling, and Sparkle signing used for tagged releases. Each GitHub prerelease has its own `nightly-<version>` tag at the tested commit, a DMG, a ZIP, and an appcast. GitHub’s Latest release continues to point to stable. The workflow run number supplies the Sparkle build number across all three channels.
+
+After a stable tag such as `v1.5.1`, the nightly version is `1.5.2-nightly.<run>.<attempt>`. After `v1.5.2-rc.1`, it is `1.5.2-rc.1.nightly.<run>.<attempt>`, which sorts between RC 1 and RC 2. Release notes link to the source commit and, from the second nightly, the changes since the previous build.
+
+### In-app release channels
+
+Settings → Updates → Release channel controls both daily and manual checks.
+
+| Channel | Eligible updates |
+| --- | --- |
+| Stable | Stable releases |
+| RC | Release candidates and stable releases |
+| Nightly | Nightlies, release candidates, and stable releases |
+
+OpenSnek offers the highest eligible version newer than the installed version. Switching to a narrower channel waits for a qualifying upgrade. Until the user makes an explicit selection, the channel follows the installed build and honors the previous “Include release candidates” opt-in on stable builds. Beta releases, drafts, and releases missing their appcast or update ZIP are excluded.
 
 The GitHub Actions workflow can also be triggered manually by pushing a version tag:
 
@@ -166,7 +184,7 @@ OpenSnek uses GitHub Releases as the Sparkle backend. The app feed URL is:
 https://github.com/gh123man/OpenSnek/releases/latest/download/appcast.xml
 ```
 
-Stable releases are marked as GitHub's latest release, so existing users read the latest stable `appcast.xml`. When an RC is suggested, the installer selects its `/releases/download/v<version>/appcast.xml` feed instead. This also pins stable suggestions to the release shown in the update banner.
+Stable releases are marked as GitHub's latest release, so existing users read the latest stable `appcast.xml`. The installer pins each suggestion to its exact tag using `/releases/download/<tag>/appcast.xml`.
 
 Developer dry-run update checks use a stable GitHub prerelease appcast:
 

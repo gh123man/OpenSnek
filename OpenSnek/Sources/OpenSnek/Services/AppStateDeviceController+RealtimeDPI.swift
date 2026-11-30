@@ -5,7 +5,7 @@ import OpenSnekHardware
 /// Adds realtime DPI behavior to `AppStateDeviceController`.
 @MainActor extension AppStateDeviceController {
     func refreshDpiFast() async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         guard !deviceStore.isApplying else { return }
 
         let now = Date()
@@ -16,7 +16,7 @@ import OpenSnekHardware
     }
 
     func refreshDpiFast(for device: MouseDevice, now: Date) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         guard device.supportsDPIControls else { return }
         guard device.transport.supportsHIDBackedControls else { return }
         guard !isStrictlyUnsupported(device) else { return }
@@ -105,6 +105,7 @@ import OpenSnekHardware
             AppLog.debug("AppState", "refreshDpiFast ok device=\(presentationDeviceID) active=\(active) " + "values=\(fast.values.map(String.init).joined(separator: ","))")
         } catch {
             // Ignore fast-poll transient failures to keep UI stable.
+            runtimeController.recordHIDAccessDenial(error)
         }
     }
 
@@ -186,7 +187,7 @@ import OpenSnekHardware
     }
 
     func probeUnavailableUSBReceivers(now: Date = Date()) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         let candidates = deviceStore.devices.filter { shouldProbeUSBReceiverRecovery(for: $0, now: now) }
         guard !candidates.isEmpty else { return }
 
@@ -209,6 +210,7 @@ import OpenSnekHardware
     }
 
     func probeUSBReceiverRecovery(for device: MouseDevice) async {
+        guard !isTearingDown, canStartHardwareOperation else { return }
         do {
             let availability = try await environment.backend.usbControlAvailability(device: device)
             guard availability != .unknown else {
@@ -219,7 +221,10 @@ import OpenSnekHardware
             // HID presence will not fire when the mouse wakes, so a low-rate control probe
             // is the generic recovery signal for V3 X HyperSpeed and future receiver devices.
             applyBackendUSBControlAvailabilityUpdate(deviceID: device.id, availability: availability, updatedAt: Date())
-        } catch { AppLog.debug("AppState", "usb receiver recovery probe failed device=\(device.id): \(error.localizedDescription)") }
+        } catch {
+            if runtimeController.recordHIDAccessDenial(error) { return }
+            AppLog.debug("AppState", "usb receiver recovery probe failed device=\(device.id): \(error.localizedDescription)")
+        }
     }
 
     func armUSBPhysicalConnectSettling(for deviceIDs: Set<String>, in devices: [MouseDevice], observedAt: Date) {
@@ -344,7 +349,7 @@ import OpenSnekHardware
     }
 
     func restorePersistedSettingsIfNeeded(for device: MouseDevice) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         guard let applyController = optionalApplyController, let editorController = optionalEditorController else { return }
         guard pendingSettingsRestoreDeviceIDs.contains(device.id) else { return }
         guard !restoringSettingsDeviceIDs.contains(device.id) else { return }

@@ -273,7 +273,7 @@ final class ServiceModeTests: XCTestCase {
         XCTAssertNil(appState.runtimeController.effectiveFastDpiInterval(at: now))
     }
 
-    @MainActor func testSystemSleepSuspendsRuntimePollingUntilWake() async {
+    @MainActor func testSystemSleepSuspendsRuntimePollingUntilWake() async throws {
         let backend = ServiceModeTransportBackend(transportStatus: .pollingFallback)
         let appState = AppState(launchRole: .service, backend: backend, autoStart: false)
         let now = Date(timeIntervalSince1970: 1_773_400_300)
@@ -282,7 +282,8 @@ final class ServiceModeTests: XCTestCase {
         XCTAssertEqual(appState.runtimeController.runtimeSleepInterval(after: now), RuntimeWakeSchedule.suspendedForSleepInterval, accuracy: 0.001)
 
         appState.runtimeController.handleSystemDidWake(now: now.addingTimeInterval(30))
-        XCTAssertEqual(appState.runtimeController.runtimeSleepInterval(after: now.addingTimeInterval(30)), RuntimeWakeSchedule.minimumSleepInterval, accuracy: 0.001)
+        XCTAssertTrue(appState.runtimeController.isHardwarePollingSuspended)
+        try await waitForAppStateCondition { await MainActor.run { !appState.runtimeController.isHardwarePollingSuspended } }
     }
 
     @MainActor func testSystemSleepClearsRemotePresenceSoWakeResumesIdle() async {
@@ -371,7 +372,7 @@ private actor ServiceModeTransportBackend: DeviceBackend {
 
     func dpiUpdateTransportStatus(device _: MouseDevice) async -> DpiUpdateTransportStatus { return transportStatus }
 
-    func hidAccessStatus() async -> HIDAccessStatus { .unknown() }
+    func hidAccessStatus() async -> HIDAccessStatus { HIDAccessStatus(authorization: .granted, hostLabel: "Test", bundleIdentifier: nil, detail: nil) }
 
     func stateUpdates() async -> AsyncStream<BackendStateUpdate> { AsyncStream { continuation in continuation.finish() } }
 

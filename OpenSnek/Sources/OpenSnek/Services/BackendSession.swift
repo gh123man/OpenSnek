@@ -295,6 +295,8 @@ enum BackendStateUpdate: Codable, Sendable {
     case snapshot(SharedServiceSnapshot)
     case openMainWindowRequested
     case openSettingsRequested
+    // Additive subscription event; existing cases retain their wire encoding.
+    case hidAccessStatus(HIDAccessStatus)
 }
 
 func mergedStateFromPassiveDpiEvent(previous: MouseState?, event: PassiveDPIEvent) -> MouseState? {

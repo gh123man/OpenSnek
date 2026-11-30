@@ -105,6 +105,7 @@ private struct AppEnvironmentConfiguration {
         runtimeStore.bind(runtimeController: runtimeController)
 
         runtimeController.setBackendReady(environment.launchRole.isService || backendWasInjected || !environment.serviceCoordinator.backgroundServiceEnabled)
+        if autoStart { runtimeController.installPowerObservers() }
         runtimeController.scheduleBackendStateUpdatesBootstrap()
         if environment.launchRole.isService, autoStart { autoStartRuntimeTask = Task { [weak self] in await self?.runtimeController.start() } }
     }

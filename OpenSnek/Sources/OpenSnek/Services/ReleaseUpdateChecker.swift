@@ -3,9 +3,29 @@ import OpenSnekAppSupport
 
 /// Defines release update check modes.
 enum ReleaseUpdateCheckMode: Equatable {
-    case newerThanCurrent
-    case includingReleaseCandidates
+    case channel(ReleaseChannel)
     case latestReleaseDryRun
+}
+
+/// Identifies the releases eligible for automatic and manual update checks.
+enum ReleaseChannel: String, CaseIterable {
+    case stable, rc, nightly
+
+    static let defaultsKey = "updates.releaseChannel"
+
+    var label: String {
+        switch self {
+        case .stable: return "Stable"
+        case .rc: return "RC"
+        case .nightly: return "Nightly"
+        }
+    }
+
+    static func selected(currentVersion: String?, preference: String?, defaults: UserDefaults = .standard) -> Self {
+        if let preference, let channel = Self(rawValue: preference) { return channel }
+        if let currentVersion, let channel = ReleaseVersion.parse(currentVersion)?.channel, channel != .stable { return channel }
+        return defaults.bool(forKey: "updates.includeReleaseCandidates") ? .rc : .stable
+    }
 }
 
 /// Defines the release update checking contract.
@@ -37,7 +57,11 @@ struct ReleaseVersion: Comparable, Equatable {
     let components: [Int]
     let preRelease: [PreReleaseIdentifier]
 
-    var isReleaseCandidate: Bool { preRelease.first == .textual("rc") }
+    var channel: ReleaseChannel? {
+        if preRelease.isEmpty { return .stable }
+        if preRelease.contains(.textual("nightly")) { return .nightly }
+        return preRelease.first == .textual("rc") ? .rc : nil
+    }
 
     static func parse(_ rawValue: String) -> ReleaseVersion? {
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -105,9 +129,11 @@ struct ReleaseAvailability: Equatable {
     let releaseURL: URL
     let checkMode: ReleaseUpdateCheckMode
 
+    var tagName: String?
+
     var isDryRun: Bool { checkMode == .latestReleaseDryRun }
 
-    var appcastURL: URL { ReleaseUpdateChecker.releasesPageURL.appendingPathComponent("download").appendingPathComponent("v\(latestVersion)").appendingPathComponent("appcast.xml") }
+    var appcastURL: URL { ReleaseUpdateChecker.releasesPageURL.appendingPathComponent("download").appendingPathComponent(tagName ?? "v\(latestVersion)").appendingPathComponent("appcast.xml") }
 }
 
 /// Describes the result of checking for an installable release.
@@ -149,13 +175,14 @@ struct ReleaseUpdateChecker: ReleaseUpdateChecking, Sendable {
         let draft: Bool
         let prerelease: Bool
         let assets: [ReleaseAsset]
+
+        var versionString: String { tag_name.replacingOccurrences(of: #"^(nightly-|[vV])"#, with: "", options: .regularExpression) }
     }
 
     /// Identifies a published release artifact.
     struct ReleaseAsset: Decodable { let name: String }
 
     static let periodicCheckInterval: TimeInterval = 60 * 60 * 24
-    static let includeReleaseCandidatesDefaultsKey = "updates.includeReleaseCandidates"
     static let releasesPageURL = URL(string: "https://github.com/gh123man/OpenSnek/releases")!
     static let defaultDryRunAppcastURL = URL(string: "https://github.com/gh123man/OpenSnek/releases/download/sparkle-dryrun/dryrun-appcast.xml")!
 
@@ -163,43 +190,54 @@ struct ReleaseUpdateChecker: ReleaseUpdateChecking, Sendable {
 
     init(session: URLSession = .shared) { self.session = session }
 
-    func checkForUpdate(currentVersion: String, mode: ReleaseUpdateCheckMode = .newerThanCurrent) async throws -> ReleaseAvailability? {
-        let endpoint = mode == .includingReleaseCandidates ? "releases?per_page=100" : "releases/latest"
+    func checkForUpdate(currentVersion: String, mode: ReleaseUpdateCheckMode = .channel(.stable)) async throws -> ReleaseAvailability? {
+        let releases: [LatestReleaseResponse]
+        if mode == .channel(.stable) || mode == .latestReleaseDryRun {
+            let data = try await fetch("releases/latest", currentVersion: currentVersion)
+            releases = [try JSONDecoder().decode(LatestReleaseResponse.self, from: data)]
+        } else {
+            // Busy nightly histories can push the newest eligible RC onto a later page.
+            var history: [LatestReleaseResponse] = []
+            var page = 1
+            while true {
+                let data = try await fetch("releases?per_page=100&page=\(page)", currentVersion: currentVersion)
+                let batch = try JSONDecoder().decode([LatestReleaseResponse].self, from: data)
+                history.append(contentsOf: batch)
+                if batch.count < 100 { break }
+                page += 1
+            }
+            releases = history
+        }
+        return Self.selectUpdate(releases: releases, currentVersion: currentVersion, mode: mode)
+    }
+
+    private func fetch(_ endpoint: String, currentVersion: String) async throws -> Data {
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/gh123man/OpenSnek/\(endpoint)")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
         request.setValue("OpenSnek/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 8
-
         let (data, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse, (200..<300).contains(httpResponse.statusCode) else { throw URLError(.badServerResponse) }
-
-        let releases = mode == .includingReleaseCandidates ? try JSONDecoder().decode([LatestReleaseResponse].self, from: data) : [try JSONDecoder().decode(LatestReleaseResponse.self, from: data)]
-        return Self.selectUpdate(releases: releases, currentVersion: currentVersion, mode: mode)
+        return data
     }
 
     static func selectUpdate(releases: [LatestReleaseResponse], currentVersion: String, mode: ReleaseUpdateCheckMode) -> ReleaseAvailability? {
         let current = ReleaseVersion.parse(currentVersion)
         let candidates = releases.compactMap { release -> (LatestReleaseResponse, ReleaseVersion)? in
-            guard !release.draft, let version = ReleaseVersion.parse(release.tag_name) else { return nil }
-            let isStable = !release.prerelease && version.preRelease.isEmpty
-            guard isStable || (mode == .includingReleaseCandidates && version.isReleaseCandidate) else { return nil }
+            guard !release.draft, let version = ReleaseVersion.parse(release.versionString), let channel = version.channel else { return nil }
+            switch channel {
+            case .stable: guard !release.prerelease else { return nil }
+            case .rc: guard release.prerelease, mode == .channel(.rc) || mode == .channel(.nightly) else { return nil }
+            case .nightly: guard release.prerelease, release.tag_name.hasPrefix("nightly-"), mode == .channel(.nightly) else { return nil }
+            }
             let assetNames = Set(release.assets.map(\.name))
-            let bareVersion = release.tag_name.replacingOccurrences(of: #"^[vV]"#, with: "", options: .regularExpression)
-            guard assetNames.contains("appcast.xml"), assetNames.contains("OpenSnek-\(bareVersion).zip") else { return nil }
+            guard assetNames.contains("appcast.xml"), assetNames.contains("OpenSnek-\(release.versionString).zip") else { return nil }
             if mode != .latestReleaseDryRun { guard let current, version > current else { return nil } }
             return (release, version)
         }
         guard let selected = candidates.max(by: { $0.1 < $1.1 })?.0 else { return nil }
-        let latestVersion = selected.tag_name.replacingOccurrences(of: #"^[vV]"#, with: "", options: .regularExpression)
-        return ReleaseAvailability(latestVersion: latestVersion, releaseURL: selected.html_url.flatMap(URL.init(string:)) ?? releasesPageURL, checkMode: mode)
-    }
-
-    static func includesReleaseCandidates(defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: includeReleaseCandidatesDefaultsKey) }
-
-    static func checkMode(currentVersion: String, includeReleaseCandidates: Bool, usesDryRun: Bool) -> ReleaseUpdateCheckMode {
-        if usesDryRun { return .latestReleaseDryRun }
-        return includeReleaseCandidates || ReleaseVersion.parse(currentVersion)?.isReleaseCandidate == true ? .includingReleaseCandidates : .newerThanCurrent
+        return ReleaseAvailability(latestVersion: selected.versionString, releaseURL: selected.html_url.flatMap(URL.init(string:)) ?? releasesPageURL, checkMode: mode, tagName: selected.tag_name)
     }
 
     static func currentAppVersion(bundle: Bundle = .main) -> String? { bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String }
