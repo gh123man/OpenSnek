@@ -725,14 +725,14 @@ import OpenSnekCore
         environment.lastReleaseUpdateCheckAt = now
 
         let usesDryRun = Self.usesReleaseUpdateDryRun()
-        let includesReleaseCandidates = ReleaseUpdateChecker.includesReleaseCandidates()
-        guard userInitiated || environment.shouldCheckForReleaseUpdates || usesDryRun || includesReleaseCandidates else { return }
+        let channel = ReleaseChannel.selected(currentVersion: environment.currentAppVersion, preference: UserDefaults.standard.string(forKey: ReleaseChannel.defaultsKey))
+        guard userInitiated || environment.shouldCheckForReleaseUpdates || usesDryRun || channel != .stable else { return }
 
         guard let currentVersion = environment.currentAppVersion, usesDryRun || ReleaseVersion.parse(currentVersion) != nil else {
             deviceStore.updateCheckState = .failed("The installed OpenSnek version is unavailable.")
             return
         }
-        let checkMode = ReleaseUpdateChecker.checkMode(currentVersion: currentVersion, includeReleaseCandidates: includesReleaseCandidates, usesDryRun: usesDryRun)
+        let checkMode: ReleaseUpdateCheckMode = usesDryRun ? .latestReleaseDryRun : .channel(channel)
         let checkID = releaseCheckID
         deviceStore.updateCheckState = .checking
         if case .failed = deviceStore.updateInstallState { deviceStore.resetUpdateInstallState() }

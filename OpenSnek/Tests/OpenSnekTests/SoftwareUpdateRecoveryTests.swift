@@ -22,7 +22,7 @@ import OpenSnekCore
         let installer = ReplacingServiceUpdateInstaller(oldHost: oldHost, newHost: newHost, fails: fails)
         let appState = AppState(launchRole: .app, backend: originalBackend, serviceCoordinator: coordinator, softwareUpdateInstaller: installer, autoStart: false)
         defer { newHost.stop() }
-        appState.deviceStore.availableUpdate = ReleaseAvailability(latestVersion: "1.4.1", releaseURL: try XCTUnwrap(URL(string: "https://example.com/release")), checkMode: .newerThanCurrent)
+        appState.deviceStore.availableUpdate = ReleaseAvailability(latestVersion: "1.4.1", releaseURL: try XCTUnwrap(URL(string: "https://example.com/release")), checkMode: .channel(.stable))
 
         await appState.runtimeController.installAvailableUpdate()
 
