@@ -62,8 +62,7 @@ import OpenSnekHardware
     @WeakBound("AppStateDeviceController", dependency: "applyController") var applyController: AppStateApplyController
     @WeakBound("AppStateDeviceController", dependency: "runtimeController") var runtimeController: AppStateRuntimeController
 
-    // Follow-on operations honor terminal permission denial.
-    var canStartHardwareOperation: Bool { !runtimeController.isHIDAccessDenied }
+    var canStartHardwareOperation: Bool { !runtimeController.isDisplayAsleep && !runtimeController.isHIDAccessDenied }
 
     var stateCacheByDeviceID: [String: MouseState] = [:]
     var lastUpdatedByDeviceID: [String: Date] = [:]

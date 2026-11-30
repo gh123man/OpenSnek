@@ -87,7 +87,12 @@ import OpenSnekCore
         guard !isTearingDown else { return }
         let workspaceEditRevisionAtStart = buttonWorkspaceEditRevision
 
-        guard let fromDevice = await loadUSBButtonBindingsFromDevice(device: device, profile: profile) else {
+        let readback: [Int: ButtonBindingDraft]?
+        do { readback = try await loadUSBButtonBindingsFromDevice(device: device, profile: profile) } catch {
+            buttonBindingsReadbackAttemptedKeys.remove(hydrationKey)
+            return
+        }
+        guard let fromDevice = readback else {
             let cached = buttonBindingsCacheByHydrationKey[hydrationKey] ?? [:]
             AppLog.debug("AppState", "usb button hydration read unavailable id=\(device.id) profile=\(profile) cachedSlots=\(cached.keys.sorted())")
             return
@@ -130,6 +135,7 @@ import OpenSnekCore
 
         let count = max(1, editorStore.visibleOnboardProfileCount)
         for profile in 1...count where profile != editorStore.editableUSBButtonProfile {
+            guard !environment.displaySleepState.snapshot().isAsleep else { return }
             let hydrationKey = buttonBindingsHydrationKey(device: device, profile: profile)
             guard !buttonBindingsReadbackAttemptedKeys.contains(hydrationKey), !buttonBindingsReadbackInFlightKeys.contains(hydrationKey) else { continue }
 
@@ -140,8 +146,9 @@ import OpenSnekCore
         }
     }
 
-    func loadUSBButtonBindingsFromDevice(device: MouseDevice, profile: Int) async -> [Int: ButtonBindingDraft]? {
-        guard !isTearingDown, !Task.isCancelled else { return nil }
+    private func checkButtonReadAllowed() throws(CancellationError) { if isTearingDown || Task.isCancelled || environment.displaySleepState.snapshot().isAsleep { throw CancellationError() } }
+
+    func loadUSBButtonBindingsFromDevice(device: MouseDevice, profile: Int) async throws(CancellationError) -> [Int: ButtonBindingDraft]? {
         let slots = (device.button_layout?.visibleSlots ?? buttonSlots).map(\.slot).filter { $0 != 6 }
         var bindings: [Int: ButtonBindingDraft] = [:]
         var readAnyBlock = false
@@ -149,20 +156,20 @@ import OpenSnekCore
         let shouldReadDirect = !editorStore.supportsMultipleOnboardProfiles || persistentProfile == liveUSBButtonProfile(for: device)
 
         for slot in slots {
-            guard !Task.isCancelled else { return nil }
+            try checkButtonReadAllowed()
             do {
                 let persistentBlock = try await environment.backend.debugUSBReadButtonBinding(device: device, slot: slot, profile: persistentProfile)
-                guard !isTearingDown, !Task.isCancelled else { return nil }
+                try checkButtonReadAllowed()
                 let directBlock = shouldReadDirect ? try await environment.backend.debugUSBReadButtonBinding(device: device, slot: slot, profile: 0x00) : nil
-                guard !isTearingDown, !Task.isCancelled else { return nil }
                 let block = directBlock ?? persistentBlock
                 if let block {
                     readAnyBlock = true
                     if let draft = ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: slot, functionBlock: block, profileID: device.profile_id) { bindings[slot] = draft }
                 }
-            } catch { AppLog.debug("AppState", "usb button hydration read failed id=\(device.id) slot=\(slot): \(error.localizedDescription)") }
+            } catch is CancellationError { throw CancellationError() } catch { AppLog.debug("AppState", "usb button hydration read failed id=\(device.id) slot=\(slot): \(error.localizedDescription)") }
         }
 
+        try checkButtonReadAllowed()
         guard readAnyBlock else { return nil }
         return bindings
     }

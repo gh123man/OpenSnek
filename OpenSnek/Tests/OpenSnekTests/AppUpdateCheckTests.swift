@@ -19,15 +19,15 @@ final class AppUpdateCheckTests: XCTestCase {
 
         await appState.runtimeController.pollRuntimeOnce(now: start)
         var recordedChecks = await checker.recordedChecks()
-        XCTAssertEqual(recordedChecks, [RecordedReleaseCheck(version: "1.0.0", mode: .newerThanCurrent)])
+        XCTAssertEqual(recordedChecks, [RecordedReleaseCheck(version: "1.0.0", mode: .channel(.stable))])
 
         await appState.runtimeController.pollRuntimeOnce(now: start.addingTimeInterval(ReleaseUpdateChecker.periodicCheckInterval - 1))
         recordedChecks = await checker.recordedChecks()
-        XCTAssertEqual(recordedChecks, [RecordedReleaseCheck(version: "1.0.0", mode: .newerThanCurrent)])
+        XCTAssertEqual(recordedChecks, [RecordedReleaseCheck(version: "1.0.0", mode: .channel(.stable))])
 
         await appState.runtimeController.pollRuntimeOnce(now: start.addingTimeInterval(ReleaseUpdateChecker.periodicCheckInterval))
         recordedChecks = await checker.recordedChecks()
-        XCTAssertEqual(recordedChecks, [RecordedReleaseCheck(version: "1.0.0", mode: .newerThanCurrent), RecordedReleaseCheck(version: "1.0.0", mode: .newerThanCurrent)])
+        XCTAssertEqual(recordedChecks, [RecordedReleaseCheck(version: "1.0.0", mode: .channel(.stable)), RecordedReleaseCheck(version: "1.0.0", mode: .channel(.stable))])
     }
 
     @MainActor func testForegroundRuntimeSkipsNetworkChecksWhenReleaseChecksAreDisabled() async {
@@ -46,7 +46,7 @@ final class AppUpdateCheckTests: XCTestCase {
         let appState = AppState(launchRole: .app, backend: BootstrapPendingBackend.shared, releaseUpdateChecker: checker, currentAppVersion: "1.4.1-rc.1", shouldCheckForReleaseUpdates: true, autoStart: false)
         await appState.runtimeController.pollRuntimeOnce()
         let checks = await checker.recordedChecks()
-        XCTAssertEqual(checks, [RecordedReleaseCheck(version: "1.4.1-rc.1", mode: .includingReleaseCandidates)])
+        XCTAssertEqual(checks, [RecordedReleaseCheck(version: "1.4.1-rc.1", mode: .channel(.rc))])
     }
 
     @MainActor func testSettingsCheckBypassesDailyIntervalAndInstallsSelectedRelease() async {
@@ -56,11 +56,11 @@ final class AppUpdateCheckTests: XCTestCase {
         await app.runtimeController.pollRuntimeOnce()
         XCTAssertEqual(app.deviceStore.updateCheckState, .upToDate)
 
-        let release = ReleaseAvailability(latestVersion: "1.5.1-rc.2", releaseURL: ReleaseUpdateChecker.releasesPageURL, checkMode: .includingReleaseCandidates)
+        let release = ReleaseAvailability(latestVersion: "1.5.1-rc.2", releaseURL: ReleaseUpdateChecker.releasesPageURL, checkMode: .channel(.rc))
         await checker.setResult(.success(release))
         await app.deviceStore.checkForUpdates()
         let checks = await checker.recordedChecks()
-        XCTAssertEqual(checks.map(\.mode), [.includingReleaseCandidates, .includingReleaseCandidates])
+        XCTAssertEqual(checks.map(\.mode), [.channel(.rc), .channel(.rc)])
         XCTAssertEqual(app.deviceStore.availableUpdate, release)
 
         await app.runtimeController.installAvailableUpdate()
@@ -95,7 +95,7 @@ final class AppUpdateCheckTests: XCTestCase {
     @MainActor func testInstallAvailableUpdateInvokesInstallerForRealRelease() async {
         let installer = MockSoftwareUpdateInstaller(statuses: [.downloading(received: 10, expected: 100)])
         let appState = AppState(launchRole: .app, backend: BootstrapPendingBackend.shared, softwareUpdateInstaller: installer, autoStart: false)
-        appState.deviceStore.availableUpdate = ReleaseAvailability(latestVersion: "1.2.3", releaseURL: URL(string: "https://github.com/gh123man/OpenSnek/releases/tag/v1.2.3")!, checkMode: .newerThanCurrent)
+        appState.deviceStore.availableUpdate = ReleaseAvailability(latestVersion: "1.2.3", releaseURL: URL(string: "https://github.com/gh123man/OpenSnek/releases/tag/v1.2.3")!, checkMode: .channel(.stable))
 
         installer.operation = {
             XCTAssertEqual(appState.deviceStore.updateInstallState, .downloading(received: 10, expected: 100))

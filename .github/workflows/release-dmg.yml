@@ -4,21 +4,51 @@ on:
   push:
     tags:
       - 'v*'
+  schedule:
+    - cron: '17 7 * * *'
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to build and publish
-        required: true
+        description: Existing release tag, or leave blank to check main for a nightly
+        required: false
         type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-dmg-${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.tag)) && 'nightly' || inputs.tag || github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  plan-nightly:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.tag))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      version_prefix: ${{ steps.plan.outputs.version_prefix }}
+      previous: ${{ steps.plan.outputs.previous }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 OpenSnek/scripts/nightly_release.py
+
   release-dmg:
+    needs: plan-nightly
+    if: >-
+      !cancelled() && (needs.plan-nightly.outputs.sha != '' ||
+      (needs.plan-nightly.result == 'skipped' && (github.event_name == 'push' || inputs.tag != '')))
     environment: ${{ github.actor_id == github.repository_owner_id && github.triggering_actor == github.repository_owner && 'macbook-ci-owner' || 'macbook-ci' }}
     runs-on: opensnek-macbook
     env:
+      NIGHTLY_SHA: ${{ needs.plan-nightly.outputs.sha }}
       SPARKLE_VERSION: 2.9.3
 
     steps:
@@ -26,14 +56,24 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          ref: ${{ needs.plan-nightly.outputs.sha || inputs.tag || github.ref }}
 
       - name: Resolve release ref
         shell: bash
         env:
+          NIGHTLY_VERSION_PREFIX: ${{ needs.plan-nightly.outputs.version_prefix }}
           WORKFLOW_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
+          if [[ -n "$NIGHTLY_SHA" ]]; then
+            VERSION="$NIGHTLY_VERSION_PREFIX.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+            {
+              echo "RELEASE_REF_NAME=nightly-$VERSION"
+              echo "RELEASE_VERSION=$VERSION"
+              echo "RELEASE_IS_PRERELEASE=true"
+            } >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             RELEASE_REF_NAME="${WORKFLOW_TAG}"
           else
@@ -48,6 +88,7 @@ jobs:
             RELEASE_IS_PRERELEASE=true
           fi
           echo "RELEASE_REF_NAME=$RELEASE_REF_NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_VERSION=${RELEASE_REF_NAME#v}" >> "$GITHUB_ENV"
           echo "RELEASE_IS_PRERELEASE=$RELEASE_IS_PRERELEASE" >> "$GITHUB_ENV"
 
       - name: Install XcodeGen
@@ -64,6 +105,7 @@ jobs:
           git merge-base --is-ancestor "$TAG_COMMIT" origin/main
 
       - name: Verify committed README screenshot
+        if: env.NIGHTLY_SHA == ''
         run: python3 OpenSnek/scripts/screenshots.py --check
 
       - name: Run Swift package tests
@@ -72,12 +114,22 @@ jobs:
           OPEN_SNEK_HW: "0"
         run: swift test --package-path OpenSnek
 
-      - name: Generate release notes from changelog
+      - name: Prepare release notes
+        env:
+          PREVIOUS_NIGHTLY: ${{ needs.plan-nightly.outputs.previous }}
         shell: bash
         run: |
           set -euo pipefail
           RELEASE_NOTES_PATH="$RUNNER_TEMP/release-notes.md"
-          python3 OpenSnek/scripts/extract_release_notes.py CHANGELOG.md --version "$RELEASE_REF_NAME" > "$RELEASE_NOTES_PATH"
+          if [[ -n "$NIGHTLY_SHA" ]]; then
+            REPO_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+            echo "Nightly build of [main at ${NIGHTLY_SHA:0:12}]($REPO_URL/commit/$NIGHTLY_SHA)." > "$RELEASE_NOTES_PATH"
+            if [[ -n "$PREVIOUS_NIGHTLY" ]]; then
+              echo "[Changes since the previous nightly]($REPO_URL/compare/$PREVIOUS_NIGHTLY...$NIGHTLY_SHA)" >> "$RELEASE_NOTES_PATH"
+            fi
+          else
+            python3 OpenSnek/scripts/extract_release_notes.py CHANGELOG.md --version "$RELEASE_REF_NAME" > "$RELEASE_NOTES_PATH"
+          fi
           echo "RELEASE_NOTES_PATH=$RELEASE_NOTES_PATH" >> "$GITHUB_ENV"
 
       - name: Decode signing assets
@@ -133,11 +185,10 @@ jobs:
           OPEN_SNEK_SPARKLE_PUBLIC_ED_KEY: ${{ secrets.OPEN_SNEK_SPARKLE_PUBLIC_ED_KEY }}
         run: |
           set -euo pipefail
-          VERSION="${RELEASE_REF_NAME#v}"
           BUILD_NUMBER="${GITHUB_RUN_NUMBER}"
           chmod +x OpenSnek/scripts/build_release_dmg.sh
           ./OpenSnek/scripts/build_release_dmg.sh \
-            --version "$VERSION" \
+            --version "$RELEASE_VERSION" \
             --build-number "$BUILD_NUMBER" \
             --team-id "$OPEN_SNEK_APPLE_TEAM_ID" \
             --notary-key-path "$OPEN_SNEK_NOTARY_KEY_PATH" \
@@ -155,6 +206,7 @@ jobs:
           fi
 
       - name: Render desktop screenshot from the release app
+        if: env.NIGHTLY_SHA == ''
         run: >-
           python3 OpenSnek/scripts/screenshots.py
           --app OpenSnek/.release/export/OpenSnek.app
@@ -167,11 +219,10 @@ jobs:
           OPEN_SNEK_SPARKLE_PRIVATE_ED_KEY: ${{ secrets.OPEN_SNEK_SPARKLE_PRIVATE_ED_KEY }}
         run: |
           set -euo pipefail
-          VERSION="${RELEASE_REF_NAME#v}"
           SPARKLE_TOOLS_DIR="$RUNNER_TEMP/sparkle"
           APPCAST_DIR="$RUNNER_TEMP/open-snek-appcast"
           SPARKLE_ARCHIVE="$SPARKLE_TOOLS_DIR/Sparkle-${SPARKLE_VERSION}.tar.xz"
-          UPDATE_ZIP_NAME="OpenSnek-${VERSION}.zip"
+          UPDATE_ZIP_NAME="OpenSnek-${RELEASE_VERSION}.zip"
           UPDATE_ZIP_PATH="OpenSnek/.release/artifacts/${UPDATE_ZIP_NAME}"
           APPCAST_PATH="OpenSnek/.release/artifacts/appcast.xml"
           DOWNLOAD_URL_PREFIX="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_REF_NAME}/"
@@ -189,7 +240,7 @@ jobs:
           tar -xf "$SPARKLE_ARCHIVE" -C "$SPARKLE_TOOLS_DIR"
 
           cp "$UPDATE_ZIP_PATH" "$APPCAST_DIR/$UPDATE_ZIP_NAME"
-          cp "$RELEASE_NOTES_PATH" "$APPCAST_DIR/OpenSnek-${VERSION}.md"
+          cp "$RELEASE_NOTES_PATH" "$APPCAST_DIR/OpenSnek-${RELEASE_VERSION}.md"
           printf '%s' "$OPEN_SNEK_SPARKLE_PRIVATE_ED_KEY" | "$SPARKLE_TOOLS_DIR/bin/generate_appcast" \
             --ed-key-file - \
             --download-url-prefix "$DOWNLOAD_URL_PREFIX" \
@@ -213,17 +264,34 @@ jobs:
           if-no-files-found: warn
           include-hidden-files: true
 
+      # Rerunning a failed job can reuse a plan from before another nightly shipped.
+      - name: Recheck nightly before publishing
+        id: recheck
+        if: env.NIGHTLY_SHA != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin main --tags
+          git merge-base --is-ancestor HEAD origin/main
+          python3 OpenSnek/scripts/nightly_release.py
+
       - name: Publish GitHub Release asset
+        if: env.NIGHTLY_SHA == '' || steps.recheck.outputs.sha == env.NIGHTLY_SHA
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION="${RELEASE_REF_NAME#v}"
-          DMG_PATH="OpenSnek/.release/artifacts/OpenSnek-${VERSION}.dmg"
-          SPARKLE_ZIP_PATH="OpenSnek/.release/artifacts/OpenSnek-${VERSION}.zip"
+          DMG_PATH="OpenSnek/.release/artifacts/OpenSnek-${RELEASE_VERSION}.dmg"
+          SPARKLE_ZIP_PATH="OpenSnek/.release/artifacts/OpenSnek-${RELEASE_VERSION}.zip"
           APPCAST_PATH="OpenSnek/.release/artifacts/appcast.xml"
-          RELEASE_TITLE="OpenSnek ${VERSION}"
+          RELEASE_TITLE="OpenSnek ${RELEASE_VERSION}"
+          if [[ -n "$NIGHTLY_SHA" ]]; then
+            gh release create "$RELEASE_REF_NAME" --target "$NIGHTLY_SHA" --title "$RELEASE_TITLE" \
+              --notes-file "$RELEASE_NOTES_PATH" --prerelease --latest=false \
+              "$DMG_PATH" "$SPARKLE_ZIP_PATH" "$APPCAST_PATH"
+            exit 0
+          fi
           if gh release view "$RELEASE_REF_NAME" >/dev/null 2>&1; then
             edit_args=(
               "$RELEASE_REF_NAME"

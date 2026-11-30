@@ -46,9 +46,13 @@ import OpenSnekCore
     private var statusItemTransientDpiResetTask: Task<Void, Never>?
     private var powerState: PowerState = .active
     var isHIDAccessDenied: Bool { runtimeStore.hidAccessStatus.isDenied }
-    var isHardwarePollingSuspended: Bool { powerState == .sleeping || runtimeStore.hidAccessStatus.isDenied }
+    var displaySleepState: DisplaySleepState { environment.displaySleepState }
+    var isDisplayAsleep: Bool { displaySleepState.snapshot().isAsleep }
+    var isHardwarePollingSuspended: Bool { powerState == .sleeping || isDisplayAsleep || isHIDAccessDenied }
     private var systemWillSleepObserver: NSObjectProtocol?
     private var systemDidWakeObserver: NSObjectProtocol?
+    private var screensDidSleepObserver: NSObjectProtocol?
+    private var screensDidWakeObserver: NSObjectProtocol?
     private var launchAtStartupObserver: NSObjectProtocol?
     private var isTearingDown = false
 
@@ -72,6 +76,10 @@ import OpenSnekCore
         systemWillSleepObserver = nil
         if let systemDidWakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(systemDidWakeObserver) }
         systemDidWakeObserver = nil
+        if let screensDidSleepObserver { NSWorkspace.shared.notificationCenter.removeObserver(screensDidSleepObserver) }
+        screensDidSleepObserver = nil
+        if let screensDidWakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(screensDidWakeObserver) }
+        screensDidWakeObserver = nil
         if let launchAtStartupObserver { environment.serviceCoordinator.removePreferencesObserver(launchAtStartupObserver) }
         launchAtStartupObserver = nil
     }
@@ -350,18 +358,25 @@ import OpenSnekCore
         requestImmediateRuntimePoll(resetPollingDeadlines: true)
     }
 
-    func installPowerObservers() {
+    func installPowerObservers(displaysAreAsleep: () -> Bool = DisplaySleepState.allOnlineDisplaysAreAsleep) {
+        guard screensDidWakeObserver == nil else { return }
         let notificationCenter = NSWorkspace.shared.notificationCenter
 
-        if systemWillSleepObserver == nil { systemWillSleepObserver = notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleSystemWillSleep() } } }
+        systemWillSleepObserver = notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleSystemWillSleep() } }
 
-        if systemDidWakeObserver == nil { systemDidWakeObserver = notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleSystemDidWake() } } }
+        systemDidWakeObserver = notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleSystemDidWake() } }
+
+        screensDidSleepObserver = notificationCenter.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleDisplayDidSleep() } }
+
+        screensDidWakeObserver = notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.handleDisplayDidWake() } }
+        displaySleepState.setAsleep(displaysAreAsleep())
     }
 
     func restartBackendStateUpdates() async {
         guard !isTearingDown else { return }
         backendStateUpdatesTask?.cancel()
         let backend = environment.backend
+        if let sleepAwareBackend = backend as? any DisplaySleepStateReceivingBackend { await sleepAwareBackend.setDisplaySleepState(displaySleepState) }
         let stream = await backend.stateUpdates()
         canReopenViaService = await (backend as? IPCDeviceBackend)?.supportsWindowReopen == true
         backendStateUpdatesTask = Task { [weak self] in
@@ -435,8 +450,8 @@ import OpenSnekCore
     func start() async {
         guard !didStartRuntime else { return }
         didStartRuntime = true
-        await ensureBackendStateUpdatesStarted()
         installPowerObservers()
+        await ensureBackendStateUpdatesStarted()
 
         #if DEBUG
             let shouldSynchronizeLaunchAgent = !OpenSnekUITestSupport.forcesLocalBackend
@@ -652,12 +667,38 @@ import OpenSnekCore
         powerState = .active
         guard wasSleeping else { return }
 
+        pruneExpiredRemoteClientPresence(now: now)
+        guard !isHardwarePollingSuspended else {
+            AppLog.info("Power", "system wake detected; runtime polling remains suspended while displays are asleep")
+            return
+        }
+        AppLog.info("Power", "system wake detected; resuming runtime polling")
+        resumeRuntimePolling(now: now)
+    }
+
+    func handleDisplayDidSleep() {
+        guard !isDisplayAsleep else { return }
+        // Track display sleep independently even when system sleep already suspends polling.
+        displaySleepState.setAsleep(true)
+        AppLog.info("Power", "display sleep detected; suspending runtime polling")
+    }
+
+    func handleDisplayDidWake(now: Date = Date()) {
+        guard isDisplayAsleep else { return }
+        displaySleepState.setAsleep(false)
+        guard !isHardwarePollingSuspended else {
+            AppLog.info("Power", "display wake detected; runtime polling remains suspended while system is asleep")
+            return
+        }
+        AppLog.info("Power", "display wake detected; resuming runtime polling")
+        resumeRuntimePolling(now: now)
+    }
+
+    private func resumeRuntimePolling(now: Date) {
         lastDevicePresencePollAt = .distantPast
         lastRefreshStatePollAt = .distantPast
         lastFastDpiPollAt = .distantPast
         lastRemoteClientPresencePingAt = .distantPast
-        pruneExpiredRemoteClientPresence(now: now)
-        AppLog.info("Power", "system wake detected; refreshing permission status before resuming runtime polling")
         signalRuntimeWake()
 
         Task { @MainActor [weak self] in
@@ -667,6 +708,7 @@ import OpenSnekCore
                 AppLog.info("Power", "wake permission refresh detected Input Monitoring denial; runtime polling remains suspended")
                 return
             }
+            if !DeveloperRuntimeOptions.pollingEnabled(), let backend = environment.backend as? LocalBridgeBackend, await backend.hasDeferredPresenceWork, !isHardwarePollingSuspended { await deviceController.pollDevicePresence() }
             await self.pollRuntimeOnce(now: now)
         }
     }
@@ -714,14 +756,14 @@ import OpenSnekCore
         environment.lastReleaseUpdateCheckAt = now
 
         let usesDryRun = Self.usesReleaseUpdateDryRun()
-        let includesReleaseCandidates = ReleaseUpdateChecker.includesReleaseCandidates()
-        guard userInitiated || environment.shouldCheckForReleaseUpdates || usesDryRun || includesReleaseCandidates else { return }
+        let channel = ReleaseChannel.selected(currentVersion: environment.currentAppVersion, preference: UserDefaults.standard.string(forKey: ReleaseChannel.defaultsKey))
+        guard userInitiated || environment.shouldCheckForReleaseUpdates || usesDryRun || channel != .stable else { return }
 
         guard let currentVersion = environment.currentAppVersion, usesDryRun || ReleaseVersion.parse(currentVersion) != nil else {
             deviceStore.updateCheckState = .failed("The installed OpenSnek version is unavailable.")
             return
         }
-        let checkMode = ReleaseUpdateChecker.checkMode(currentVersion: currentVersion, includeReleaseCandidates: includesReleaseCandidates, usesDryRun: usesDryRun)
+        let checkMode: ReleaseUpdateCheckMode = usesDryRun ? .latestReleaseDryRun : .channel(channel)
         let checkID = releaseCheckID
         deviceStore.updateCheckState = .checking
         if case .failed = deviceStore.updateInstallState { deviceStore.resetUpdateInstallState() }
