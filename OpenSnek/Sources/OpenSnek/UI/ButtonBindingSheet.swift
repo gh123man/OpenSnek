@@ -66,32 +66,34 @@ struct ButtonBindingSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("\(slot.locationGroup.uppercased()) · EDIT BINDING").font(.caption.weight(.semibold)).tracking(0.8).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
                 Text(slot.friendlyName).font(.title2.weight(.semibold))
+                Text("\(slot.locationGroup) · Edit binding").font(.subheadline).foregroundStyle(.secondary)
             }.padding([.horizontal, .top], 20)
-            VStack(alignment: .leading, spacing: 14) {
-                Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 14) {
+
+            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 14) {
+                GridRow {
+                    Text("Action").foregroundStyle(.secondary).frame(minWidth: 68, alignment: .leading)
+                    actionPicker
+                }
+                if draft.kind == .keyboardSimple {
                     GridRow {
-                        Text("Action")
-                        actionPicker
-                    }
-                    if draft.kind == .keyboardSimple {
-                        GridRow {
-                            Text("Shortcut")
-                            KeyboardBindingEditor(hidKey: draft.hidKey, hidModifiers: draft.hidModifiers, supportsModifierChords: supportsModifierChords, isEditable: true) { selection in
-                                draft.hidKey = selection.hidKey
-                                draft.hidModifiers = selection.hidModifiers
-                            }
+                        Text("Shortcut").foregroundStyle(.secondary)
+                        KeyboardBindingEditor(hidKey: draft.hidKey, hidModifiers: draft.hidModifiers, supportsModifierChords: supportsModifierChords, isEditable: true) { selection in
+                            draft.hidKey = selection.hidKey
+                            draft.hidModifiers = selection.hidModifiers
                         }
                     }
-                    if draft.kind == .dpiClutch { clutchControls }
                 }
+                if draft.kind == .dpiClutch { clutchControls }
                 if draft.kind.supportsTurbo {
-                    Divider()
-                    turboControls
+                    GridRow {
+                        Text("Turbo").foregroundStyle(.secondary)
+                        turboControls
+                    }
                 }
-            }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.quaternary, in: RoundedRectangle(cornerRadius: 8)).padding(.horizontal, 20).padding(.vertical, 16)
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 22)
+
             Divider()
             HStack {
                 Spacer()
@@ -115,7 +117,7 @@ struct ButtonBindingSheet: View {
         let range = DeviceProfiles.dpiRange(for: profileID)
         let position = Binding<Double>(get: { DeviceProfiles.dpiSliderPosition(for: Int(clutchText) ?? range.lowerBound, profileID: profileID) }, set: { clutchText = String(DeviceProfiles.dpi(forSliderPosition: $0, profileID: profileID)) })
         return GridRow {
-            Text("Clutch DPI")
+            Text("Clutch DPI").foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 6) {
                 TextField("DPI", text: $clutchText).textFieldStyle(.roundedBorder).accessibilityIdentifier("button-binding-clutch-dpi-field-\(slot.slot)")
                 Slider(value: position, in: 0...1).accessibilityLabel("Clutch DPI").accessibilityIdentifier("button-binding-clutch-dpi-slider-\(slot.slot)")
@@ -126,9 +128,8 @@ struct ButtonBindingSheet: View {
 
     private var turboControls: some View {
         let rate = Binding<Int>(get: { ButtonBindingSupport.turboRawToPressesPerSecond(draft.turboRate) }, set: { draft.turboRate = ButtonBindingSupport.turboPressesPerSecondToRaw($0) })
-        return HStack {
-            Toggle("Turbo", isOn: $draft.turboEnabled).toggleStyle(.switch).controlSize(.small).accessibilityIdentifier("button-binding-turbo-toggle-\(slot.slot)")
-            Spacer()
+        return HStack(spacing: 12) {
+            Toggle("Turbo", isOn: $draft.turboEnabled).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityIdentifier("button-binding-turbo-toggle-\(slot.slot)")
             if draft.turboEnabled { Stepper("\(rate.wrappedValue) presses/sec", value: rate, in: 1...20).monospacedDigit() }
         }
     }
