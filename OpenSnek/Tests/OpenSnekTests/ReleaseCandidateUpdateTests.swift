@@ -4,46 +4,58 @@ import XCTest
 
 /// Exercises channel selection and installation feeds for release candidates.
 final class ReleaseCandidateUpdateTests: XCTestCase {
-    func testReleaseCandidatePreferenceDefaultsOff() throws {
-        let suite = "OpenSnek.RCUpdates.\(UUID().uuidString)"
+    func testChannelDefaultsMigrationAndExplicitOverrides() throws {
+        let suite = "OpenSnek.Channel.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        XCTAssertFalse(ReleaseUpdateChecker.includesReleaseCandidates(defaults: defaults))
-        defaults.set(true, forKey: ReleaseUpdateChecker.includeReleaseCandidatesDefaultsKey)
-        XCTAssertTrue(ReleaseUpdateChecker.includesReleaseCandidates(defaults: defaults))
+        func channel(_ version: String, _ preference: String? = nil) -> ReleaseChannel { ReleaseChannel.selected(currentVersion: version, preference: preference, defaults: defaults) }
+
+        XCTAssertEqual(channel("1.4.0"), .stable)
+        XCTAssertEqual(channel("1.4.1-rc.1"), .rc)
+        XCTAssertEqual(channel("1.4.1-nightly.8.1"), .nightly)
+        defaults.set(true, forKey: "updates.includeReleaseCandidates")
+        XCTAssertEqual(channel("1.4.0"), .rc)
+        XCTAssertEqual(channel("1.4.1-nightly.8.1", "stable"), .stable)
+        XCTAssertEqual(channel("1.4.1-rc.1", "nightly"), .nightly)
+        XCTAssertEqual(channel("1.4.1-rc.1.nightly.9.1", "rc"), .rc)
     }
 
-    func testRCBuildAutomaticallyFollowsRCsAndStableBuildRequiresOptIn() {
-        XCTAssertEqual(mode("1.4.1-rc.1"), .includingReleaseCandidates)
-        XCTAssertEqual(mode("1.4.0"), .newerThanCurrent)
-        XCTAssertEqual(mode("1.4.0", optedIn: true), .includingReleaseCandidates)
-        XCTAssertEqual(mode("0.0.0-dev", optedIn: true), .includingReleaseCandidates)
-        XCTAssertEqual(ReleaseUpdateChecker.checkMode(currentVersion: "0.0.0-dev", includeReleaseCandidates: true, usesDryRun: true), .latestReleaseDryRun)
+    func testNightlyChannelOrdersBuildsAcrossRCsAndUsesExactFeed() {
+        let nightly = "1.4.1-rc.1.nightly.21.1"
+        let options = [release("1.4.0"), release("1.4.1-nightly.9.1"), release("1.4.1-rc.1"), release(nightly), release("1.4.1-rc.1.nightly.22.1", complete: false)]
+        let selected = ReleaseUpdateChecker.selectUpdate(releases: options, currentVersion: "1.4.1-rc.1", mode: .channel(.nightly))
+        XCTAssertEqual(selected?.latestVersion, nightly)
+        XCTAssertEqual(selected?.appcastURL.lastPathComponent, "appcast.xml")
+        XCTAssertEqual(selected?.appcastURL.deletingLastPathComponent().lastPathComponent, "nightly-\(nightly)")
+        XCTAssertNil(ReleaseUpdateChecker.selectUpdate(releases: options, currentVersion: "1.4.1-rc.1", mode: .channel(.rc)))
+        XCTAssertNil(ReleaseUpdateChecker.selectUpdate(releases: options, currentVersion: nightly, mode: .channel(.stable)))
+        XCTAssertEqual(ReleaseUpdateChecker.selectUpdate(releases: options + [release("1.4.1-rc.2")], currentVersion: nightly, mode: .channel(.nightly))?.latestVersion, "1.4.1-rc.2")
+        XCTAssertEqual(ReleaseUpdateChecker.selectUpdate(releases: [release("1.4.1")], currentVersion: nightly, mode: .channel(.stable))?.latestVersion, "1.4.1")
     }
 
     func testSelectsNewestRCNumericallyRegardlessOfPublicationOrder() {
         let releases = [release("1.4.1-rc.2"), release("1.4.0"), release("1.4.1-rc.10"), release("1.4.1-rc.1")]
-        let selected = ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.1-rc.2", mode: .includingReleaseCandidates)
+        let selected = ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.1-rc.2", mode: .channel(.rc))
         XCTAssertEqual(selected?.latestVersion, "1.4.1-rc.10")
         XCTAssertEqual(selected?.appcastURL.absoluteString, "https://github.com/gh123man/OpenSnek/releases/download/v1.4.1-rc.10/appcast.xml")
     }
 
     func testStableUsersStayStableUnlessOptedIn() {
         let releases = [release("1.4.1-rc.1"), release("1.4.0")]
-        XCTAssertNil(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.0", mode: .newerThanCurrent))
-        XCTAssertEqual(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.0", mode: .includingReleaseCandidates)?.latestVersion, "1.4.1-rc.1")
+        XCTAssertNil(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.0", mode: .channel(.stable)))
+        XCTAssertEqual(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.0", mode: .channel(.rc))?.latestVersion, "1.4.1-rc.1")
     }
 
     func testStableGraduationAndNoDowngrades() {
         let releases = [release("1.4.1-rc.10"), release("1.4.1")]
-        XCTAssertEqual(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.1-rc.10", mode: .includingReleaseCandidates)?.latestVersion, "1.4.1")
-        XCTAssertNil(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.1", mode: .includingReleaseCandidates))
-        XCTAssertNil(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.5.0-rc.1", mode: .includingReleaseCandidates))
+        XCTAssertEqual(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.1-rc.10", mode: .channel(.rc))?.latestVersion, "1.4.1")
+        XCTAssertNil(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.1", mode: .channel(.rc)))
+        XCTAssertNil(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.5.0-rc.1", mode: .channel(.rc)))
     }
 
     func testSkipsDraftsOtherPrereleasesAndIncompleteUploads() {
         let releases = [release("1.5.0-rc.1", draft: true), release("1.5.0-beta.1"), release("1.5.0-rc.2", complete: false), release("1.4.1-rc.1")]
-        XCTAssertEqual(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.0", mode: .includingReleaseCandidates)?.latestVersion, "1.4.1-rc.1")
+        XCTAssertEqual(ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.0", mode: .channel(.rc))?.latestVersion, "1.4.1-rc.1")
     }
 
     func testReleaseAPIResponseDecodesAndSelectsRC() throws {
@@ -53,13 +65,12 @@ final class ReleaseCandidateUpdateTests: XCTestCase {
               "draft":false,"prerelease":true,"assets":[{"name":"appcast.xml"},{"name":"OpenSnek-1.4.1-rc.2.zip"}]}]
             """.utf8)
         let releases = try JSONDecoder().decode([ReleaseUpdateChecker.LatestReleaseResponse].self, from: data)
-        let selected = ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.1-rc.1", mode: .includingReleaseCandidates)
+        let selected = ReleaseUpdateChecker.selectUpdate(releases: releases, currentVersion: "1.4.1-rc.1", mode: .channel(.rc))
         XCTAssertEqual(selected?.latestVersion, "1.4.1-rc.2")
     }
 
-    private func mode(_ version: String, optedIn: Bool = false) -> ReleaseUpdateCheckMode { ReleaseUpdateChecker.checkMode(currentVersion: version, includeReleaseCandidates: optedIn, usesDryRun: false) }
-
     private func release(_ version: String, draft: Bool = false, complete: Bool = true) -> ReleaseUpdateChecker.LatestReleaseResponse {
-        ReleaseUpdateChecker.LatestReleaseResponse(tag_name: "v\(version)", html_url: "https://github.com/gh123man/OpenSnek/releases/tag/v\(version)", draft: draft, prerelease: version.contains("-"), assets: complete ? [.init(name: "appcast.xml"), .init(name: "OpenSnek-\(version).zip")] : [])
+        let tag = (version.contains("nightly") ? "nightly-" : "v") + version
+        return ReleaseUpdateChecker.LatestReleaseResponse(tag_name: tag, html_url: "https://github.com/gh123man/OpenSnek/releases/tag/\(tag)", draft: draft, prerelease: version.contains("-"), assets: complete ? [.init(name: "appcast.xml"), .init(name: "OpenSnek-\(version).zip")] : [])
     }
 }
