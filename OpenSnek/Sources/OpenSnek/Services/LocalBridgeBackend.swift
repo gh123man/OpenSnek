@@ -10,7 +10,8 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     private static let softwareLightingUSBReachabilityProbeInterval: TimeInterval = 1.0
     private static let softwareLightingUSBHeartbeatInterval: TimeInterval = 2.0
 
-    private let client = BridgeClient()
+    private let client: BridgeClient
+    private var lastPublishedHIDAccessStatus: HIDAccessStatus?
     private var launchProfile = ServiceProfilePreparation()
     private var profileMutationCount = 0
     private let softwareLightingEngine: SoftwareLightingEngine
@@ -42,7 +43,8 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
 
     nonisolated var usesRemoteServiceTransport: Bool { false }
 
-    init() {
+    init(client: BridgeClient = BridgeClient()) {
+        self.client = client
         softwareLightingEngine = SoftwareLightingEngine(frameWriter: BridgeSoftwareLightingFrameWriter(client: client))
         Task { [weak self] in
             guard let self else { return }
@@ -284,10 +286,18 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
 
     func hidAccessStatus(forceRefresh: Bool) async -> HIDAccessStatus {
         let status = await client.hidAccessStatus(forceRefresh: forceRefresh)
+        publishHIDAccessStatusIfChanged(status)
         #if DEBUG
             OpenSnekUITestSupport.recordHIDAccessStatus(status, source: "local")
         #endif
         return status
+    }
+
+    @discardableResult func publishHIDAccessStatusIfChanged(_ status: HIDAccessStatus) -> Bool {
+        guard lastPublishedHIDAccessStatus != status else { return false }
+        lastPublishedHIDAccessStatus = status
+        publishStateUpdate(.hidAccessStatus(status))
+        return true
     }
 
     func stateUpdates() async -> AsyncStream<BackendStateUpdate> { stateUpdatesStream.makeStream() }
@@ -700,10 +710,18 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
         return status.state == .running || status.state == .suspended
     }
 
+    func readSoftwareLightingUSBHeartbeatAvailability(_ read: () async throws -> USBControlAvailability) async throws -> USBControlAvailability? {
+        guard !(await client.inputMonitoringDenied) else { return nil }
+        do { return try await read() } catch {
+            if error.localizedDescription.contains(PermissionSupport.hidAccessDeniedMessage) { return nil }
+            throw error
+        }
+    }
+
     private func probeSoftwareLightingUSBHeartbeat(device: MouseDevice) async {
         let observedAt = Date()
         do {
-            let availability = try await client.usbControlAvailability(device: device)
+            guard let availability = try await readSoftwareLightingUSBHeartbeatAvailability({ try await self.client.usbControlAvailability(device: device) }) else { return }
             softwareLightingUSBReachabilityProbeAtByDeviceID[device.id] = observedAt
             recordUSBControlAvailability(availability, for: device.id, updatedAt: observedAt, publishSnapshot: true)
             if availability.blocksUSBControlInteraction { await suspendSoftwareLightingForUSBHeartbeat(deviceID: device.id, availability: availability) }

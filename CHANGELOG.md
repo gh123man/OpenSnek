@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Stopped hardware polling, USB heartbeat probes, and Bluetooth fallback retries when macOS Input Monitoring permission is denied, and refreshed cached permission status on system wake or explicit refresh.
+
 ## [1.5.1]
 
 ### Added

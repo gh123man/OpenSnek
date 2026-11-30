@@ -117,8 +117,10 @@ actor BridgeClient {
     var btExchangeLocked = false
     var btExchangeWaiters: [CheckedContinuation<Void, Never>] = []
     var hidAccessDenied = false
+    // Session refusals can be transient; only a resolved TCC denial is terminal.
+    var inputMonitoringDenied = false
     var managerAccessDenied = false
-    var lastOpenDeniedLogAt: Date?
+    let inputMonitoringAccess: @Sendable () -> Bool
 
     let usbVID = 0x1532
     let btVID = 0x068E
@@ -129,7 +131,8 @@ actor BridgeClient {
     private var lastLoggedHIDManagerAccessDenied: Bool?
     private var lastEmptyHIDManagerRefreshAt: Date?
 
-    init(startHIDMonitoring: Bool = true, requiredBluetoothPeripheralIdentifier: UUID? = nil) {
+    init(startHIDMonitoring: Bool = true, requiredBluetoothPeripheralIdentifier: UUID? = nil, inputMonitoringAccess: @escaping @Sendable () -> Bool = BridgeClient.inputMonitoringGranted) {
+        self.inputMonitoringAccess = inputMonitoringAccess
         btVendorClient = BLEVendorTransportClient(requiredPeripheralIdentifier: requiredBluetoothPeripheralIdentifier)
         hidDevicePresenceMonitor.onChange = { [weak self] event in Task { await self?.handleHIDDevicePresenceEvent(event) } }
         passiveDpiMonitor.onEvent = { [weak self] event in Task { await self?.handlePassiveDpiEvent(event) } }
@@ -203,7 +206,7 @@ actor BridgeClient {
     nonisolated static func inputMonitoringGranted() -> Bool { IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted }
 
     private func managedHIDManager() -> (manager: IOHIDManager, openResult: IOReturn) {
-        let inputMonitoringGrantedNow = Self.inputMonitoringGranted()
+        let inputMonitoringGrantedNow = inputMonitoringAccess()
         if let hidManager, let hidManagerOpenResult, let hidManagerInputMonitoringGrantedAtOpen, Self.shouldReuseHIDManager(openResult: hidManagerOpenResult, inputMonitoringGrantedAtOpen: hidManagerInputMonitoringGrantedAtOpen, inputMonitoringGrantedNow: inputMonitoringGrantedNow) {
             return (hidManager, hidManagerOpenResult)
         }
@@ -214,7 +217,7 @@ actor BridgeClient {
         IOHIDManagerSetDeviceMatchingMultiple(manager, [[kIOHIDVendorIDKey: usbVID] as CFDictionary, [kIOHIDVendorIDKey: btVID] as CFDictionary] as CFArray)
 
         let openResult = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
-        let inputMonitoringGranted = Self.inputMonitoringGranted()
+        let inputMonitoringGranted = inputMonitoringAccess()
         managerAccessDenied = Self.resolvedManagerAccessDenied(openResult: openResult, inputMonitoringGranted: inputMonitoringGranted)
         if openResult == kIOReturnSuccess {
             lastLoggedHIDManagerOpenFailure = nil
@@ -222,14 +225,10 @@ actor BridgeClient {
         } else if Self.shouldLogHIDManagerOpenFailure(openResult: openResult, managerAccessDenied: managerAccessDenied, lastOpenResult: lastLoggedHIDManagerOpenFailure, lastManagerAccessDenied: lastLoggedHIDManagerAccessDenied) {
             lastLoggedHIDManagerOpenFailure = openResult
             lastLoggedHIDManagerAccessDenied = managerAccessDenied
-            if managerAccessDenied {
-                AppLog.error("Bridge", "IOHIDManagerOpen failed (\(openResult)); continuing best-effort discovery")
-                AppLog.error("Bridge", "IOHID access not permitted; USB access may be blocked unless Input Monitoring permission is granted")
-            } else {
-                AppLog.warning("Bridge", "IOHIDManagerOpen failed (\(openResult)) with Input Monitoring granted; protected keyboard interfaces refuse the bulk open, using per-device opens")
-            }
+            if !managerAccessDenied { AppLog.warning("Bridge", "IOHIDManagerOpen failed (\(openResult)) with Input Monitoring granted; protected keyboard interfaces refuse the bulk open, using per-device opens") }
         }
 
+        if managerAccessDenied { recordHIDAccessDenial() }
         hidManager = manager
         hidManagerOpenResult = openResult
         hidManagerInputMonitoringGrantedAtOpen = inputMonitoringGranted
@@ -253,7 +252,41 @@ actor BridgeClient {
         lastEmptyHIDManagerRefreshAt = nil
     }
 
+    func requireHIDAccess() throws { if inputMonitoringDenied { throw BridgeError.commandFailed(PermissionSupport.hidAccessDeniedMessage) } }
+
+    func recordHIDAccessDenial() {
+        guard !inputMonitoringDenied else { return }
+        inputMonitoringDenied = true
+        AppLog.warning("Bridge", PermissionSupport.hidAccessDeniedMessage)
+    }
+
+    // Only explicit permission-status refreshes can re-arm a denied transport.
+    func refreshHIDAccessDenial(inputMonitoringGranted: Bool) {
+        guard inputMonitoringGranted else { return }
+        inputMonitoringDenied = false
+    }
+
+    func performHIDOperation<T>(_ operation: () throws -> T) throws -> T {
+        try requireHIDAccess()
+        do {
+            let response = try operation()
+            hidAccessDenied = false
+            return response
+        } catch {
+            if error.localizedDescription.contains("USB HID access denied") {
+                hidAccessDenied = true
+                if !inputMonitoringAccess() {
+                    recordHIDAccessDenial()
+                    throw BridgeError.commandFailed(PermissionSupport.hidAccessDeniedMessage)
+                }
+            }
+            throw error
+        }
+    }
+
     func hidAccessStatus(forceRefresh: Bool = true) -> HIDAccessStatus {
+        refreshHIDAccessDenial(inputMonitoringGranted: inputMonitoringAccess())
+        if inputMonitoringDenied { return HIDAccessStatus(authorization: .denied, hostLabel: PermissionSupport.currentHostLabel(), bundleIdentifier: Bundle.main.bundleIdentifier, detail: PermissionSupport.hidAccessDeniedMessage) }
         if forceRefresh {
             AppLog.debug("Bridge", "hidAccessStatus forcing IOHIDManager refresh")
             clearManagedHIDManager()
@@ -274,7 +307,7 @@ actor BridgeClient {
             detail = "Input Monitoring is granted; macOS refuses the bulk HID-manager open because protected keyboard interfaces are present, so OpenSnek uses per-device opens."
         case kIOReturnNotPermitted:
             authorization = .denied
-            detail = "Input Monitoring is required before macOS will allow HID listeners and feature-report access."
+            detail = PermissionSupport.hidAccessDeniedMessage
         default:
             authorization = .unavailable
             detail = "IOHIDManagerOpen failed (\(openResult))."
@@ -284,8 +317,10 @@ actor BridgeClient {
     }
 
     func listDevices() async throws -> [MouseDevice] {
+        try requireHIDAccess()
         let start = Date()
         var hidSnapshot = currentHIDDeviceSnapshot()
+        try requireHIDAccess()
         if hidSnapshot.devices.isEmpty {
             let now = Date()
             if Self.shouldRefreshEmptyHIDManagerSnapshot(openResult: hidSnapshot.openResult, inputMonitoringGranted: !managerAccessDenied, lastRefreshAt: lastEmptyHIDManagerRefreshAt, now: now) {
@@ -305,7 +340,7 @@ actor BridgeClient {
         } else {
             lastEmptyHIDManagerRefreshAt = nil
         }
-        let managerAccessDeniedForSnapshot = managerAccessDenied
+        try requireHIDAccess()
         let connectedBluetoothPeripheralNames = await btVendorClient.connectedPeripheralSummaries()?.map(\.name)
 
         let devices = hidSnapshot.devices
@@ -353,22 +388,9 @@ actor BridgeClient {
         deviceSessionCandidates = candidatesByID
         deviceSessions = preferredSessionsByID
         await updatePassiveDpiTracking(with: passiveDpiTargets)
-        var result = Array(modelsByID.values)
-
-        if Self.discoveryIsBlockedByHIDAccess(discoveredDeviceCount: result.count, managerAccessDenied: managerAccessDeniedForSnapshot) {
-            do {
-                _ = try await btExchange([], timeout: 0.8)
-                guard let summary = await btVendorClient.currentPeripheralSummary() else { throw BridgeError.commandFailed("Bluetooth fallback discovery resolved no peripheral identity") }
-                let fallback = Self.makeBluetoothFallbackDevice(summary: summary)
-                result.append(fallback)
-                AppLog.event("Bridge", "listDevices added Bluetooth fallback device after HID permission denial " + "name=\(fallback.product_name) product=0x\(String(format: "%04x", fallback.product_id)) " + "supported=\(fallback.profile_id != nil)")
-            } catch { AppLog.error("Bridge", "Bluetooth fallback discovery failed: \(error.localizedDescription)") }
-        }
+        let result = Array(modelsByID.values)
 
         let sorted = result.sorted { $0.product_name < $1.product_name }
-        if Self.discoveryIsBlockedByHIDAccess(discoveredDeviceCount: sorted.count, managerAccessDenied: managerAccessDeniedForSnapshot) {
-            throw BridgeError.commandFailed("HID access denied by macOS (kIOReturnNotPermitted). " + "Enable Input Monitoring for OpenSnek (or Terminal/Xcode when running via swift run/Xcode), " + "or ensure a supported Bluetooth device is connected.")
-        }
         AppLog.event("Bridge", "listDevices count=\(sorted.count) elapsed=\(String(format: "%.3f", Date().timeIntervalSince(start)))s")
         return sorted
     }
@@ -489,12 +511,14 @@ actor BridgeClient {
     }
 
     func readState(device: MouseDevice) async throws -> MouseState {
+        try requireHIDAccess()
         let start = Date()
         if device.transport == .bluetooth {
             do {
                 let session = sessionFor(device: device)
                 let previous = lastStateByDeviceID[device.id]
                 let state = try await readBluetoothState(device: device, session: session)
+                try requireHIDAccess()
                 let resolved: MouseState
                 if passiveDpiObservedDeviceIDs.contains(device.id), let previous {
                     resolved = previous.mergedWithStableReadTelemetry(from: state)
@@ -536,6 +560,7 @@ actor BridgeClient {
                 AppLog.debug("Bridge", "readState usb device=\(device.id) " + "elapsed=\(String(format: "%.3f", Date().timeIntervalSince(start)))s")
                 return state
             } catch {
+                try requireHIDAccess()
                 if firstError == nil { firstError = error }
                 AppLog.debug("Bridge", "readState usb candidate index=\(index) failed: \(error.localizedDescription)")
             }
