@@ -411,6 +411,17 @@ final class USBButtonHydrationTests: XCTestCase {
         XCTAssertEqual(draft?.hidModifiers, 0x08)
     }
 
+    func testStoredLayerFlagPreservesUnrecognizedBackButtonAction() throws {
+        let hypershiftBlock: [UInt8] = [0x0C, 0x01, 0x39, 0, 0, 0, 0]
+        let response: [UInt8] = [0x02, 0x1F, 0, 0, 0, 0x0A, 0x02, 0x8C, 0x01, 0x04, 0x01] + hypershiftBlock + Array(repeating: 0, count: 72)
+
+        for profileID: DeviceProfileID in [.basiliskV3XHyperspeed, .nagaPro] {
+            let block = try XCTUnwrap(ButtonBindingSupport.extractUSBFunctionBlock(response: response, profile: 1, slot: 4, hypershift: 0, profileID: profileID))
+            XCTAssertEqual(block, hypershiftBlock)
+            XCTAssertNil(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: 4, functionBlock: block, profileID: profileID))
+        }
+    }
+
     func testExtractUSBFunctionBlockUsesCanonicalWindowWhenStoredLayerFlagDiffers() {
         // Captured from a Synapse-configured Naga Pro: response[10] is the stored layer flag (1),
         // not the requested hypershift echo, and the block stays at response[11..<18].

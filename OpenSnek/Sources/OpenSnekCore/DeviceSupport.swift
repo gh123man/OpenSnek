@@ -419,7 +419,7 @@ public enum DeviceProfiles {
         ButtonSlotDescriptor(slot: 10, friendlyName: "Scroll Down", defaultKind: .scrollDown), ButtonSlotDescriptor(slot: 96, friendlyName: "DPI Cycle", defaultKind: .default)
     ]
 
-    // Over USB (cable or HyperSpeed receiver) the side Hypershift / Sniper button is slot 0x39 (57),
+    // On the HyperSpeed receiver the side Hypershift / Sniper button is slot 0x39 (57),
     // listed by the firmware's own `0x02:0x84` button inventory. The older slot 0x06 guess is
     // rejected with status 0x03. Slot 57 round-trips `0x02:0x0C` writes on the direct and persistent
     // layers; see captures/usb/2026-11-30-basilisk-v3x-slot57/.
@@ -427,9 +427,7 @@ public enum DeviceProfiles {
 
     public static let basiliskV3XUSBLightingZones: [USBLightingZoneDescriptor] = [USBLightingZoneDescriptor(id: "scroll_wheel", label: "Scroll Wheel", ledIDs: [0x01])]
 
-    public static let basiliskV3XDocumentedReadOnlySlots: [DocumentedButtonSlot] = [
-        DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 6, friendlyName: "Hypershift / Sniper", defaultKind: .default), access: .softwareReadOnly, note: "OpenSnek cannot reassign this button over Bluetooth yet. Connect with the USB receiver or cable to change it.")
-    ]
+    public static let basiliskV3XDocumentedReadOnlySlots: [DocumentedButtonSlot] = [DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 6, friendlyName: "Hypershift / Sniper", defaultKind: .default), access: .softwareReadOnly, note: "Hypershift / Sniper uses slot 57 on this mouse.")]
 
     public static let basiliskV3FamilyButtonSlots: [ButtonSlotDescriptor] = [
         ButtonSlotDescriptor(slot: 1, friendlyName: "Left Click", defaultKind: .leftClick), ButtonSlotDescriptor(slot: 2, friendlyName: "Right Click", defaultKind: .rightClick), ButtonSlotDescriptor(slot: 3, friendlyName: "Middle Click", defaultKind: .middleClick),

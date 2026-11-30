@@ -238,17 +238,15 @@ public enum ButtonBindingSupport {
     public static func extractUSBFunctionBlock(response: [UInt8], profile: UInt8, slot: UInt8, hypershift: UInt8, profileID: DeviceProfileID? = nil) -> [UInt8]? {
         guard response.count >= 18, response[8] == profile, response[9] == slot else { return nil }
 
-        if usesExtendedBasiliskUSBReadLayout(profileID) { return Array(response[11..<18]) }
+        // The V3 X reports whether the stored layer flag is present in the payload size.
+        if profileID == .basiliskV3XHyperspeed, response[5] == 0x09 { return Array(response[10..<17]) }
+        let hasStoredLayerFlag = profileID == .nagaPro || (profileID == .basiliskV3XHyperspeed && response[5] == 0x0A)
+        if hasStoredLayerFlag || usesExtendedBasiliskUSBReadLayout(profileID) { return Array(response[11..<18]) }
 
-        // Naga Pro and Basilisk V3 X return the stored layer flag at byte 10, which need not match
-        // the request: Synapse-configured V3 X body buttons store flag 1 (see
-        // captures/usb/2026-11-30-basilisk-v3x-slot57/). Keep the layer-echo check for other
-        // profiles: a flagless keyboard shortcut can also parse at byte 11, silently changing its
-        // key and modifiers instead of using the fallback.
+        // For ambiguous layouts, a flagless keyboard shortcut can also parse at byte 11.
+        // Check the layer echo before considering that window.
         var candidates: [[UInt8]] = []
-        // On the V3 X, a 0x0A data size (profile, slot, flag, 7-byte block) says the flag byte is present.
-        let v3xReportsStoredLayerFlag = profileID == .basiliskV3XHyperspeed && response[5] >= 0x0A
-        if profileID == .nagaPro || v3xReportsStoredLayerFlag || response[10] == hypershift { candidates.append(Array(response[11..<18])) }
+        if response[10] == hypershift { candidates.append(Array(response[11..<18])) }
         candidates.append(Array(response[10..<17]))
 
         if let defaultBlock = defaultUSBFunctionBlock(for: Int(slot), profileID: profileID), let matchedDefault = candidates.first(where: { $0 == defaultBlock }) { return matchedDefault }

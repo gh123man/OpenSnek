@@ -266,7 +266,7 @@ Validated function block examples:
 Client note:
 - USB function blocks are not BLE `p0/p1/p2` payloads. Use `class,len,data[]` encoding directly.
 - Legacy non-analog write command `0x02:0x0D` is still observed in ecosystem notes but is fallback-only on this device.
-- On Basilisk V3 X HyperSpeed (`0x00B9`), a `0x02:0x8C` response with data size `0x0A` carries the stored layer flag at byte 10 and the function block at `response[11..<18]`. Synapse-configured body buttons store flag `1`, so the layer-echo check alone would decode the shifted window (for example Back `01 01 04` as Left Click). A size `0x09` response has no flag and keeps the byte-10 window.
+- On Basilisk V3 X HyperSpeed (`0x00B9`), a `0x02:0x8C` response with data size `0x0A` carries the stored layer flag at byte 10 and the function block at `response[11..<18]`. A size `0x09` response carries the block at `response[10..<17]`. Preserve all seven bytes even for unrecognized actions. Including the stored flag can turn an unknown binding into Left Click.
 - On Basilisk V3 X HyperSpeed (`0x00B9`), the Hypershift / Sniper control is slot `0x39`, not `0x06`. Slot `0x06` rejects `0x02:0x8C` reads with status `0x03`.
 - Basilisk V3 Pro (`0x00AB`) and Basilisk V3 35K (`0x00CB`) `0x02:0x8C` reads do not use the simpler Basilisk V3 X payload shape. Observed extended-layout slots decode from `response[11..<18]`; treating `response[10...]` as the block causes false positives and mislabels on extra controls.
 - Always validate the echoed `profile` and `slot` bytes before decoding a `0x02:0x8C` read. This device will otherwise yield stale-looking success frames that can be mistaken for additional slots.
