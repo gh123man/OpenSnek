@@ -33,7 +33,7 @@ Document goal:
 
 Out of scope:
 - Full catalog of all possible vendor keys on all Razer devices
-- Hypershift/Boss-clutch remap path beyond the currently mapped button-bind family
+- Basilisk V3 X Hypershift / Sniper read-back over BLE (writes to slot `0x39` are press-validated)
 - Media/macro/system button action taxonomy beyond the payloads listed here
 
 Hardware validation uses an opt-in, immutable CoreBluetooth peripheral UUID on its transport
@@ -689,7 +689,7 @@ Examples:
 
 Special case:
 
-- slot `0x06` is the separate Hypershift / Boss-sniper control and is not covered by the default-binding examples below
+- slot `0x39` (57) is the Hypershift / Sniper control on the Basilisk V3 X; slot `0x06` is not a button on this device. Writes use the usual `08 04 01 39` key: keyboard D `01 39 00 02 02 00 07 00 00 00` was press-validated on contributor hardware on 2026-11-30, and Default restores the factory Hypershift block `01 39 00 0C 01 39 00 00 00 00`. The receiver and Bluetooth share this binding (a USB-written key was typed over Bluetooth)
 - slot `0x60` is the top DPI button; its native/default binding is `DPI cycle`
 
 - slot `0x60` default binding (top DPI button -> DPI cycle):
@@ -717,7 +717,7 @@ Capture-validated but not enabled in the app UI yet:
 - `0x0F` on Basilisk V3 Pro Bluetooth for sensitivity-clutch remap/restore
 
 Known rejection:
-- slot `0x06` returns error status `0x03` on the validated BLE key family and is treated as software-read-only / unsupported for remapping on the current BLE vendor path
+- slot `0x06` returns error status `0x03` on the validated BLE key family because it is not a button; the Hypershift / Sniper control is slot `0x39`
 
 ## 7. Complete Transaction Examples
 
@@ -1144,7 +1144,7 @@ The app may still expose richer lighting on USB HID, but this BLE document only 
 - No source-of-truth BLE vendor key for device mode in Swift
 - No source-of-truth BLE vendor key for low-battery-threshold control in Swift
 - No source-of-truth BLE vendor key for poll-rate control in Swift
-- No decoded BLE vendor path for slot `0x06` / Hypershift-Boss-sniper control remap; treat it as software-read-only on the current BLE path until a separate HID/report command family is validated
+- Basilisk V3 X slot `0x39` writes are contributor press-validated over BLE, but Bluetooth button readback (`08 84 01 39`) is not yet decoded for this device
 - No complete button action taxonomy for media, macro, or system families
 - No multi-device validation beyond the Basilisk V3 X Bluetooth family
 

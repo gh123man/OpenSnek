@@ -52,6 +52,7 @@ public enum ButtonBindingSupport {
     // V4 native actions read and restored on both Bluetooth and the USB receiver. AI Prompt
     // Master's default is the host-managed no-action form; restoring it does not implement Synapse.
     private static let basiliskV4NativeBlockBySlot: [Int: [UInt8]] = [14: [0x07, 0x01, 0x04, 0, 0, 0, 0], 57: [0x0C, 0x01, 0x39, 0, 0, 0, 0], 128: [0x00, 0x01, 0x00, 0, 0, 0, 0]]
+    private static let basiliskV3XHypershiftBlock: [UInt8] = [0x0C, 0x01, 0x39, 0, 0, 0, 0]
     // Basilisk Mobile AI Prompt Master factory block, read from the factory lane of slot 0x80.
     private static let basiliskMobileNativeBlockBySlot: [Int: [UInt8]] = [128: [0x00, 0x01, 0x00, 0, 0, 0, 0]]
 
@@ -239,11 +240,15 @@ public enum ButtonBindingSupport {
 
         if usesExtendedBasiliskUSBReadLayout(profileID) { return Array(response[11..<18]) }
 
-        // Naga Pro returns the stored layer flag at byte 10, which need not match the request.
-        // Keep the layer-echo check for other profiles: a flagless keyboard shortcut can also
-        // parse at byte 11, silently changing its key and modifiers instead of using the fallback.
+        // Naga Pro and Basilisk V3 X return the stored layer flag at byte 10, which need not match
+        // the request: Synapse-configured V3 X body buttons store flag 1 (see
+        // captures/usb/2026-11-30-basilisk-v3x-slot57/). Keep the layer-echo check for other
+        // profiles: a flagless keyboard shortcut can also parse at byte 11, silently changing its
+        // key and modifiers instead of using the fallback.
         var candidates: [[UInt8]] = []
-        if profileID == .nagaPro || response[10] == hypershift { candidates.append(Array(response[11..<18])) }
+        // On the V3 X, a 0x0A data size (profile, slot, flag, 7-byte block) says the flag byte is present.
+        let v3xReportsStoredLayerFlag = profileID == .basiliskV3XHyperspeed && response[5] >= 0x0A
+        if profileID == .nagaPro || v3xReportsStoredLayerFlag || response[10] == hypershift { candidates.append(Array(response[11..<18])) }
         candidates.append(Array(response[10..<17]))
 
         if let defaultBlock = defaultUSBFunctionBlock(for: Int(slot), profileID: profileID), let matchedDefault = candidates.first(where: { $0 == defaultBlock }) { return matchedDefault }
@@ -355,6 +360,9 @@ public enum ButtonBindingSupport {
     public static func defaultUSBFunctionBlock(for slot: Int, profileID: DeviceProfileID? = nil) -> [UInt8]? {
         if profileID == .basiliskV4Hyperspeed, let block = basiliskV4NativeBlockBySlot[slot] { return block }
         if profileID == .basiliskMobile, let block = basiliskMobileNativeBlockBySlot[slot] { return block }
+        // Basilisk V3 X Hypershift / Sniper: the same class-0x0C Hypershift block the V4 and Naga V3
+        // Pro ship on slot 57. The 0x00B9 receiver accepts and reads it back on both layers.
+        if profileID == .basiliskV3XHyperspeed, slot == 57 { return basiliskV3XHypershiftBlock }
         switch slot {
         case 15 where usesCompactBasiliskDPIClutchDefault(profileID): return compactBasiliskDPIClutchDefaultBlock
         case 15 where profileID == .basiliskV3Pro: return basiliskDPIClutchBlock(profileID: .basiliskV3Pro)
@@ -423,7 +431,8 @@ public enum ButtonBindingSupport {
     private static func buttonSlotDescriptors(for profileID: DeviceProfileID?) -> [ButtonSlotDescriptor] {
         switch profileID {
         case .basiliskV3, .basiliskV3Pro, .basiliskV335K, .basiliskV3Pro35K: return DeviceProfiles.basiliskV3FamilyButtonSlots
-        case .basiliskV3XHyperspeed, .none: return DeviceProfiles.basiliskV3XButtonSlots
+        case .basiliskV3XHyperspeed: return DeviceProfiles.basiliskV3XUSBButtonSlots
+        case .none: return DeviceProfiles.basiliskV3XButtonSlots
         case .orochiV2: return DeviceProfiles.orochiV2BluetoothButtonSlots
         case .nagaPro: return DeviceProfiles.nagaProUSBButtonSlots
         case .nagaV2Pro: return DeviceProfiles.nagaV2ProUSBButtonSlots

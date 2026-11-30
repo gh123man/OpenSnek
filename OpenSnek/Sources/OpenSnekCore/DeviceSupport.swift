@@ -419,10 +419,16 @@ public enum DeviceProfiles {
         ButtonSlotDescriptor(slot: 10, friendlyName: "Scroll Down", defaultKind: .scrollDown), ButtonSlotDescriptor(slot: 96, friendlyName: "DPI Cycle", defaultKind: .default)
     ]
 
+    // Over USB (cable or HyperSpeed receiver) the side Hypershift / Sniper button is slot 0x39 (57),
+    // listed by the firmware's own `0x02:0x84` button inventory. The older slot 0x06 guess is
+    // rejected with status 0x03. Slot 57 round-trips `0x02:0x0C` writes on the direct and persistent
+    // layers; see captures/usb/2026-11-30-basilisk-v3x-slot57/.
+    public static let basiliskV3XUSBButtonSlots: [ButtonSlotDescriptor] = Array(basiliskV3XButtonSlots.prefix(5)) + [ButtonSlotDescriptor(slot: 57, friendlyName: "Hypershift / Sniper", defaultKind: .default)] + Array(basiliskV3XButtonSlots.dropFirst(5))
+
     public static let basiliskV3XUSBLightingZones: [USBLightingZoneDescriptor] = [USBLightingZoneDescriptor(id: "scroll_wheel", label: "Scroll Wheel", ledIDs: [0x01])]
 
     public static let basiliskV3XDocumentedReadOnlySlots: [DocumentedButtonSlot] = [
-        DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 6, friendlyName: "Hypershift / Sniper", defaultKind: .default), access: .softwareReadOnly, note: "This button uses a separate device path, so OpenSnek cannot reassign it yet.")
+        DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 6, friendlyName: "Hypershift / Sniper", defaultKind: .default), access: .softwareReadOnly, note: "OpenSnek cannot reassign this button over Bluetooth yet. Connect with the USB receiver or cable to change it.")
     ]
 
     public static let basiliskV3FamilyButtonSlots: [ButtonSlotDescriptor] = [
@@ -458,9 +464,9 @@ public enum DeviceProfiles {
     public static let basiliskV3ProUSBDocumentedReadOnlySlots = basiliskV3USBFamilyDocumentedReadOnlySlots
 
     public static let basiliskV3XUSB = DeviceProfile(
-        id: .basiliskV3XHyperspeed, productName: "Basilisk V3 X HyperSpeed", transport: .usb, supportedProducts: [0x00B9], usbTransactionID: 0x1F,
-        buttonLayout: ButtonSlotLayout(visibleSlots: basiliskV3XButtonSlots, writableSlots: basiliskV3XButtonSlots.map(\.slot), documentedSlots: basiliskV3XDocumentedReadOnlySlots), supportsAdvancedLightingEffects: true, supportedLightingEffects: basiliskV3XUSBLightingEffects,
-        usbLightingLEDIDs: [0x01], usbLightingZones: basiliskV3XUSBLightingZones, passiveDPIInput: PassiveDPIInputDescriptor(usagePage: 0x01, usage: 0x06, reportID: 0x05, subtype: 0x02, minInputReportSize: 5, maximumDPI: 18_000), usesProjectedDPIStageWriteReadback: true, onboardProfileCount: 1)
+        id: .basiliskV3XHyperspeed, productName: "Basilisk V3 X HyperSpeed", transport: .usb, supportedProducts: [0x00B9], usbTransactionID: 0x1F, buttonLayout: ButtonSlotLayout(visibleSlots: basiliskV3XUSBButtonSlots, writableSlots: basiliskV3XUSBButtonSlots.map(\.slot), documentedSlots: []),
+        supportsAdvancedLightingEffects: true, supportedLightingEffects: basiliskV3XUSBLightingEffects, usbLightingLEDIDs: [0x01], usbLightingZones: basiliskV3XUSBLightingZones,
+        passiveDPIInput: PassiveDPIInputDescriptor(usagePage: 0x01, usage: 0x06, reportID: 0x05, subtype: 0x02, minInputReportSize: 5, maximumDPI: 18_000), usesProjectedDPIStageWriteReadback: true, onboardProfileCount: 1)
 
     public static let basiliskV335KUSB = basiliskV3USBFamilyProfile(id: .basiliskV335K, productName: "Basilisk V3 35K", supportedProducts: [0x00CB], maximumDPI: 35_000)
 
@@ -478,10 +484,9 @@ public enum DeviceProfiles {
     }
 
     public static let basiliskV3XBluetooth = DeviceProfile(
-        id: .basiliskV3XHyperspeed, productName: "Basilisk V3 X HyperSpeed", transport: .bluetooth, supportedProducts: [0x00BA],
-        buttonLayout: ButtonSlotLayout(visibleSlots: basiliskV3XButtonSlots, writableSlots: basiliskV3XButtonSlots.map(\.slot), documentedSlots: basiliskV3XDocumentedReadOnlySlots), supportsAdvancedLightingEffects: false, supportedLightingEffects: [.staticColor], usbLightingLEDIDs: [0x01],
-        usbLightingZones: basiliskV3XUSBLightingZones, passiveDPIInput: PassiveDPIInputDescriptor(usagePage: 0x01, usage: 0x02, reportID: 0x05, subtype: 0x02, heartbeatSubtype: 0x10, minInputReportSize: 7, maxFeatureReportSize: 1, maximumDPI: 18_000), supportsLightingBrightnessControls: true,
-        onboardProfileCount: 1)
+        id: .basiliskV3XHyperspeed, productName: "Basilisk V3 X HyperSpeed", transport: .bluetooth, supportedProducts: [0x00BA], buttonLayout: ButtonSlotLayout(visibleSlots: basiliskV3XUSBButtonSlots, writableSlots: basiliskV3XUSBButtonSlots.map(\.slot), documentedSlots: []),
+        supportsAdvancedLightingEffects: false, supportedLightingEffects: [.staticColor], usbLightingLEDIDs: [0x01], usbLightingZones: basiliskV3XUSBLightingZones,
+        passiveDPIInput: PassiveDPIInputDescriptor(usagePage: 0x01, usage: 0x02, reportID: 0x05, subtype: 0x02, heartbeatSubtype: 0x10, minInputReportSize: 7, maxFeatureReportSize: 1, maximumDPI: 18_000), supportsLightingBrightnessControls: true, onboardProfileCount: 1)
 
     // V4 extra-button positions were press-correlated on the receiver; native defaults are preserved.
     public static let basiliskV4ButtonSlots: [ButtonSlotDescriptor] = [

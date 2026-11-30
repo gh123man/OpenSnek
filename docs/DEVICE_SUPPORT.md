@@ -38,7 +38,7 @@ Button remap keyboard actions support modifier chords on shipped USB and Bluetoo
 | Device | USB | BT | Biggest Gaps |
 |---|---|---|---|
 | Basilisk V4 HyperSpeed | `Validated` receiver (scoped) | `Validated` (scoped) | Receiver polling/effects/all 12 button actions; Bluetooth brightness/all 12 button actions; cable unvalidated |
-| Basilisk V3 X HyperSpeed | `Validated` | `Validated` | Bluetooth keeps lighting to static color, hides poll-rate and threshold controls, and leaves the Hypershift/sniper path read-only |
+| Basilisk V3 X HyperSpeed | `Validated` | `Validated` | Bluetooth keeps lighting to static color, hides poll-rate and threshold controls, and remaps the Hypershift / Sniper button as slot `57` on both transports |
 | Basilisk V3 | `Mapped` | `No transport` | Shares the Basilisk V3 USB family configuration, but remains unvalidated on local hardware |
 | Basilisk V3 Pro | `Validated` | `Validated` | Ships mapped onboard profile CRUD on USB and Bluetooth; Bluetooth keeps lighting static-only, hides poll-rate and threshold controls, and does not ship clutch/profile-button remap |
 | Basilisk V3 35K | `Validated` | `No transport` | Shares the Basilisk V3 USB family configuration with mapped onboard profile CRUD; no Bluetooth transport |
@@ -200,8 +200,8 @@ USB PID `0x00B9`, Bluetooth PID `0x00BA`
 | Battery telemetry | `Shipped` | `Shipped` | Bluetooth uses vendor battery reads; the AA-powered BT path intentionally reports `charging = false` |
 | Lighting: brightness + static color | `Shipped` | `Shipped` | The profile ships one lighting zone (`0x01`) on both transports |
 | Lighting: extra effects | `Shipped` | `Limited` | USB exposes `off`, `static`, `spectrum`, `wave`, `reactive`, `pulseSingle`, `pulseDual`, and `pulseRandom`; Bluetooth is static-only because the BT profile advertises only `.staticColor` |
-| Button remap: shipped editable slots | `Shipped` | `Shipped` | USB and BT writable slots are `1-5`, `9`, `10`, and `96` from the profile metadata |
-| Button remap: unsupported slots | `Shipped` | `Hidden` | USB has no extra unsupported slots documented on this profile; Bluetooth slot `6` Hypershift/sniper is not surfaced as a control and only appears in the unsupported-buttons footnote |
+| Button remap: shipped editable slots | `Shipped` | `Shipped` | USB and BT writable slots are `1-5`, `9`, `10`, `57` (Hypershift / Sniper), and `96`. BT slot `57` writes are contributor press-validated; BT has no button readback on this device |
+| Button remap: unsupported slots | `Shipped` | `Shipped` | None. Hypershift / Sniper is editable slot `57` with factory block `0C 01 39` on both transports |
 | Scroll controls | `Shipped` | `Hidden` | USB has shared `get/setScrollMode`, `get/setScrollAcceleration`, and `get/setScrollSmartReel`; Bluetooth never populates those state fields and the UI excludes BT scroll controls |
 | Onboard hardware profiles | `Single slot` | `Single slot` | Both transports ship with `onboardProfileCount = 1`, so there is no hardware multi-profile surface to expose here |
 

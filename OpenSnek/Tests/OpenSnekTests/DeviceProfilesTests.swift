@@ -6,10 +6,10 @@ final class DeviceProfilesTests: XCTestCase {
     func testResolveUSBProfileForBasiliskV3X() {
         let profile = DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x00B9, transport: .usb)
         XCTAssertEqual(profile?.id, .basiliskV3XHyperspeed)
-        XCTAssertEqual(profile?.buttonLayout.writableSlots, [1, 2, 3, 4, 5, 9, 10, 96])
-        XCTAssertEqual(profile?.buttonLayout.documentedSlots.map(\.slot), [1, 2, 3, 4, 5, 6, 9, 10, 96])
-        XCTAssertEqual(profile?.buttonLayout.access(for: 6), .softwareReadOnly)
-        XCTAssertEqual(profile?.buttonLayout.softwareReadOnlySlots.map(\.slot), [6])
+        XCTAssertEqual(profile?.buttonLayout.writableSlots, [1, 2, 3, 4, 5, 9, 10, 57, 96])
+        XCTAssertEqual(profile?.buttonLayout.visibleSlots.first(where: { $0.slot == 57 })?.friendlyName, "Hypershift / Sniper")
+        XCTAssertEqual(profile?.buttonLayout.access(for: 57), .editable)
+        XCTAssertEqual(profile?.buttonLayout.softwareReadOnlySlots.map(\.slot), [])
         XCTAssertEqual(profile?.supportsAdvancedLightingEffects, true)
         XCTAssertEqual(profile?.supportedLightingEffects, [.off, .staticColor, .spectrum, .wave, .reactive, .pulseRandom, .pulseSingle, .pulseDual])
         XCTAssertEqual(profile?.usbLightingLEDIDs, [0x01])
@@ -28,6 +28,7 @@ final class DeviceProfilesTests: XCTestCase {
         XCTAssertEqual(profile?.onboardProfileCount, 1)
     }
 
+    // Both transports expose the Hypershift / Sniper slot 57 (USB readback and Bluetooth press-validated).
     func testBasiliskV3XUSBAndBluetoothExposeSameButtonBindings() throws {
         let usb = try XCTUnwrap(DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x00B9, transport: .usb))
         let bluetooth = try XCTUnwrap(DeviceProfiles.resolve(vendorID: 0x068E, productID: 0x00BA, transport: .bluetooth))
@@ -209,10 +210,9 @@ final class DeviceProfilesTests: XCTestCase {
     func testResolveBluetoothProfileForBasiliskV3X() {
         let profile = DeviceProfiles.resolve(vendorID: 0x068E, productID: 0x00BA, transport: .bluetooth)
         XCTAssertEqual(profile?.id, .basiliskV3XHyperspeed)
-        XCTAssertEqual(profile?.buttonLayout.writableSlots, [1, 2, 3, 4, 5, 9, 10, 96])
-        XCTAssertEqual(profile?.buttonLayout.documentedSlots.map(\.slot), [1, 2, 3, 4, 5, 6, 9, 10, 96])
-        XCTAssertEqual(profile?.buttonLayout.access(for: 6), .softwareReadOnly)
-        XCTAssertEqual(profile?.buttonLayout.softwareReadOnlySlots.map(\.slot), [6])
+        XCTAssertEqual(profile?.buttonLayout.writableSlots, [1, 2, 3, 4, 5, 9, 10, 57, 96])
+        XCTAssertEqual(profile?.buttonLayout.access(for: 57), .editable)
+        XCTAssertEqual(profile?.buttonLayout.softwareReadOnlySlots.map(\.slot), [])
         XCTAssertEqual(profile?.supportsAdvancedLightingEffects, false)
         XCTAssertEqual(profile?.passiveDPIInput?.usagePage, 0x01)
         XCTAssertEqual(profile?.passiveDPIInput?.usage, 0x02)

@@ -489,6 +489,8 @@ public enum BLEVendorProtocol {
 
         switch kind {
         case .default:
+            // Basilisk V3 X Hypershift / Sniper (slot 0x39) restores its class-0x0C factory block, not a mouse action.
+            if profileID == .basiliskV3XHyperspeed, slot == 0x39, let block = ButtonBindingSupport.defaultUSBFunctionBlock(for: Int(slot), profileID: profileID) { return buildRawFunctionBlockPayload(slot: slot, functionBlock: block) }
             if slot == 0x60 { return Data([0x01, slot, 0x00, 0x06, 0x01, 0x06, 0x00, 0x00, 0x00, 0x00]) }
             if let buttonID = defaultHorizontalScrollButtonID(forSlot: slot) { return buildRawFunctionBlockPayload(slot: slot, functionBlock: [0x0E, 0x03, buttonID, 0x00, basiliskV3FamilyHorizontalScrollTurboRate, 0x00, 0x00]) }
             if let buttonID = defaultMouseButtonID(forSlot: slot) { return Data([0x01, slot, 0x00, 0x01, 0x01, buttonID, 0x00, 0x00, 0x00, 0x00]) }

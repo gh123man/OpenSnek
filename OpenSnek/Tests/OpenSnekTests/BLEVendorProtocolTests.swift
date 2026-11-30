@@ -554,4 +554,14 @@ final class BLEVendorProtocolTests: XCTestCase {
         XCTAssertEqual(parsed?.pairs, [DpiPair(x: 400, y: 400), DpiPair(x: 1200, y: 1200), DpiPair(x: 1300, y: 1300)])
         XCTAssertEqual(parsed?.active, 2)
     }
+
+    // Basilisk V3 X Bluetooth Hypershift / Sniper (slot 0x39): press-validated keyboard D, and Default restores the class-0x0C block.
+    func testBasiliskV3XBluetoothHypershiftSlotPayloads() {
+        let keyD = BLEVendorProtocol.buildButtonPayload(slot: 0x39, kind: .keyboardSimple, hidKey: 0x07, profileID: .basiliskV3XHyperspeed)
+        XCTAssertEqual(keyD, Data([0x01, 0x39, 0x00, 0x02, 0x02, 0x00, 0x07, 0x00, 0x00, 0x00]))
+        let restore = BLEVendorProtocol.buildButtonPayload(slot: 0x39, kind: .default, hidKey: nil, profileID: .basiliskV3XHyperspeed)
+        XCTAssertEqual(restore, Data([0x01, 0x39, 0x00, 0x0C, 0x01, 0x39, 0x00, 0x00, 0x00, 0x00]))
+        let backDefault = BLEVendorProtocol.buildButtonPayload(slot: 0x04, kind: .default, hidKey: nil, profileID: .basiliskV3XHyperspeed)
+        XCTAssertEqual(backDefault, Data([0x01, 0x04, 0x00, 0x01, 0x01, 0x04, 0x00, 0x00, 0x00, 0x00]))
+    }
 }

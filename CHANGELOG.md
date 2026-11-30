@@ -7,6 +7,11 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - Settings → Updates now lets you check for updates immediately and install an available release.
+- Basilisk V3 X HyperSpeed: you can now remap the side Hypershift / Sniper button over the USB receiver, cable, or Bluetooth. Choose Default to return it to Hypershift. The mouse keeps one setting for both connections.
+
+### Fixed
+
+- Basilisk V3 X HyperSpeed: buttons that Razer Synapse had configured no longer show as "Left Click" over USB.
 
 ## [1.5.1-rc.2]
 

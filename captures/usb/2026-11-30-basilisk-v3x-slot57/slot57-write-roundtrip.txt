@@ -1,0 +1,20 @@
+# original state
+usb 1532:00b9:02114000:usb pid=0x00b9
+profile=1 slot=57 hypershift=0 block=02020006000000 class=0x02 len=2 data=0006
+profile=0 slot=57 hypershift=0 block=02020006000000 class=0x02 len=2 data=0006
+# write keyboard D
+usb 1532:00b9:02114000:usb pid=0x00b9
+readback profile=1 slot=57 block=02020007000000 class=0x02 len=2 data=0007
+readback profile=0 slot=57 block=02020007000000 class=0x02 len=2 data=0007
+# write native 0C0139 (hypershift candidate)
+usb 1532:00b9:02114000:usb pid=0x00b9
+readback profile=1 slot=57 block=0c013900000000 class=0x0c len=1 data=39
+readback profile=0 slot=57 block=0c013900000000 class=0x0c len=1 data=39
+# restore keyboard C
+usb 1532:00b9:02114000:usb pid=0x00b9
+readback profile=1 slot=57 block=02020006000000 class=0x02 len=2 data=0006
+readback profile=0 slot=57 block=02020006000000 class=0x02 len=2 data=0006
+# final
+usb 1532:00b9:02114000:usb pid=0x00b9
+profile=1 slot=57 hypershift=0 block=02020006000000 class=0x02 len=2 data=0006
+profile=0 slot=57 hypershift=0 block=02020006000000 class=0x02 len=2 data=0006
