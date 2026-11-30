@@ -8,14 +8,24 @@ struct ContentView: View {
     let editorStore: EditorStore
     let runtimeStore: RuntimeStore
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.controlActiveState) private var controlActiveState
+    @State private var showsSettings = false
     @State private var dismissedPermissionNoticeKey: String?
 
     var body: some View {
         NavigationSplitView {
-            DeviceSidebarView(deviceStore: deviceStore).navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 340)
+            DeviceSidebarView(deviceStore: deviceStore, showsSettings: $showsSettings).navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 340)
         } detail: {
-            detail
-        }.navigationSplitViewStyle(.automatic).task {
+            ZStack {
+                LinearGradient(colors: [Color(hex: 0x0E1218), Color(hex: 0x121D15)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+                if showsSettings { SettingsView(deviceStore: deviceStore, runtimeStore: runtimeStore) } else { detail }
+            }
+        }.navigationSplitViewStyle(.automatic).onChange(of: runtimeStore.settingsRequested && controlActiveState == .key, initial: true) { _, requested in
+            if requested {
+                showsSettings = true
+                runtimeStore.settingsRequested = false
+            }
+        }.task {
             await runtimeStore.start()
             await runtimeStore.refreshHIDAccessStatus(forceRefresh: false)
         }.onChange(of: deviceStore.selectedDeviceID) { _, _ in
@@ -32,9 +42,7 @@ struct ContentView: View {
     }
 
     private var detail: some View {
-        ZStack {
-            LinearGradient(colors: [Color(hex: 0x0E1218), Color(hex: 0x121D15)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
-
+        Group {
             if let selected = deviceStore.selectedDevice {
                 if deviceStore.selectedDeviceIsStrictlyUnsupported || deviceStore.selectedDeviceIsUnsupportedUSB {
                     GenericDeviceDetailView(deviceStore: deviceStore, selected: selected)

@@ -9,6 +9,7 @@ struct OpenSnekApp: App {
     private static let defaultMainWindowHeight: CGFloat = 800
 
     @NSApplicationDelegateAdaptor(AppLifecycleDelegate.self) private var appLifecycle
+    @Environment(\.openWindow) private var openWindow
     @State private var appState: AppState
 
     init() {
@@ -49,18 +50,21 @@ struct OpenSnekApp: App {
                 } else {
                     ContentView(deviceStore: appState.deviceStore, editorStore: appState.editorStore, runtimeStore: appState.runtimeStore).frame(minWidth: Self.minimumMainWindowWidth, minHeight: Self.minimumMainWindowHeight).background(
                         WindowChromeConfigurator(keepWindowForReopen: appState.runtimeController.keepLastWindowForReopen).frame(width: 0, height: 0)
-                    ).background(SettingsOpenBridgeView(runtimeStore: appState.runtimeStore, runtimeController: appState.runtimeController, lifecycle: appLifecycle).frame(width: 0, height: 0))
+                    ).onAppear {
+                        appLifecycle.runtimeController = appState.runtimeController
+                        appState.runtimeController.openEditorWindow = { [openWindow] in openWindow(id: Self.mainWindowID) }
+                    }
                 }
             }.openSnekFixedAppearance()
-        }.defaultSize(width: Self.defaultMainWindowWidth, height: Self.defaultMainWindowHeight)
+        }.defaultSize(width: Self.defaultMainWindowWidth, height: Self.defaultMainWindowHeight).commands {
+            CommandGroup(replacing: .appSettings) { Button("Settings…") { if appState.runtimeStore.isServiceProcess { appState.runtimeStore.openSettingsFromService() } else { appState.runtimeController.requestSettingsInEditor() } }.keyboardShortcut(",", modifiers: .command) }
+        }
 
         MenuBarExtra(isInserted: .constant(appState.runtimeStore.isServiceProcess)) {
             ServiceMenuBarView(deviceStore: appState.deviceStore, editorStore: appState.editorStore, runtimeStore: appState.runtimeStore).openSnekFixedAppearance()
         } label: {
             ServiceMenuBarStatusItemLabel(deviceStore: appState.deviceStore, editorStore: appState.editorStore, runtimeStore: appState.runtimeStore)
         }.menuBarExtraStyle(.window)
-
-        Settings { SettingsView(deviceStore: appState.deviceStore, runtimeStore: appState.runtimeStore).openSnekFixedAppearance() }
     }
 }
 
@@ -104,32 +108,5 @@ private struct ServiceWindowSuppressorView: NSViewRepresentable {
                 window.close()
             }
         }
-    }
-}
-
-/// Stores settings open bridge view data.
-private struct SettingsOpenBridgeView: View {
-    let runtimeStore: RuntimeStore
-
-    let runtimeController: AppStateRuntimeController
-    let lifecycle: AppLifecycleDelegate
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
-
-    var body: some View {
-        Color.clear.frame(width: 0, height: 0).onAppear {
-            lifecycle.runtimeController = runtimeController
-            runtimeController.openEditorWindow = { [openWindow] in openWindow(id: OpenSnekApp.mainWindowID) }
-            handleLaunchSettingsRequestIfNeeded()
-        }.onChange(of: runtimeStore.openSettingsRequestCount) { _, count in
-            guard count > 0 else { return }
-            openSettings()
-        }
-    }
-
-    private func handleLaunchSettingsRequestIfNeeded() {
-        guard runtimeStore.openSettingsOnWindowAppearance else { return }
-        runtimeStore.openSettingsOnWindowAppearance = false
-        DispatchQueue.main.async { openSettings() }
     }
 }

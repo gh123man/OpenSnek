@@ -13,8 +13,7 @@ import Observation
     var localStorageResetMessage: String?
     var isResettingLocalStorage = false
     var statusItemTransientDpi: Int?
-    var openSettingsRequestCount = 0
-    var openSettingsOnWindowAppearance = ProcessInfo.processInfo.arguments.contains("--open-settings")
+    var settingsRequested = ProcessInfo.processInfo.arguments.contains("--open-settings")
     @ObservationIgnored let statusItemDpiDisplayDuration: TimeInterval
 
     @ObservationIgnored private weak var runtimeControllerStorage: AppStateRuntimeController?
