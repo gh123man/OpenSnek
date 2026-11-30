@@ -1,0 +1,574 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="904" height="953" viewBox="0 0 904 953">
+  <title>OpenSnek numbered mouse binding icons</title>
+  <rect width="904" fill="#fafaf6" height="953" />
+  <text x="20" y="39" fill="#1e2d30" text-anchor="start" font-size="27" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Mouse bindings</text>
+  <text x="884" y="37" fill="#4c6061" text-anchor="end" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Dark samples at 24 px</text>
+  <path d="M20 61 H884" stroke="#a5b3ac" />
+  <text x="20" y="83" fill="#1e2d30" text-anchor="start" font-size="16" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Common controls</text>
+  <text x="20" y="113" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#01</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="54" y="94" color="#1e2d30">
+    <title>Left button</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V16 H16 Z" fill="currentColor" />
+  </svg>
+  <rect x="111" y="105" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="113" y="107" color="#fafaf6">
+    <title>Left button</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V16 H16 Z" fill="currentColor" />
+  </svg>
+  <text x="20" y="163" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Left button</text>
+  <text x="164" y="113" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#02</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="198" y="94" color="#1e2d30">
+    <title>Right button</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M16 2.25 C21.7 2.25 25.25 6.3 25.25 12 V16 H16 Z" fill="currentColor" />
+  </svg>
+  <rect x="255" y="105" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="257" y="107" color="#fafaf6">
+    <title>Right button</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M16 2.25 C21.7 2.25 25.25 6.3 25.25 12 V16 H16 Z" fill="currentColor" />
+  </svg>
+  <text x="164" y="163" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Right button</text>
+  <text x="308" y="113" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#03</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="342" y="94" color="#1e2d30">
+    <title>Top center button</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="12.25" y="15" width="7.5" height="4.5" rx="1.15" stroke-width=".9" fill="currentColor" />
+  </svg>
+  <rect x="399" y="105" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="401" y="107" color="#fafaf6">
+    <title>Top center button</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="12.25" y="15" width="7.5" height="4.5" rx="1.15" stroke-width=".9" fill="currentColor" />
+  </svg>
+  <text x="308" y="163" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Top center button</text>
+  <text x="452" y="113" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#04</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="486" y="94" color="#1e2d30">
+    <title>Wheel press</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+  </svg>
+  <rect x="543" y="105" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="545" y="107" color="#fafaf6">
+    <title>Wheel press</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+  </svg>
+  <text x="452" y="163" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Wheel press</text>
+  <text x="596" y="113" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#05</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="630" y="94" color="#1e2d30">
+    <title>Scroll up</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+    <path stroke-width="1.1" d="M28.5 12 V4 M26 6.5 L28.5 4 L31 6.5" />
+  </svg>
+  <rect x="687" y="105" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="689" y="107" color="#fafaf6">
+    <title>Scroll up</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+    <path stroke-width="1.1" d="M28.5 12 V4 M26 6.5 L28.5 4 L31 6.5" />
+  </svg>
+  <text x="596" y="163" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Scroll up</text>
+  <text x="740" y="113" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#06</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="774" y="94" color="#1e2d30">
+    <title>Scroll down</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+    <path stroke-width="1.1" d="M28.5 4 V12 M26 9.5 L28.5 12 L31 9.5" />
+  </svg>
+  <rect x="831" y="105" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="833" y="107" color="#fafaf6">
+    <title>Scroll down</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+    <path stroke-width="1.1" d="M28.5 4 V12 M26 9.5 L28.5 12 L31 9.5" />
+  </svg>
+  <text x="740" y="163" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Scroll down</text>
+  <text x="20" y="201" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#07</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="54" y="182" color="#1e2d30">
+    <title>Front thumb button</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".51" stroke-opacity=".55" d="M7.43 15.57 A0.64 0.64 0 0 1 7.7 14.5 L15.8 12.15 A0.69 0.69 0 0 1 16.6 13.13 L15.92 14.43 A0.78 0.78 0 0 1 15.4 14.83 L8.72 16.35 A0.78 0.78 0 0 1 8 16.14 Z" fill="currentColor" />
+  </svg>
+  <rect x="111" y="193" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="113" y="195" color="#fafaf6">
+    <title>Front thumb button</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".51" stroke-opacity=".55" d="M7.43 15.57 A0.64 0.64 0 0 1 7.7 14.5 L15.8 12.15 A0.69 0.69 0 0 1 16.6 13.13 L15.92 14.43 A0.78 0.78 0 0 1 15.4 14.83 L8.72 16.35 A0.78 0.78 0 0 1 8 16.14 Z" fill="currentColor" />
+  </svg>
+  <text x="20" y="251" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Front thumb button</text>
+  <text x="164" y="201" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#08</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="198" y="182" color="#1e2d30">
+    <title>Rear thumb button</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".51" stroke-opacity=".55" d="M17.52 11.79 A0.78 0.78 0 0 1 18.33 11.33 L24.64 12.17 A0.78 0.78 0 0 1 25.09 12.39 L26.53 13.84 A0.78 0.78 0 0 1 25.96 15.17 L17.31 14.98 A0.78 0.78 0 0 1 16.61 13.89 Z" fill="currentColor" />
+  </svg>
+  <rect x="255" y="193" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="257" y="195" color="#fafaf6">
+    <title>Rear thumb button</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".51" stroke-opacity=".55" d="M17.52 11.79 A0.78 0.78 0 0 1 18.33 11.33 L24.64 12.17 A0.78 0.78 0 0 1 25.09 12.39 L26.53 13.84 A0.78 0.78 0 0 1 25.96 15.17 L17.31 14.98 A0.78 0.78 0 0 1 16.61 13.89 Z" fill="currentColor" />
+  </svg>
+  <text x="164" y="251" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Rear thumb button</text>
+  <text x="308" y="201" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#09</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="342" y="182" color="#1e2d30">
+    <title>Thumb trigger</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".85" stroke-opacity=".55" d="M3.05 16.95 L7.6 15.45 L10.7 19.6 L9.5 20.4 H4.4 L3.05 19.5 Z" fill="currentColor" />
+  </svg>
+  <rect x="399" y="193" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="401" y="195" color="#fafaf6">
+    <title>Thumb trigger</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".85" stroke-opacity=".55" d="M3.05 16.95 L7.6 15.45 L10.7 19.6 L9.5 20.4 H4.4 L3.05 19.5 Z" fill="currentColor" />
+  </svg>
+  <text x="308" y="251" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Thumb trigger</text>
+  <text x="452" y="201" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#10</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="486" y="182" color="#1e2d30">
+    <title>Scroll left</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+    <path stroke-width="1.2" d="M12 9 H1.5 M4.75 5.75 L1.5 9 L4.75 12.25" />
+  </svg>
+  <rect x="543" y="193" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="545" y="195" color="#fafaf6">
+    <title>Scroll left</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+    <path stroke-width="1.2" d="M12 9 H1.5 M4.75 5.75 L1.5 9 L4.75 12.25" />
+  </svg>
+  <text x="452" y="251" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Scroll left</text>
+  <text x="596" y="201" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#11</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="630" y="182" color="#1e2d30">
+    <title>Scroll right</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+    <path stroke-width="1.2" d="M20 9 H30.5 M27.25 5.75 L30.5 9 L27.25 12.25" />
+  </svg>
+  <rect x="687" y="193" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="689" y="195" color="#fafaf6">
+    <title>Scroll right</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+    <path stroke-width="1.2" d="M20 9 H30.5 M27.25 5.75 L30.5 9 L27.25 12.25" />
+  </svg>
+  <text x="596" y="251" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Scroll right</text>
+  <path d="M20 273 H884" stroke="#a5b3ac" />
+  <text x="20" y="295" fill="#1e2d30" text-anchor="start" font-size="16" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Additional body controls</text>
+  <text x="20" y="325" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#12</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="54" y="306" color="#1e2d30">
+    <title>Center · front</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="12.75" y="12" width="6.5" height="4.5" rx=".85" fill="currentColor" />
+  </svg>
+  <rect x="111" y="317" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="113" y="319" color="#fafaf6">
+    <title>Center · front</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="12.75" y="12" width="6.5" height="4.5" rx=".85" fill="currentColor" />
+  </svg>
+  <text x="20" y="375" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Center · front</text>
+  <text x="164" y="325" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#13</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="198" y="306" color="#1e2d30">
+    <title>Center · rear</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="12.75" y="19.25" width="6.5" height="4.5" rx=".85" fill="currentColor" />
+  </svg>
+  <rect x="255" y="317" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="257" y="319" color="#fafaf6">
+    <title>Center · rear</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <rect x="12.75" y="19.25" width="6.5" height="4.5" rx=".85" fill="currentColor" />
+  </svg>
+  <text x="164" y="375" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Center · rear</text>
+  <text x="308" y="325" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#14</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="342" y="306" color="#1e2d30">
+    <title>Index · front</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M8.2 9 Q8.8 5.5 12.4 4.55 L11.8 10.45 L8.1 12 Z" fill="currentColor" />
+  </svg>
+  <rect x="399" y="317" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="401" y="319" color="#fafaf6">
+    <title>Index · front</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M8.2 9 Q8.8 5.5 12.4 4.55 L11.8 10.45 L8.1 12 Z" fill="currentColor" />
+  </svg>
+  <text x="308" y="375" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Index · front</text>
+  <text x="452" y="325" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#15</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="486" y="306" color="#1e2d30">
+    <title>Index · rear</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M8.1 13.75 L11.8 12.4 V18.75 L8.1 20.3 Z" fill="currentColor" />
+  </svg>
+  <rect x="543" y="317" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="545" y="319" color="#fafaf6">
+    <title>Index · rear</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M8.1 13.75 L11.8 12.4 V18.75 L8.1 20.3 Z" fill="currentColor" />
+  </svg>
+  <text x="452" y="375" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Index · rear</text>
+  <text x="596" y="325" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#16</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="630" y="306" color="#1e2d30">
+    <title>Underside button</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path stroke-opacity=".55" d="M10.75 7.25 Q16 4.5 21.25 7.25 M11.5 25.25 Q16 27.75 20.5 25.25" />
+    <rect x="15" y="12.4" width="3.75" height="5.2" rx=".85" stroke-opacity=".65" />
+    <rect x="8.75" y="17.8" width="5.25" height="3.6" rx="1.25" fill="currentColor" />
+  </svg>
+  <rect x="687" y="317" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="689" y="319" color="#fafaf6">
+    <title>Underside button</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path stroke-opacity=".55" d="M10.75 7.25 Q16 4.5 21.25 7.25 M11.5 25.25 Q16 27.75 20.5 25.25" />
+    <rect x="15" y="12.4" width="3.75" height="5.2" rx=".85" stroke-opacity=".65" />
+    <rect x="8.75" y="17.8" width="5.25" height="3.6" rx="1.25" fill="currentColor" />
+  </svg>
+  <text x="596" y="375" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Underside button</text>
+  <text x="740" y="325" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#17</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="774" y="306" color="#1e2d30">
+    <title>Pinky button</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M22.3 13 L25.25 12 V20 Q25.25 22.4 24.55 24.4 L22.3 22.5 Z" fill="currentColor" />
+  </svg>
+  <rect x="831" y="317" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="833" y="319" color="#fafaf6">
+    <title>Pinky button</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M22.3 13 L25.25 12 V20 Q25.25 22.4 24.55 24.4 L22.3 22.5 Z" fill="currentColor" />
+  </svg>
+  <text x="740" y="375" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Pinky button</text>
+  <text x="20" y="413" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#18</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="54" y="394" color="#1e2d30">
+    <title>Side trio · front</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".6" d="M3.9 16.6 A0.55 0.55 0 0 1 4.28 16.02 L10.19 14.21 A0.42 0.42 0 0 1 10.68 14.82 L10.27 15.54 A0.78 0.78 0 0 1 9.75 15.92 L4.39 17.02 A0.41 0.41 0 0 1 3.9 16.66 Z" fill="currentColor" />
+  </svg>
+  <rect x="111" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="113" y="407" color="#fafaf6">
+    <title>Side trio · front</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".6" d="M3.9 16.6 A0.55 0.55 0 0 1 4.28 16.02 L10.19 14.21 A0.42 0.42 0 0 1 10.68 14.82 L10.27 15.54 A0.78 0.78 0 0 1 9.75 15.92 L4.39 17.02 A0.41 0.41 0 0 1 3.9 16.66 Z" fill="currentColor" />
+  </svg>
+  <text x="20" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Side trio · front</text>
+  <text x="164" y="413" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#19</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="198" y="394" color="#1e2d30">
+    <title>Side trio · middle</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".6" d="M11.87 13.35 A0.78 0.78 0 0 1 12.46 12.81 L18.18 11.69 A0.78 0.78 0 0 1 19.08 12.65 L18.84 13.57 A0.78 0.78 0 0 1 18.16 14.15 L12.35 14.67 A0.62 0.62 0 0 1 11.71 13.88 Z" fill="currentColor" />
+  </svg>
+  <rect x="255" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="257" y="407" color="#fafaf6">
+    <title>Side trio · middle</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".6" d="M11.87 13.35 A0.78 0.78 0 0 1 12.46 12.81 L18.18 11.69 A0.78 0.78 0 0 1 19.08 12.65 L18.84 13.57 A0.78 0.78 0 0 1 18.16 14.15 L12.35 14.67 A0.62 0.62 0 0 1 11.71 13.88 Z" fill="currentColor" />
+  </svg>
+  <text x="164" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Side trio · middle</text>
+  <text x="308" y="413" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#20</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="342" y="394" color="#1e2d30">
+    <title>Side trio · rear</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".6" d="M21.38 12.38 A0.78 0.78 0 0 1 22.21 11.89 L24.55 12.22 A0.78 0.78 0 0 1 24.98 12.42 L26.2 13.59 A0.65 0.65 0 0 1 25.73 14.7 L21.64 14.54 A0.78 0.78 0 0 1 20.95 13.48 Z" fill="currentColor" />
+  </svg>
+  <rect x="399" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="401" y="407" color="#fafaf6">
+    <title>Side trio · rear</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path stroke-width=".6" d="M21.38 12.38 A0.78 0.78 0 0 1 22.21 11.89 L24.55 12.22 A0.78 0.78 0 0 1 24.98 12.42 L26.2 13.59 A0.65 0.65 0 0 1 25.73 14.7 L21.64 14.54 A0.78 0.78 0 0 1 20.95 13.48 Z" fill="currentColor" />
+  </svg>
+  <text x="308" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Side trio · rear</text>
+  <text x="452" y="413" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#21</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="486" y="394" color="#1e2d30">
+    <title>Thumb paddle</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path d="M6.5 18.85 L14.2 16.2 L17 17.1 L14.8 20.2 H7.5 Z" fill="currentColor" />
+  </svg>
+  <rect x="543" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="545" y="407" color="#fafaf6">
+    <title>Thumb paddle</title>
+    <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path d="M6.5 18.85 L14.2 16.2 L17 17.1 L14.8 20.2 H7.5 Z" fill="currentColor" />
+  </svg>
+  <text x="452" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Thumb paddle</text>
+  <text x="596" y="413" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#22</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="630" y="394" color="#1e2d30">
+    <title>Right side · front</title>
+    <path transform="translate(32 0) scale(-1 1)" stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path transform="translate(32 0) scale(-1 1)" stroke-width=".51" stroke-opacity=".55" d="M7.43 15.57 A0.64 0.64 0 0 1 7.7 14.5 L15.8 12.15 A0.69 0.69 0 0 1 16.6 13.13 L15.92 14.43 A0.78 0.78 0 0 1 15.4 14.83 L8.72 16.35 A0.78 0.78 0 0 1 8 16.14 Z" fill="currentColor" />
+  </svg>
+  <rect x="687" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="689" y="407" color="#fafaf6">
+    <title>Right side · front</title>
+    <path transform="translate(32 0) scale(-1 1)" stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path transform="translate(32 0) scale(-1 1)" stroke-width=".51" stroke-opacity=".55" d="M7.43 15.57 A0.64 0.64 0 0 1 7.7 14.5 L15.8 12.15 A0.69 0.69 0 0 1 16.6 13.13 L15.92 14.43 A0.78 0.78 0 0 1 15.4 14.83 L8.72 16.35 A0.78 0.78 0 0 1 8 16.14 Z" fill="currentColor" />
+  </svg>
+  <text x="596" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Right side · front</text>
+  <text x="740" y="413" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#23</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="774" y="394" color="#1e2d30">
+    <title>Right side · rear</title>
+    <path transform="translate(32 0) scale(-1 1)" stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path transform="translate(32 0) scale(-1 1)" stroke-width=".51" stroke-opacity=".55" d="M17.52 11.79 A0.78 0.78 0 0 1 18.33 11.33 L24.64 12.17 A0.78 0.78 0 0 1 25.09 12.39 L26.53 13.84 A0.78 0.78 0 0 1 25.96 15.17 L17.31 14.98 A0.78 0.78 0 0 1 16.61 13.89 Z" fill="currentColor" />
+  </svg>
+  <rect x="831" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="833" y="407" color="#fafaf6">
+    <title>Right side · rear</title>
+    <path transform="translate(32 0) scale(-1 1)" stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+    <path transform="translate(32 0) scale(-1 1)" stroke-width=".51" stroke-opacity=".55" d="M17.52 11.79 A0.78 0.78 0 0 1 18.33 11.33 L24.64 12.17 A0.78 0.78 0 0 1 25.09 12.39 L26.53 13.84 A0.78 0.78 0 0 1 25.96 15.17 L17.31 14.98 A0.78 0.78 0 0 1 16.61 13.89 Z" fill="currentColor" />
+  </svg>
+  <text x="740" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Right side · rear</text>
+  <path d="M20 485 H884" stroke="#a5b3ac" />
+  <text x="20" y="507" fill="#1e2d30" text-anchor="start" font-size="16" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">6-button thumb plate</text>
+  <text x="20" y="537" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#24</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="54" y="518" color="#1e2d30">
+    <title>6-key plate · 1</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="3.50" y="7.65" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="111" y="529" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="113" y="531" color="#fafaf6">
+    <title>6-key plate · 1</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="3.50" y="7.65" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="20" y="587" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">6-key plate · 1</text>
+  <text x="164" y="537" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#25</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="198" y="518" color="#1e2d30">
+    <title>6-key plate · 2</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="11.83" y="7.65" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="255" y="529" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="257" y="531" color="#fafaf6">
+    <title>6-key plate · 2</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="11.83" y="7.65" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="164" y="587" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">6-key plate · 2</text>
+  <text x="308" y="537" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#26</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="342" y="518" color="#1e2d30">
+    <title>6-key plate · 3</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="20.17" y="7.65" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="399" y="529" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="401" y="531" color="#fafaf6">
+    <title>6-key plate · 3</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="20.17" y="7.65" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="308" y="587" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">6-key plate · 3</text>
+  <text x="452" y="537" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#27</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="486" y="518" color="#1e2d30">
+    <title>6-key plate · 4</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="20.17" y="16.15" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="543" y="529" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="545" y="531" color="#fafaf6">
+    <title>6-key plate · 4</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="20.17" y="16.15" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="452" y="587" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">6-key plate · 4</text>
+  <text x="596" y="537" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#28</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="630" y="518" color="#1e2d30">
+    <title>6-key plate · 5</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="11.83" y="16.15" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="687" y="529" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="689" y="531" color="#fafaf6">
+    <title>6-key plate · 5</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="11.83" y="16.15" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="596" y="587" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">6-key plate · 5</text>
+  <text x="740" y="537" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#29</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="774" y="518" color="#1e2d30">
+    <title>6-key plate · 6</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="3.50" y="16.15" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="831" y="529" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="833" y="531" color="#fafaf6">
+    <title>6-key plate · 6</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="3.50" y="16.15" width="7.68" height="7.85" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="740" y="587" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">6-key plate · 6</text>
+  <path d="M20 609 H884" stroke="#a5b3ac" />
+  <text x="20" y="631" fill="#1e2d30" text-anchor="start" font-size="16" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-button thumb plate</text>
+  <text x="20" y="661" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#30</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="54" y="642" color="#1e2d30">
+    <title>12-key plate · 1</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="3.50" y="18.98" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="111" y="653" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="113" y="655" color="#fafaf6">
+    <title>12-key plate · 1</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="3.50" y="18.98" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="20" y="711" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 1</text>
+  <text x="164" y="661" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#31</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="198" y="642" color="#1e2d30">
+    <title>12-key plate · 2</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="3.50" y="13.32" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="255" y="653" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="257" y="655" color="#fafaf6">
+    <title>12-key plate · 2</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="3.50" y="13.32" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="164" y="711" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 2</text>
+  <text x="308" y="661" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#32</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="342" y="642" color="#1e2d30">
+    <title>12-key plate · 3</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="3.50" y="7.65" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="399" y="653" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="401" y="655" color="#fafaf6">
+    <title>12-key plate · 3</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="3.50" y="7.65" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="308" y="711" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 3</text>
+  <text x="452" y="661" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#33</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="486" y="642" color="#1e2d30">
+    <title>12-key plate · 4</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="9.75" y="18.98" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="543" y="653" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="545" y="655" color="#fafaf6">
+    <title>12-key plate · 4</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="9.75" y="18.98" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="452" y="711" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 4</text>
+  <text x="596" y="661" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#34</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="630" y="642" color="#1e2d30">
+    <title>12-key plate · 5</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="9.75" y="13.32" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="687" y="653" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="689" y="655" color="#fafaf6">
+    <title>12-key plate · 5</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="9.75" y="13.32" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="596" y="711" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 5</text>
+  <text x="740" y="661" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#35</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="774" y="642" color="#1e2d30">
+    <title>12-key plate · 6</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="9.75" y="7.65" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="831" y="653" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="833" y="655" color="#fafaf6">
+    <title>12-key plate · 6</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="9.75" y="7.65" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="740" y="711" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 6</text>
+  <text x="20" y="749" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#36</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="54" y="730" color="#1e2d30">
+    <title>12-key plate · 7</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="16.00" y="18.98" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="111" y="741" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="113" y="743" color="#fafaf6">
+    <title>12-key plate · 7</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="16.00" y="18.98" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="20" y="799" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 7</text>
+  <text x="164" y="749" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#37</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="198" y="730" color="#1e2d30">
+    <title>12-key plate · 8</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="16.00" y="13.32" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="255" y="741" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="257" y="743" color="#fafaf6">
+    <title>12-key plate · 8</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="16.00" y="13.32" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="164" y="799" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 8</text>
+  <text x="308" y="749" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#38</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="342" y="730" color="#1e2d30">
+    <title>12-key plate · 9</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="16.00" y="7.65" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="399" y="741" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="401" y="743" color="#fafaf6">
+    <title>12-key plate · 9</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="16.00" y="7.65" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="308" y="799" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 9</text>
+  <text x="452" y="749" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#39</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="486" y="730" color="#1e2d30">
+    <title>12-key plate · 10</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="22.25" y="18.98" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="543" y="741" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="545" y="743" color="#fafaf6">
+    <title>12-key plate · 10</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="22.25" y="18.98" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="452" y="799" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 10</text>
+  <text x="596" y="749" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#40</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="630" y="730" color="#1e2d30">
+    <title>12-key plate · 11</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="22.25" y="13.32" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="687" y="741" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="689" y="743" color="#fafaf6">
+    <title>12-key plate · 11</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="22.25" y="13.32" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="596" y="799" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 11</text>
+  <text x="740" y="749" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#41</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="774" y="730" color="#1e2d30">
+    <title>12-key plate · 12</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="22.25" y="7.65" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <rect x="831" y="741" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="833" y="743" color="#fafaf6">
+    <title>12-key plate · 12</title>
+    <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z" />
+    <rect x="22.25" y="7.65" width="5.60" height="5.02" rx=".85" stroke="none" fill="currentColor" />
+  </svg>
+  <text x="740" y="799" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">12-key plate · 12</text>
+  <path d="M20 821 H884" stroke="#a5b3ac" />
+  <text x="20" y="843" fill="#1e2d30" text-anchor="start" font-size="16" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Device list</text>
+  <text x="20" y="873" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#42</text>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="54" y="854" color="#1e2d30">
+    <title>Mouse</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M16 2.25 V6 M16 12 V15 M14.5 7.5 a1.5 1.5 0 0 1 3 0 v3 a1.5 1.5 0 0 1 -3 0 Z" />
+  </svg>
+  <rect x="111" y="865" width="28" height="28" rx="3" fill="#1e2d30" />
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="113" y="867" color="#fafaf6">
+    <title>Mouse</title>
+    <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+    <path d="M16 2.25 V6 M16 12 V15 M14.5 7.5 a1.5 1.5 0 0 1 3 0 v3 a1.5 1.5 0 0 1 -3 0 Z" />
+  </svg>
+  <text x="20" y="923" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Mouse</text>
+</svg>

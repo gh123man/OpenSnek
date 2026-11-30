@@ -251,6 +251,21 @@ class OpenSnekHardwareUITestCase: XCTestCase {
         return nil
     }
 
+    @discardableResult func openBindingEditor(slot: Int) -> Bool {
+        let row = app.buttons["button-binding-row-\(slot)"]
+        guard row.exists, row.isEnabled else { return false }
+        scrollElementToVisible(row)
+        clickElement(row)
+        return app.buttons["button-binding-save"].waitForExistence(timeout: 2)
+    }
+
+    func closeBindingEditor(saving: Bool) {
+        let button = app.buttons[saving ? "button-binding-save" : "button-binding-cancel"]
+        XCTAssertTrue(button.exists && button.isEnabled)
+        clickElement(button)
+        XCTAssertTrue(button.waitForNonExistence(timeout: 2))
+    }
+
     func clickElement(_ element: XCUIElement) { if element.isHittable { element.click() } else { element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click() } }
 
     func scrollElementToVisible(_ element: XCUIElement, maxScrolls: Int = 12) {

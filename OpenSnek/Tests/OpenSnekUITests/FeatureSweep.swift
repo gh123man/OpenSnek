@@ -294,6 +294,7 @@ final class FeatureSweep {
         testCase.scrollElementToVisible(toggle)
         let changedAt = Date()
         testCase.clickElement(toggle)
+        testCase.closeBindingEditor(saving: true)
         toggledButtonTurboSlot = slot
         changedFeatures.insert(.buttonTurbo)
 
@@ -515,7 +516,14 @@ final class FeatureSweep {
 
     private func restoreScrollSmartReel(_ enabled: Bool) { restoreToggle("scroll-smart-reel-toggle") { $0.scrollSmartReel == enabled } }
 
-    private func restoreButtonTurbo(slot: Int) { restoreToggle("button-binding-turbo-toggle-\(slot)") { $0.buttonBindingSlots?.contains(slot) == true } }
+    private func restoreButtonTurbo(slot: Int) {
+        guard testCase.openBindingEditor(slot: slot) else { return XCTFail("Could not reopen slot \(slot) to restore Turbo") }
+        let toggle = testCase.app.descendants(matching: .any)["button-binding-turbo-toggle-\(slot)"]
+        testCase.clickElement(toggle)
+        let changedAt = Date()
+        testCase.closeBindingEditor(saving: true)
+        XCTAssertNotNil(waitForOnboardMutation(since: changedAt, timeout: configuration.actionDeadline) { $0.buttonBindingSlots?.contains(slot) == true })
+    }
 
     private func restoreToggle(_ identifier: String, matching predicate: @escaping (UITestOnboardProfileMutation) -> Bool) {
         guard let toggle = testCase.firstExistingElement(in: [testCase.app.descendants(matching: .any)[identifier]], timeout: 0.5) else { return }
@@ -562,16 +570,10 @@ final class FeatureSweep {
     private func firstButtonBindingRow() -> XCUIElement? { testCase.firstExistingElement(in: (1...128).map { testCase.app.descendants(matching: .any)["button-binding-row-\($0)"] }, timeout: 2) }
 
     private func firstButtonTurboToggle() -> (slot: Int, toggle: XCUIElement)? {
-        guard !configuration.buttonTurboCandidateSlots.isEmpty else { return nil }
-        let scrollView = testCase.detailScrollView()
-        for attempt in 0..<8 {
-            for slot in configuration.buttonTurboCandidateSlots {
-                let toggle = testCase.app.descendants(matching: .any)["button-binding-turbo-toggle-\(slot)"]
-                if toggle.exists { return (slot, toggle) }
-            }
-            guard attempt < 7, scrollView.exists else { break }
-            scrollView.scroll(byDeltaX: 0, deltaY: -450)
-            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        for slot in configuration.buttonTurboCandidateSlots where testCase.openBindingEditor(slot: slot) {
+            let toggle = testCase.app.descendants(matching: .any)["button-binding-turbo-toggle-\(slot)"]
+            if toggle.exists { return (slot, toggle) }
+            testCase.closeBindingEditor(saving: false)
         }
         return nil
     }

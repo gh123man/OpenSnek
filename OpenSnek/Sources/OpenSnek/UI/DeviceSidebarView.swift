@@ -129,7 +129,8 @@ struct DeviceRow: View {
         let borderStroke = isSelected ? Color.white.opacity(0.30) : Color.white.opacity(0.10)
 
         HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 5) {
+                if let mouse = MouseBindingIcon.image(named: "mouse") { Image(nsImage: mouse).resizable().scaledToFit().frame(width: 22, height: 22).foregroundStyle(.white).accessibilityHidden(true) }
                 Text(device.product_name).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier(
                     "device-row-name-\(device.id)"
                 ).accessibilityLabel(device.product_name)

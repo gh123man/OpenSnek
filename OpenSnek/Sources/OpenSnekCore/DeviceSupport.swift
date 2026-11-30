@@ -5,14 +5,30 @@ public struct ButtonSlotDescriptor: Identifiable, Hashable, Codable, Sendable {
     public let slot: Int
     public let friendlyName: String
     public let defaultKind: ButtonBindingKind
-    /// Optional section label for devices whose slots split across swappable hardware (e.g. Naga Pro side panels). Rows with the same group are shown together under one header; `nil` renders ungrouped, matching prior behavior.
+    /// Optional section label for devices whose slots split across swappable hardware (e.g. Naga Pro side panels). Side panels keep their own section in the button editor.
     public let group: String?
 
-    public init(slot: Int, friendlyName: String, defaultKind: ButtonBindingKind, group: String? = nil) {
+    /// Profile-specific placement for vendor controls whose slot numbers are reused across devices.
+    private let location: String?
+
+    public var locationGroup: String {
+        if let location { return location }
+        if let group, group != "Mouse" { return group }
+        switch slot {
+        case 1, 2: return "Clicks"
+        case 3, 9, 10, 52, 53: return "Wheel"
+        case 4, 5: return "Thumb"
+        case 11, 12, 96: return "Top"
+        default: return "Mouse"
+        }
+    }
+
+    public init(slot: Int, friendlyName: String, defaultKind: ButtonBindingKind, group: String? = nil, location: String? = nil) {
         self.slot = slot
         self.friendlyName = friendlyName
         self.defaultKind = defaultKind
         self.group = group
+        self.location = location
     }
 
     public var id: Int { slot }
@@ -444,16 +460,18 @@ public enum DeviceProfiles {
     // listed by the firmware's own `0x02:0x84` button inventory. The older slot 0x06 guess is
     // rejected with status 0x03. Slot 57 round-trips `0x02:0x0C` writes on the direct and persistent
     // layers; see captures/usb/2026-11-30-basilisk-v3x-slot57/.
-    public static let basiliskV3XUSBButtonSlots: [ButtonSlotDescriptor] = Array(basiliskV3XButtonSlots.prefix(5)) + [ButtonSlotDescriptor(slot: 57, friendlyName: "Hypershift / Sniper", defaultKind: .default)] + Array(basiliskV3XButtonSlots.dropFirst(5))
+    public static let basiliskV3XUSBButtonSlots: [ButtonSlotDescriptor] = Array(basiliskV3XButtonSlots.prefix(5)) + [ButtonSlotDescriptor(slot: 57, friendlyName: "Hypershift / Sniper", defaultKind: .default, location: "Thumb")] + Array(basiliskV3XButtonSlots.dropFirst(5))
 
     public static let basiliskV3XUSBLightingZones: [USBLightingZoneDescriptor] = [USBLightingZoneDescriptor(id: "scroll_wheel", label: "Scroll Wheel", ledIDs: [0x01])]
 
-    public static let basiliskV3XDocumentedReadOnlySlots: [DocumentedButtonSlot] = [DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 6, friendlyName: "Hypershift / Sniper", defaultKind: .default), access: .softwareReadOnly, note: "Hypershift / Sniper uses slot 57 on this mouse.")]
+    public static let basiliskV3XDocumentedReadOnlySlots: [DocumentedButtonSlot] = [
+        DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 6, friendlyName: "Hypershift / Sniper", defaultKind: .default, location: "Thumb"), access: .softwareReadOnly, note: "Hypershift / Sniper uses slot 57 on this mouse.")
+    ]
 
     public static let basiliskV3FamilyButtonSlots: [ButtonSlotDescriptor] = [
         ButtonSlotDescriptor(slot: 1, friendlyName: "Left Click", defaultKind: .leftClick), ButtonSlotDescriptor(slot: 2, friendlyName: "Right Click", defaultKind: .rightClick), ButtonSlotDescriptor(slot: 3, friendlyName: "Middle Click", defaultKind: .middleClick),
         ButtonSlotDescriptor(slot: 4, friendlyName: "Back Button", defaultKind: .mouseBack), ButtonSlotDescriptor(slot: 5, friendlyName: "Forward Button", defaultKind: .mouseForward), ButtonSlotDescriptor(slot: 9, friendlyName: "Scroll Up", defaultKind: .scrollUp),
-        ButtonSlotDescriptor(slot: 10, friendlyName: "Scroll Down", defaultKind: .scrollDown), ButtonSlotDescriptor(slot: 15, friendlyName: "Sensitivity Clutch", defaultKind: .default), ButtonSlotDescriptor(slot: 52, friendlyName: "Wheel Tilt Left", defaultKind: .scrollLeft),
+        ButtonSlotDescriptor(slot: 10, friendlyName: "Scroll Down", defaultKind: .scrollDown), ButtonSlotDescriptor(slot: 15, friendlyName: "Sensitivity Clutch", defaultKind: .default, location: "Thumb"), ButtonSlotDescriptor(slot: 52, friendlyName: "Wheel Tilt Left", defaultKind: .scrollLeft),
         ButtonSlotDescriptor(slot: 53, friendlyName: "Wheel Tilt Right", defaultKind: .scrollRight), ButtonSlotDescriptor(slot: 96, friendlyName: "DPI Button", defaultKind: .default)
     ]
 
@@ -465,12 +483,13 @@ public enum DeviceProfiles {
     private static let basiliskV3USBFamilyProfileSwitchPrefixes: [[UInt8]] = [[0x05, 0x39]]
 
     public static let basiliskV3ProBluetoothDocumentedReadOnlySlots: [DocumentedButtonSlot] = [
-        DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 106, friendlyName: "Profile Button", defaultKind: .default), access: .softwareReadOnly, note: "The V3 Pro Bluetooth path still needs capture-backed profile-button defaults before OpenSnek can expose this control.")
+        DocumentedButtonSlot(
+            descriptor: ButtonSlotDescriptor(slot: 106, friendlyName: "Profile Button", defaultKind: .default, location: "Underside"), access: .softwareReadOnly, note: "The V3 Pro Bluetooth path still needs capture-backed profile-button defaults before OpenSnek can expose this control.")
     ]
 
     public static let basiliskV3USBFamilyDocumentedReadOnlySlots: [DocumentedButtonSlot] = [
-        DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 14, friendlyName: "Scroll Mode Toggle", defaultKind: .default), access: .protocolReadOnly, note: "OpenSnek can see this button, but the device does not let apps remap it yet."),
-        DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 106, friendlyName: "Profile Button", defaultKind: .default), access: .protocolReadOnly, note: "OpenSnek can see this button, but profile-button remap ACK/readback is not stable enough to expose yet.")
+        DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 14, friendlyName: "Scroll Mode Toggle", defaultKind: .default, location: "Wheel"), access: .protocolReadOnly, note: "OpenSnek can see this button, but the device does not let apps remap it yet."),
+        DocumentedButtonSlot(descriptor: ButtonSlotDescriptor(slot: 106, friendlyName: "Profile Button", defaultKind: .default, location: "Underside"), access: .protocolReadOnly, note: "OpenSnek can see this button, but profile-button remap ACK/readback is not stable enough to expose yet.")
     ]
 
     public static let basiliskV335KUSBDocumentedReadOnlySlots = basiliskV3USBFamilyDocumentedReadOnlySlots
@@ -512,7 +531,8 @@ public enum DeviceProfiles {
         ButtonSlotDescriptor(slot: 1, friendlyName: "Left Click", defaultKind: .leftClick), ButtonSlotDescriptor(slot: 2, friendlyName: "Right Click", defaultKind: .rightClick), ButtonSlotDescriptor(slot: 3, friendlyName: "Middle Click", defaultKind: .middleClick),
         ButtonSlotDescriptor(slot: 4, friendlyName: "Back Button", defaultKind: .mouseBack), ButtonSlotDescriptor(slot: 5, friendlyName: "Forward Button", defaultKind: .mouseForward), ButtonSlotDescriptor(slot: 52, friendlyName: "Scroll Left", defaultKind: .default),
         ButtonSlotDescriptor(slot: 53, friendlyName: "Scroll Right", defaultKind: .default), ButtonSlotDescriptor(slot: 9, friendlyName: "Scroll Up", defaultKind: .scrollUp), ButtonSlotDescriptor(slot: 10, friendlyName: "Scroll Down", defaultKind: .scrollDown),
-        ButtonSlotDescriptor(slot: 57, friendlyName: "Thumb Paddle", defaultKind: .default), ButtonSlotDescriptor(slot: 128, friendlyName: "Front Side Button", defaultKind: .default), ButtonSlotDescriptor(slot: 14, friendlyName: "Underside Button", defaultKind: .default)
+        ButtonSlotDescriptor(slot: 57, friendlyName: "Thumb Paddle", defaultKind: .default, location: "Thumb"), ButtonSlotDescriptor(slot: 128, friendlyName: "Front Side Button", defaultKind: .default, location: "Thumb"),
+        ButtonSlotDescriptor(slot: 14, friendlyName: "Underside Button", defaultKind: .default, location: "Underside")
     ]
 
     // Wired cable validation covered the nine standard and wheel-tilt slots; the three extra
@@ -557,7 +577,7 @@ public enum DeviceProfiles {
     // Factory blocks come from the factory lane of each 08 84 <target> <slot> read.
     public static let basiliskMobileButtonSlots: [ButtonSlotDescriptor] = [
         ButtonSlotDescriptor(slot: 1, friendlyName: "Left Click", defaultKind: .leftClick), ButtonSlotDescriptor(slot: 2, friendlyName: "Right Click", defaultKind: .rightClick), ButtonSlotDescriptor(slot: 3, friendlyName: "Middle Click", defaultKind: .middleClick),
-        ButtonSlotDescriptor(slot: 4, friendlyName: "Back Button", defaultKind: .mouseBack), ButtonSlotDescriptor(slot: 5, friendlyName: "Forward Button", defaultKind: .mouseForward), ButtonSlotDescriptor(slot: 128, friendlyName: "AI Prompt Master", defaultKind: .default),
+        ButtonSlotDescriptor(slot: 4, friendlyName: "Back Button", defaultKind: .mouseBack), ButtonSlotDescriptor(slot: 5, friendlyName: "Forward Button", defaultKind: .mouseForward), ButtonSlotDescriptor(slot: 128, friendlyName: "AI Prompt Master", defaultKind: .default, location: "Thumb"),
         ButtonSlotDescriptor(slot: 52, friendlyName: "Scroll Left", defaultKind: .default), ButtonSlotDescriptor(slot: 53, friendlyName: "Scroll Right", defaultKind: .default), ButtonSlotDescriptor(slot: 9, friendlyName: "Scroll Up", defaultKind: .scrollUp),
         ButtonSlotDescriptor(slot: 10, friendlyName: "Scroll Down", defaultKind: .scrollDown)
     ]
@@ -640,7 +660,7 @@ public enum DeviceProfiles {
         // ship at this slot), while this unit's live layers hold a remapped `06 01 06`, so the slot
         // demonstrably accepts writes. Contributor validation on the receiver (2026-10-17):
         // captures/usb/2026-10-06-naga-pro-side-panel-validation/README.md.
-        ButtonSlotDescriptor(slot: 14, friendlyName: "Profile Button", defaultKind: .default, group: "Mouse"),
+        ButtonSlotDescriptor(slot: 14, friendlyName: "Profile Button", defaultKind: .default, group: "Mouse", location: "Underside"),
         // These slots have no dedicated buttons on the mouse body itself - they only respond when the 2-button panel is installed, and are reversed from panel label order (label 1 = slot 5, label 2 = slot 4).
         ButtonSlotDescriptor(slot: 5, friendlyName: "Panel Button 1", defaultKind: .mouseForward, group: "2-Button Panel"), ButtonSlotDescriptor(slot: 4, friendlyName: "Panel Button 2", defaultKind: .mouseBack, group: "2-Button Panel"),
         // Physical press validation on the 6-button panel (2.4 GHz receiver, firmware 0x00112100) confirmed labels 1-6 map straight to slots 80-85 and every slot accepts remaps. The panel's printed numbering wraps around its physical layout, so position-based reading can look reversed.
@@ -697,7 +717,7 @@ public enum DeviceProfiles {
         // `07 01 04` cycles onboard profiles; Synapse rewrites the class-0x06 `06 01 06` form when
         // the button is remapped to DPI-stage cycling. Physical press validation staged a keyboard
         // remap on this slot and the bottom button typed it.
-        ButtonSlotDescriptor(slot: 14, friendlyName: "Bottom Button", defaultKind: .default, group: "Mouse"),
+        ButtonSlotDescriptor(slot: 14, friendlyName: "Bottom Button", defaultKind: .default, group: "Mouse", location: "Underside"),
         // These slots have no dedicated buttons on the mouse body itself - they only respond when the 2-button panel is installed, and are reversed from panel label order (label 1 = slot 5, label 2 = slot 4).
         ButtonSlotDescriptor(slot: 5, friendlyName: "Panel Button 1", defaultKind: .mouseForward, group: "2-Button Panel"), ButtonSlotDescriptor(slot: 4, friendlyName: "Panel Button 2", defaultKind: .mouseBack, group: "2-Button Panel"),
         // Physical press validation on the receiver and Bluetooth confirmed that the 12-button
@@ -776,8 +796,8 @@ public enum DeviceProfiles {
         // Use physical positions rather than factory actions so paired buttons remain identifiable after remapping.
         ButtonSlotDescriptor(slot: 11, friendlyName: "Index Button (front)", defaultKind: .default, group: "Mouse"), ButtonSlotDescriptor(slot: 12, friendlyName: "Index Button (rear)", defaultKind: .default, group: "Mouse"),
         ButtonSlotDescriptor(slot: 52, friendlyName: "Wheel Tilt Left", defaultKind: .scrollLeft, group: "Mouse"), ButtonSlotDescriptor(slot: 53, friendlyName: "Wheel Tilt Right", defaultKind: .scrollRight, group: "Mouse"),
-        ButtonSlotDescriptor(slot: 57, friendlyName: "Pinky Button", defaultKind: .default, group: "Mouse"), ButtonSlotDescriptor(slot: 106, friendlyName: "Scroll Button (front)", defaultKind: .default, group: "Mouse"),
-        ButtonSlotDescriptor(slot: 128, friendlyName: "Scroll Button (rear)", defaultKind: .default, group: "Mouse"), ButtonSlotDescriptor(slot: 14, friendlyName: "Profile Button", defaultKind: .default, group: "Mouse"),
+        ButtonSlotDescriptor(slot: 57, friendlyName: "Pinky Button", defaultKind: .default, group: "Mouse", location: "Pinky"), ButtonSlotDescriptor(slot: 106, friendlyName: "Scroll Button (front)", defaultKind: .default, group: "Mouse", location: "Wheel"),
+        ButtonSlotDescriptor(slot: 128, friendlyName: "Scroll Button (rear)", defaultKind: .default, group: "Mouse", location: "Wheel"), ButtonSlotDescriptor(slot: 14, friendlyName: "Profile Button", defaultKind: .default, group: "Mouse", location: "Underside"),
         // Only one plate is physically installed at a time; the firmware still answers for every
         // plate's slots. The unnumbered 2-button plate uses positions; numbered plates retain their labels.
         ButtonSlotDescriptor(slot: 5, friendlyName: "Panel Button (front)", defaultKind: .mouseForward, group: "2-Button Panel"), ButtonSlotDescriptor(slot: 4, friendlyName: "Panel Button (rear)", defaultKind: .mouseBack, group: "2-Button Panel"),

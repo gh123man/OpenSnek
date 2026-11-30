@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="32" height="32">
+  <title>Front thumb button</title>
+  <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
+  <path stroke-width=".51" stroke-opacity=".55" d="M7.43 15.57 A0.64 0.64 0 0 1 7.7 14.5 L15.8 12.15 A0.69 0.69 0 0 1 16.6 13.13 L15.92 14.43 A0.78 0.78 0 0 1 15.4 14.83 L8.72 16.35 A0.78 0.78 0 0 1 8 16.14 Z" fill="currentColor" />
+</svg>

@@ -96,6 +96,11 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - path: Sources/OpenSnek
+        excludes:
+          - Resources/MouseBindings
+      - path: Sources/OpenSnek/Resources/MouseBindings
+        type: folder
+        buildPhase: resources
       - path: App/Resources
         buildPhase: resources
     settings:

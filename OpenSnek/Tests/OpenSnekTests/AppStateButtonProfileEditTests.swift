@@ -72,7 +72,7 @@ final class AppStateButtonProfileEditTests: XCTestCase {
         XCTAssertEqual(hidKey, 4)
     }
 
-    func testEditingMouseTurboBindingAutoAppliesToBaseProfile() async throws {
+    func testSavingBindingSheetAppliesCompleteTurboBindingToBaseProfile() async throws {
         let device = makeRefactorTestDevice(id: "usb-profile-mouse-turbo-device", transport: .usb, serial: "USB-PROFILE-MOUSE-TURBO-\(UUID().uuidString)", onboardProfileCount: 3, profileID: .basiliskV3XHyperspeed)
         defer { clearRefactorPreferences(for: device) }
 
@@ -85,22 +85,23 @@ final class AppStateButtonProfileEditTests: XCTestCase {
 
         await appState.deviceStore.refreshDevices()
         await MainActor.run {
-            appState.editorStore.updateButtonBindingKind(slot: 4, kind: .rightClick)
-            appState.editorStore.updateButtonBindingTurboEnabled(slot: 4, enabled: true)
-            appState.editorStore.updateButtonBindingTurboPressesPerSecond(slot: 4, pressesPerSecond: 7)
+            let binding = ButtonBindingDraft(kind: .keyboardSimple, hidKey: 43, hidModifiers: 4, turboEnabled: true, turboRate: expectedRate)
+            appState.editorStore.saveButtonBinding(binding, for: 4)
         }
 
-        try await waitForRefactorCondition(timeout: 2.0) { await backend.recordedPatches().contains(where: { $0.buttonBinding?.slot == 4 && $0.buttonBinding?.kind == .rightClick && $0.buttonBinding?.turboEnabled == true }) }
+        try await waitForRefactorCondition(timeout: 2.0) { await backend.recordedPatches().contains(where: { $0.buttonBinding?.slot == 4 && $0.buttonBinding?.kind == .keyboardSimple && $0.buttonBinding?.turboEnabled == true }) }
 
         let patches = await backend.recordedPatches()
         let patch = try XCTUnwrap(patches.last(where: { $0.buttonBinding?.slot == 4 }))
         let turboEnabled = await MainActor.run { appState.editorStore.buttonBindingTurboEnabled(for: 4) }
         let kind = await MainActor.run { appState.editorStore.buttonBindingKind(for: 4) }
 
-        XCTAssertEqual(kind, .rightClick)
+        XCTAssertEqual(kind, .keyboardSimple)
         XCTAssertTrue(turboEnabled)
-        XCTAssertEqual(patch.buttonBinding?.kind, .rightClick)
+        XCTAssertEqual(patch.buttonBinding?.kind, .keyboardSimple)
         XCTAssertEqual(patch.buttonBinding?.turboEnabled, true)
+        XCTAssertEqual(patch.buttonBinding?.hidKey, 43)
+        XCTAssertEqual(patch.buttonBinding?.hidModifiers, 4)
         XCTAssertEqual(patch.buttonBinding?.turboRate, expectedRate)
         XCTAssertEqual(patch.buttonBinding?.persistentProfile, 1)
         XCTAssertEqual(patch.buttonBinding?.writePersistentLayer, true)

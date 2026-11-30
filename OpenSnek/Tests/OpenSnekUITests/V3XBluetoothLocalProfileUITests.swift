@@ -323,12 +323,14 @@ class V3XLocalProfileUITestSupport: OpenSnekHardwareUITestCase {
     }
 
     private func setButtonBinding(slot: Int, label: String, rawKind: String) throws {
-        let picker = try findElementWhileScrolling("button-binding-kind-picker-\(slot)", maxScrolls: 12)
+        XCTAssertTrue(openBindingEditor(slot: slot))
+        let picker = try requireElement("button-binding-kind-picker-\(slot)", timeout: 2)
         scrollElementToVisible(picker)
         clickElement(picker)
         let option = firstExistingElement(in: [app.menuItems[label], app.buttons[label], app.staticTexts[label], app.descendants(matching: .any)[label]], timeout: 2)
         let changedAt = Date()
         clickElement(try XCTUnwrap(option, "Button binding option \(label) did not appear"))
+        closeBindingEditor(saving: true)
         XCTAssertTrue(waitForButtonBinding(slot: slot, label: label, rawKind: rawKind, timeout: actionTimeout), "Button slot \(slot) did not update to \(label)")
         try waitForButtonBindingApplied(slot: slot, rawKind: rawKind, since: changedAt)
     }
@@ -350,7 +352,7 @@ class V3XLocalProfileUITestSupport: OpenSnekHardwareUITestCase {
 
     private func waitForButtonBinding(slot: Int, label: String, rawKind: String, timeout: TimeInterval) -> Bool {
         waitUntil(timeout: timeout) {
-            let visibleText = self.buttonBindingPickerText(slot: slot)
+            let visibleText = self.buttonBindingSummary(slot: slot)
             if visibleText.contains(label) || visibleText.contains(rawKind) { return true }
             return self.latestButtonBindingKind(slot: slot) == rawKind
         }
@@ -418,9 +420,9 @@ class V3XLocalProfileUITestSupport: OpenSnekHardwareUITestCase {
 
     private func currentDPIStageCount() -> Int { (1...5).filter { stage in app.descendants(matching: .any)["dpi-stage-\(stage)-value-field"].exists }.count }
 
-    private func buttonBindingPickerText(slot: Int) -> String {
-        let picker = app.descendants(matching: .any)["button-binding-kind-picker-\(slot)"]
-        return [picker.label, picker.value as? String].compactMap { $0 }.joined(separator: " ")
+    private func buttonBindingSummary(slot: Int) -> String {
+        let row = app.buttons["button-binding-row-\(slot)"]
+        return row.value as? String ?? ""
     }
 
     private func latestButtonBindingKind(slot: Int) -> String? {

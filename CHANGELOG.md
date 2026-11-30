@@ -11,6 +11,12 @@ All notable changes to this project are documented in this file.
 - Added contributor-validated Bluetooth low-battery threshold control (`05 82`/`05 02`) for the Basilisk V4 HyperSpeed (`068E:00EC`).
 - Choose Stable, RC, or Nightly in Settings → Updates. Signed nightly builds are available on days when `main` has new commits.
 
+### Changed
+
+- The Buttons card shows each assignment in a compact row, with shaded groups by location and icons for the physical button and assigned mouse action. Select a button to edit its binding, shortcut, DPI clutch, or Turbo settings in a two-column sheet.
+- Forward and Back icons show slim buttons with rounded corners near the upper edge of the mouse’s side profile.
+- The device list shows a mouse icon beside each name, and the binding action picker shows a keyboard icon beside Keyboard.
+
 ### Fixed
 
 - Sized the Polling Rate segmented picker to fit four-option profiles (such as 125/250/500/1000 Hz on wired Basilisk V4 HyperSpeed) without clipping while preserving alignment on three-option profiles.
