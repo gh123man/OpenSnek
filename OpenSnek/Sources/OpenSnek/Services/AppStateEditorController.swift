@@ -308,23 +308,27 @@ import OpenSnekCore
     }
 
     func connectBehavior(for device: MouseDevice) -> DeviceConnectBehavior {
-        if hasOnboardProfileStorage(device) { return .useMouseSettings }
+        if hasOnboardProfileStorage(device) { return preferenceStore.baseProfileRestoreSnapshot(device: device) == nil ? .useMouseSettings : .restoreOpenSnekSettings }
         if forcesRestoreOpenSnekSettingsOnConnect(for: device), !supportsProfilePicker(device: device) { return .restoreOpenSnekSettings }
         return preferenceStore.loadConnectBehavior(device: device) ?? .useMouseSettings
     }
 
     func showsConnectBehaviorCard(for device: MouseDevice) -> Bool { !supportsProfilePicker(device: device) && !forcesRestoreOpenSnekSettingsOnConnect(for: device) && !hasOnboardProfileStorage(device) }
 
-    func updateConnectBehavior(_ behavior: DeviceConnectBehavior) {
+    func updateConnectBehavior(_ behavior: DeviceConnectBehavior) async {
         guard let selectedDevice = deviceStore.selectedDevice else { return }
-        guard !hasOnboardProfileStorage(selectedDevice) else { return }
+        if hasOnboardProfileStorage(selectedDevice) {
+            guard supportsOnboardProfileCRUD(device: selectedDevice), selectedOnboardProfileID() == 1 else { return }
+            await updateBaseProfileConnectBehavior(behavior, device: selectedDevice)
+            return
+        }
         guard !forcesRestoreOpenSnekSettingsOnConnect(for: selectedDevice) || supportsProfilePicker(device: selectedDevice) else { return }
         preferenceStore.persistConnectBehavior(behavior, device: selectedDevice)
         updateSingleSlotProfilePresentationForConnectBehavior(behavior, device: selectedDevice)
         bumpConnectBehaviorRevision()
     }
 
-    func shouldRestorePersistedSettingsOnConnect(for device: MouseDevice) -> Bool { connectBehavior(for: device) == .restoreOpenSnekSettings }
+    func shouldRestorePersistedSettingsOnConnect(for device: MouseDevice) -> Bool { !hasOnboardProfileStorage(device) && connectBehavior(for: device) == .restoreOpenSnekSettings }
 
     func buildCurrentSettingsSnapshot(for device: MouseDevice, preservingStoredLighting: Bool = false, lightingZoneOverride: String? = nil) -> PersistedDeviceSettingsSnapshot? {
         guard deviceStore.selectedDevice?.id == device.id else { return nil }

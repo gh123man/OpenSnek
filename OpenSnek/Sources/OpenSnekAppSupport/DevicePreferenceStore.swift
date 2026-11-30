@@ -303,6 +303,23 @@ public final class DevicePreferenceStore: @unchecked Sendable {
         return rawValue.flatMap(UUID.init(uuidString:))
     }
 
+    public func baseProfileRestoreSnapshot(device: MouseDevice) -> OnboardProfileSnapshot? {
+        guard let data = defaults.data(forKey: baseProfileRestoreKey(device: device)), let snapshot = try? JSONDecoder().decode(OnboardProfileSnapshot.self, from: data), snapshot.profileID == 1 else { return nil }
+        return snapshot
+    }
+
+    public func setBaseProfileRestoreSnapshot(_ snapshot: OnboardProfileSnapshot?, device: MouseDevice) {
+        let key = baseProfileRestoreKey(device: device)
+        guard let snapshot else {
+            defaults.removeObject(forKey: key)
+            return
+        }
+        guard settingStorageEnabled, snapshot.profileID == 1, let data = try? JSONEncoder().encode(snapshot) else { return }
+        defaults.set(data, forKey: key)
+    }
+
+    private func baseProfileRestoreKey(device: MouseDevice) -> String { "baseProfileRestore.\(DevicePersistenceKeys.key(for: device))" }
+
     public func persistDeviceSettingsSnapshot(_ snapshot: PersistedDeviceSettingsSnapshot, device: MouseDevice) {
         guard settingStorageEnabled else { return }
         guard let data = try? JSONEncoder().encode(snapshot) else { return }

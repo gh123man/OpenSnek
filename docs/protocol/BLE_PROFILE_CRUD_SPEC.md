@@ -61,6 +61,10 @@ Use this after physical profile-button hints and after explicit selector writes.
 Do not fingerprint the whole profile to identify the active target unless this
 read is unavailable or inconsistent.
 
+Restore Last Profile uses a fresh active-target report. When target 1 is active
+on reconnect, OpenSnek compares its saved base profile with target 1 and writes
+changed fields to target 1. A reconnect on targets 2–5 consumes the request.
+
 ### `activateProfile(target)`
 
 Select an assigned target:

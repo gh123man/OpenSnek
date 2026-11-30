@@ -117,7 +117,6 @@ import OpenSnekHardware
                 refreshingFastDpiDeviceIDs.remove(id)
                 pendingSettingsRestoreDeviceIDs.remove(id)
                 pendingSettingsRestoreGenerationByDeviceID[id] = nil
-                restoringSettingsDeviceIDs.remove(id)
                 settingsRestoreRevisionByDeviceID[id] = nil
                 seededReconnectStateDeviceIDs.remove(id)
             }

@@ -212,7 +212,7 @@ final class AppStateLocalProfileTests: XCTestCase {
         XCTAssertTrue(presentation.4.first?.isAssigned == true)
         XCTAssertTrue(presentation.4.first?.isActive == true)
 
-        await MainActor.run { appState.editorStore.updateConnectBehavior(.restoreOpenSnekSettings) }
+        await appState.editorStore.updateConnectBehavior(.restoreOpenSnekSettings)
         let updatedBehavior = await MainActor.run { appState.editorStore.connectBehavior }
         XCTAssertEqual(updatedBehavior, .restoreOpenSnekSettings)
     }
@@ -320,7 +320,7 @@ final class AppStateLocalProfileTests: XCTestCase {
         let initialSummary = await MainActor.run { appState.editorStore.onboardProfileSummaries.first }
         XCTAssertEqual(initialSummary?.displayName, "Base Profile")
 
-        await MainActor.run { appState.editorStore.updateConnectBehavior(.restoreOpenSnekSettings) }
+        await appState.editorStore.updateConnectBehavior(.restoreOpenSnekSettings)
 
         let restoredSummary = await MainActor.run { appState.editorStore.onboardProfileSummaries.first }
         XCTAssertEqual(restoredSummary?.metadata?.name, "Travel")

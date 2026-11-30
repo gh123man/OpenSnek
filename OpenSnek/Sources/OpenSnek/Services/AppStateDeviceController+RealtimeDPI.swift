@@ -348,17 +348,21 @@ import OpenSnekHardware
         return context.now.timeIntervalSince(lastFullStateRefreshStartedAt) < context.minimumRefreshInterval
     }
 
-    func restorePersistedSettingsIfNeeded(for device: MouseDevice) async {
+    func restorePersistedSettingsIfNeeded(for device: MouseDevice, reportedProfileID: Int? = nil) async {
         guard !isTearingDown, canStartHardwareOperation else { return }
         guard let applyController = optionalApplyController, let editorController = optionalEditorController else { return }
-        guard pendingSettingsRestoreDeviceIDs.contains(device.id) else { return }
-        guard !restoringSettingsDeviceIDs.contains(device.id) else { return }
+        guard pendingSettingsRestoreDeviceIDs.contains(device.id), let pendingGeneration = pendingSettingsRestoreGenerationByDeviceID[device.id] else { return }
+        guard !isRestoringSettings(for: device) else { return }
         guard !(deviceStore.selectedDeviceID == device.id && !applyController.shouldHydrateEditable(for: device)) else { return }
         guard !applyController.hasPendingLocalEditsAffecting(device) else { return }
-        let pendingGeneration = pendingSettingsRestoreGenerationByDeviceID[device.id, default: 0]
 
-        guard let restorePlan = editorController.persistedSettingsRestorePlan(device: device) else {
-            if pendingSettingsRestoreGenerationByDeviceID[device.id, default: 0] == pendingGeneration { pendingSettingsRestoreDeviceIDs.remove(device.id) }
+        let baseProfile = editorController.hasOnboardProfileStorage(device) && editorController.supportsOnboardProfileCRUD(device: device) ? editorController.preferenceStore.baseProfileRestoreSnapshot(device: device) : nil
+        // A partial wake report may inherit the previous connection's selector when merged.
+        // Wait for the hardware to report its active slot on this connection.
+        if baseProfile != nil, reportedProfileID == nil { return }
+        let restorePlan = editorController.persistedSettingsRestorePlan(device: device)
+        guard restorePlan != nil || (baseProfile != nil && reportedProfileID == 1) else {
+            pendingSettingsRestoreDeviceIDs.remove(device.id)
             await editorController.startPersistedSoftwareLightingOnConnectIfNeeded(for: device)
             return
         }
@@ -370,16 +374,25 @@ import OpenSnekHardware
             bumpSettingsRestoreRevision(for: device)
         }
 
-        let restored = await applyController.applyPersistedSettingsRestore(restorePlan, to: device)
-        if restored {
-            editorController.markSingleSlotPersistedSettingsRestored(snapshot: restorePlan.snapshot, device: device)
-            let currentGeneration = pendingSettingsRestoreGenerationByDeviceID[device.id, default: 0]
-            if currentGeneration == pendingGeneration {
-                pendingSettingsRestoreDeviceIDs.remove(device.id)
-                await editorController.startPersistedSoftwareLightingOnConnectIfNeeded(for: device)
-            } else {
-                Task { @MainActor [weak self] in await self?.restorePersistedSettingsIfNeeded(for: device) }
+        if let baseProfile {
+            do {
+                try await editorController.restoreBaseProfile(baseProfile, device: device, liveStage: cachedState(for: device.id)?.dpi_stages.active_stage) {
+                    !self.isTearingDown && self.canStartHardwareOperation && self.pendingSettingsRestoreDeviceIDs.contains(device.id) && self.pendingSettingsRestoreGenerationByDeviceID[device.id] == pendingGeneration && self.cachedState(for: device.id)?.active_onboard_profile == 1
+                        && !applyController.hasPendingLocalEditsAffecting(device)
+                }
+            } catch {
+                AppLog.error("AppState", "base profile restore failed device=\(device.id): \(error.localizedDescription)")
+                if deviceStore.selectedDeviceID == device.id { deviceStore.errorMessage = "Failed to restore the base profile: \(error.localizedDescription)" }
             }
+        } else if let restorePlan {
+            guard await applyController.applyPersistedSettingsRestore(restorePlan, to: device) else { return }
+            editorController.markSingleSlotPersistedSettingsRestored(snapshot: restorePlan.snapshot, device: device)
+        }
+        if pendingSettingsRestoreGenerationByDeviceID[device.id] == pendingGeneration {
+            pendingSettingsRestoreDeviceIDs.remove(device.id)
+            await editorController.startPersistedSoftwareLightingOnConnectIfNeeded(for: device)
+        } else {
+            Task { @MainActor [weak self] in await self?.restorePersistedSettingsIfNeeded(for: device) }
         }
     }
 }

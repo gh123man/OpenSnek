@@ -631,7 +631,7 @@ import OpenSnekCore
 
     func stopSoftwareLighting() async { await editorController.stopSoftwareLighting() }
 
-    func updateConnectBehavior(_ behavior: DeviceConnectBehavior) { editorController.updateConnectBehavior(behavior) }
+    func updateConnectBehavior(_ behavior: DeviceConnectBehavior) async { await editorController.updateConnectBehavior(behavior) }
 
     func updateLightingZoneEditMode(_ mode: LightingZoneEditMode) { editorController.updateLightingZoneEditMode(mode) }
 

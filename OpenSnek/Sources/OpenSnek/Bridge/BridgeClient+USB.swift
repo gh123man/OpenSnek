@@ -508,20 +508,11 @@ extension BridgeClient {
         guard device.onboard_profile_count > 1 else { return (active: 1, count: 1) }
         if let profile = usbDeviceProfile(for: device), profile.supportsMappedOnboardProfileCRUD {
             guard let inventoryResponse = try perform(session, device, classID: 0x05, cmdID: 0x81, size: 0x00), let inventory = USBHIDProtocol.onboardProfileInventory(from: inventoryResponse) else { return nil }
-            let active = try getDirectUSBActiveProfileID(session, device) ?? 1
+            guard let active = try usbReadActiveOnboardProfileID(session, device), (1...profile.onboardProfileCount).contains(active) else { return nil }
             return (active: active, count: max(Int(inventory.maxProfileID), profile.onboardProfileCount))
         }
         guard let summary = try perform(session, device, classID: 0x00, cmdID: 0x87, size: 0x00), summary[0] == 0x02 else { return nil }
-        let summaryActive = max(1, Int(summary[8]))
-        let active = try getDirectUSBActiveProfileID(session, device) ?? summaryActive
-        let count = max(1, Int(summary[10]))
-        return (active: active, count: count)
-    }
-
-    func getDirectUSBActiveProfileID(_ session: USBHIDControlSession, _ device: MouseDevice) throws -> Int? {
-        guard usbDeviceProfile(for: device)?.supportsMappedOnboardProfileCRUD == true else { return nil }
-        guard let response = try perform(session, device, classID: 0x05, cmdID: 0x84, size: 0x00), let active = USBHIDProtocol.activeProfileID(from: response) else { return nil }
-        return max(1, Int(active))
+        return (active: max(1, Int(summary[8])), count: max(1, Int(summary[10])))
     }
 
     func setScrollSmartReel(_ session: USBHIDControlSession, _ device: MouseDevice, enabled: Bool, profileID: Int = 1) throws -> Bool {
