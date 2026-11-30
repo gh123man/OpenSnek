@@ -246,12 +246,17 @@ extension BridgeClient {
 
     func btExchange(_ writes: [Data], timeout: TimeInterval = 0.8, device: MouseDevice? = nil, preferredPeripheralName: String? = nil) async throws -> [Data] {
         let start = Date()
-        await btAcquireExchangeLock()
-        defer { btReleaseExchangeLock() }
-
-        let result = try await btVendorClient.run(writes: writes, timeout: timeout, preferredPeripheralName: preferredPeripheralName ?? device?.product_name)
+        let result = try await performBluetoothExchange { try await btVendorClient.run(writes: writes, timeout: timeout, preferredPeripheralName: preferredPeripheralName ?? device?.product_name) }
         AppLog.debug("Bridge", "btExchange writes=\(writes.count) timeout=\(String(format: "%.2f", timeout))s " + "notifies=\(result.count) elapsed=\(String(format: "%.3f", Date().timeIntervalSince(start)))s")
         return result
+    }
+
+    func performBluetoothExchange(_ exchange: () async throws -> [Data]) async throws -> [Data] {
+        try requireHIDAccess()
+        await btAcquireExchangeLock()
+        defer { btReleaseExchangeLock() }
+        try requireHIDAccess()
+        return try await exchange()
     }
 
     func btAcquireExchangeLock() async {

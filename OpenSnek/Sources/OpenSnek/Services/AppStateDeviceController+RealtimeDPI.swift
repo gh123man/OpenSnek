@@ -105,6 +105,7 @@ import OpenSnekHardware
             AppLog.debug("AppState", "refreshDpiFast ok device=\(presentationDeviceID) active=\(active) " + "values=\(fast.values.map(String.init).joined(separator: ","))")
         } catch {
             // Ignore fast-poll transient failures to keep UI stable.
+            runtimeController.recordHIDAccessDenial(error)
         }
     }
 
@@ -220,7 +221,10 @@ import OpenSnekHardware
             // HID presence will not fire when the mouse wakes, so a low-rate control probe
             // is the generic recovery signal for V3 X HyperSpeed and future receiver devices.
             applyBackendUSBControlAvailabilityUpdate(deviceID: device.id, availability: availability, updatedAt: Date())
-        } catch { AppLog.debug("AppState", "usb receiver recovery probe failed device=\(device.id): \(error.localizedDescription)") }
+        } catch {
+            if runtimeController.recordHIDAccessDenial(error) { return }
+            AppLog.debug("AppState", "usb receiver recovery probe failed device=\(device.id): \(error.localizedDescription)")
+        }
     }
 
     func armUSBPhysicalConnectSettling(for deviceIDs: Set<String>, in devices: [MouseDevice], observedAt: Date) {

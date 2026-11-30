@@ -326,6 +326,7 @@ private struct RefreshStateReadContext {
     }
 
     func handleRefreshStateFailure(_ error: Error, device: MouseDevice, refreshDeviceID: String) -> Bool {
+        if runtimeController.recordHIDAccessDenial(error) { return false }
         let context = refreshFailureContext(error, device: device, refreshDeviceID: refreshDeviceID)
         applyRefreshFailureBackoffIfNeeded(context, error: error, device: device, refreshDeviceID: refreshDeviceID)
 

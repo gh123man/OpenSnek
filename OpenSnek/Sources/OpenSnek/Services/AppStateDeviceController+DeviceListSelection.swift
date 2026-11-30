@@ -28,6 +28,7 @@ import OpenSnekHardware
             _ = applyDeviceList(listed, source: "refresh")
             deviceStore.errorMessage = nil
         } catch {
+            if runtimeController.recordHIDAccessDenial(error) { return }
             AppLog.error("AppState", "refreshDevices failed: \(error.localizedDescription)")
             deviceStore.errorMessage = error.localizedDescription
         }
@@ -56,6 +57,7 @@ import OpenSnekHardware
                 await refreshConnectionDiagnostics(for: selectedDevice)
             }
         } catch {
+            if runtimeController.recordHIDAccessDenial(error) { return }
             if deviceStore.devices.isEmpty {
                 let lowered = error.localizedDescription.lowercased()
                 if lowered.contains("no device") || lowered.contains("no supported device") || lowered.contains("not found") {

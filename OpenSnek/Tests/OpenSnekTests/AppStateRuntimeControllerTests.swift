@@ -127,6 +127,24 @@ final class AppStateRuntimeControllerTests: XCTestCase {
         XCTAssertEqual(appState.deviceController.stateRefreshSuppressedUntilByDeviceID, backoffBeforePoll)
     }
 
+    @MainActor func testTeardownDuringPresenceReadStopsFollowOnPolling() async throws {
+        let backend = RuntimePollingRecordingBackend()
+        let app = AppState(launchRole: .service, backend: backend, autoStart: false)
+        let runtime = app.runtimeController
+        await app.deviceController.refreshDevices()
+        let before = await backend.pollCounts()
+        await backend.pauseNextPresenceRead()
+        let poll = Task { await runtime.pollRuntimeOnce() }
+        try await waitForAppStateCondition { await backend.isPresenceReadPaused() }
+        runtime.tearDown()
+        await backend.resumePresenceRead()
+        await poll.value
+        var expected = before
+        expected["presence", default: 0] += 1
+        let after = await backend.pollCounts()
+        XCTAssertEqual(after, expected)
+    }
+
     @MainActor func testDisplayWakeResetsAllDeadlinesAndImmediatelyResumesPolling() async throws {
         let backend = RuntimePollingRecordingBackend()
         let appState = AppState(launchRole: .service, backend: backend, autoStart: false)
@@ -140,8 +158,8 @@ final class AppStateRuntimeControllerTests: XCTestCase {
         runtime.handleDisplayDidSleep()
         runtime.handleDisplayDidWake(now: wakeAt)
         XCTAssertFalse(runtime.isDisplayAsleep)
-        XCTAssertFalse(runtime.isHardwarePollingSuspended)
-        XCTAssertEqual(runtime.runtimeSleepInterval(after: wakeAt), RuntimeWakeSchedule.minimumSleepInterval)
+        XCTAssertTrue(runtime.isHardwarePollingSuspended)
+        XCTAssertEqual(runtime.runtimeSleepInterval(after: wakeAt), RuntimeWakeSchedule.suspendedForSleepInterval)
 
         try await waitForAppStateCondition {
             let counts = await backend.pollCounts()
@@ -172,9 +190,9 @@ final class AppStateRuntimeControllerTests: XCTestCase {
             XCTAssertTrue(whileAsleep.isEmpty)
 
             if displayWakesFirst { runtime.handleSystemDidWake(now: now) } else { runtime.handleDisplayDidWake(now: now) }
-            XCTAssertFalse(runtime.isHardwarePollingSuspended)
-            XCTAssertEqual(runtime.runtimeSleepInterval(after: now), RuntimeWakeSchedule.minimumSleepInterval)
+            XCTAssertTrue(runtime.isHardwarePollingSuspended)
             try await waitForAppStateCondition { await backend.pollCounts()["presence", default: 0] > 0 }
+            XCTAssertFalse(runtime.isHardwarePollingSuspended)
         }
     }
 
@@ -331,7 +349,7 @@ private actor RuntimePollingRecordingBackend: DeviceBackend {
         return .pollingFallback
     }
 
-    func hidAccessStatus() async -> HIDAccessStatus { .unknown() }
+    func hidAccessStatus() async -> HIDAccessStatus { HIDAccessStatus(authorization: .granted, hostLabel: "Test", bundleIdentifier: nil, detail: nil) }
 
     func stateUpdates() async -> AsyncStream<BackendStateUpdate> { AsyncStream { $0.finish() } }
 

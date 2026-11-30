@@ -17,6 +17,8 @@ enum PermissionSupportError: LocalizedError {
 
 /// Groups permission support helpers.
 enum PermissionSupport {
+    static let hidAccessDeniedMessage = "USB HID access denied by macOS. Grant Input Monitoring for OpenSnek (or Terminal/Xcode when running via swift run/Xcode), then relaunch if required."
+
     static let defaultBundleIdentifier = "io.opensnek.OpenSnek"
 
     static func resolvedBundleIdentifier(_ bundleIdentifier: String? = Bundle.main.bundleIdentifier) -> String {

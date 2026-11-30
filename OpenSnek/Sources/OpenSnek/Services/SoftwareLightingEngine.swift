@@ -315,7 +315,7 @@ actor SoftwareLightingEngine {
     private func waitForDisplayWake(_ context: RenderLoopContext) async -> Bool {
         while !Task.isCancelled {
             guard isCurrent(deviceKey: context.deviceKey, generation: context.generation) else { return false }
-            guard displaySleepState?.snapshot().isAsleep == true else { return true }
+            guard displaySleepState?.snapshot().hardwareAccessPaused == true else { return true }
             do { try await Task.sleep(nanoseconds: UInt64(context.frameInterval * 1_000_000_000)) } catch { return false }
         }
         return false

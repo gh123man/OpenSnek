@@ -62,8 +62,7 @@ import OpenSnekHardware
     @WeakBound("AppStateDeviceController", dependency: "applyController") var applyController: AppStateApplyController
     @WeakBound("AppStateDeviceController", dependency: "runtimeController") var runtimeController: AppStateRuntimeController
 
-    // Follow-on operations honor display sleep without changing existing system-sleep behavior.
-    var canStartHardwareOperation: Bool { !runtimeController.isDisplayAsleep }
+    var canStartHardwareOperation: Bool { !runtimeController.isHardwarePollingSuspended }
 
     var stateCacheByDeviceID: [String: MouseState] = [:]
     var lastUpdatedByDeviceID: [String: Date] = [:]

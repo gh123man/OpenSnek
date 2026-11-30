@@ -135,7 +135,7 @@ import OpenSnekCore
 
         let count = max(1, editorStore.visibleOnboardProfileCount)
         for profile in 1...count where profile != editorStore.editableUSBButtonProfile {
-            guard !environment.displaySleepState.snapshot().isAsleep else { return }
+            guard !environment.displaySleepState.snapshot().hardwareAccessPaused else { return }
             let hydrationKey = buttonBindingsHydrationKey(device: device, profile: profile)
             guard !buttonBindingsReadbackAttemptedKeys.contains(hydrationKey), !buttonBindingsReadbackInFlightKeys.contains(hydrationKey) else { continue }
 
@@ -146,7 +146,7 @@ import OpenSnekCore
         }
     }
 
-    private func checkButtonReadAllowed() throws(CancellationError) { if isTearingDown || Task.isCancelled || environment.displaySleepState.snapshot().isAsleep { throw CancellationError() } }
+    private func checkButtonReadAllowed() throws(CancellationError) { if isTearingDown || Task.isCancelled || environment.displaySleepState.snapshot().hardwareAccessPaused { throw CancellationError() } }
 
     func loadUSBButtonBindingsFromDevice(device: MouseDevice, profile: Int) async throws(CancellationError) -> [Int: ButtonBindingDraft]? {
         let slots = (device.button_layout?.visibleSlots ?? buttonSlots).map(\.slot).filter { $0 != 6 }

@@ -25,6 +25,7 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     private var displaySleepState: DisplaySleepState?
 
     private let client: BridgeClient
+    private var lastPublishedHIDAccessStatus: HIDAccessStatus?
     private let discoverDevices: @Sendable () async throws -> [MouseDevice]
     private let presenceRefreshDelay: @Sendable () async throws -> Void
     private let prepareBluetoothControlConnection: @Sendable (String?) async -> Bool
@@ -111,10 +112,10 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
         await softwareLightingEngine.setDisplaySleepState(state)
     }
 
-    private var isDisplayAsleep: Bool { displaySleepState?.snapshot().isAsleep == true }
+    private var isHardwareAccessPaused: Bool { displaySleepState?.snapshot().hardwareAccessPaused == true }
 
     func listDevices() async throws -> [MouseDevice] {
-        guard !isDisplayAsleep else { return cachedDevices }
+        guard !isHardwareAccessPaused else { return cachedDevices }
         let startedAt = Date()
         if !hasDeferredPresenceWork, let cachedDevicesAt, Date().timeIntervalSince(cachedDevicesAt) < 1.0, !cachedDevices.isEmpty {
             #if DEBUG
@@ -331,10 +332,18 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
 
     func hidAccessStatus(forceRefresh: Bool) async -> HIDAccessStatus {
         let status = await client.hidAccessStatus(forceRefresh: forceRefresh)
+        publishHIDAccessStatusIfChanged(status)
         #if DEBUG
             OpenSnekUITestSupport.recordHIDAccessStatus(status, source: "local")
         #endif
         return status
+    }
+
+    @discardableResult func publishHIDAccessStatusIfChanged(_ status: HIDAccessStatus) -> Bool {
+        guard lastPublishedHIDAccessStatus != status else { return false }
+        lastPublishedHIDAccessStatus = status
+        publishStateUpdate(.hidAccessStatus(status))
+        return true
     }
 
     func stateUpdates() async -> AsyncStream<BackendStateUpdate> { stateUpdatesStream.makeStream() }
@@ -435,7 +444,7 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
 
     private func restoreOnDeviceLightingAfterSoftwareLightingStop(device: MouseDevice) async {
         // Sleep prevents starting a restore, but cannot abandon one already in flight.
-        guard !isDisplayAsleep else {
+        guard !isHardwareAccessPaused else {
             AppLog.info("Backend", "software lighting stopped while displays are asleep; skipping onboard restore device=\(device.id)")
             return
         }
@@ -517,9 +526,9 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
         if event.transport == .usb, event.change == .connected {
             pendingUSBDisconnectRefreshTasks.removeValue(forKey: event.deviceID)?.cancel()
             invalidateCachedTelemetry(for: event.deviceID)
-            recordUSBControlAvailability(.unknown, for: event.deviceID, updatedAt: event.observedAt, publishSnapshot: !isDisplayAsleep)
+            recordUSBControlAvailability(.unknown, for: event.deviceID, updatedAt: event.observedAt, publishSnapshot: !isHardwareAccessPaused)
         }
-        if isDisplayAsleep {
+        if isHardwareAccessPaused {
             needsPresenceRefresh = true
             if event.change == .disconnected { invalidateCachedTelemetry(for: event.deviceID) } else if event.transport == .bluetooth { deferredBluetoothWarmupDeviceIDs.insert(event.deviceID) }
             return
@@ -603,7 +612,7 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
         bluetoothWarmupTasksByKey[normalizedKey] = Task { [deviceID, preferredPeripheralName, normalizedKey] in
             defer { if self.activeBluetoothWarmupTokensByKey[normalizedKey] == nil { self.bluetoothWarmupTasksByKey.removeValue(forKey: normalizedKey) } }
             guard self.activeBluetoothWarmupTokensByKey[normalizedKey] == token else { return }
-            guard !self.isDisplayAsleep else {
+            guard !self.isHardwareAccessPaused else {
                 self.activeBluetoothWarmupTokensByKey.removeValue(forKey: normalizedKey)
                 self.needsPresenceRefresh = true
                 if let deviceID { self.deferredBluetoothWarmupDeviceIDs.insert(deviceID) }
@@ -733,7 +742,7 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     private func shouldServeCachedTelemetryDuringSoftwareLighting(deviceID: String) -> Bool { softwareLightingStatusByDeviceID[deviceID]?.state == .running }
 
     private func verifyUSBReachabilityDuringSoftwareLightingIfNeeded(device: MouseDevice, now: Date) async throws {
-        guard !isDisplayAsleep else { return }
+        guard !isHardwareAccessPaused else { return }
         guard device.transport == .usb else { return }
         if let lastProbeAt = softwareLightingUSBReachabilityProbeAtByDeviceID[device.id], now.timeIntervalSince(lastProbeAt) < Self.softwareLightingUSBReachabilityProbeInterval, usbControlAvailabilityByDeviceID[device.id] == .receiverPresentMouseReachable { return }
 
@@ -792,8 +801,11 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     }
 
     func readSoftwareLightingUSBHeartbeatAvailability(_ read: () async throws -> USBControlAvailability) async throws -> USBControlAvailability? {
-        guard !isDisplayAsleep else { return nil }
-        return try await read()
+        guard !(await client.inputMonitoringDenied), !isHardwareAccessPaused else { return nil }
+        do { return try await read() } catch {
+            if error.localizedDescription.contains(PermissionSupport.hidAccessDeniedMessage) { return nil }
+            throw error
+        }
     }
 
     private func probeSoftwareLightingUSBHeartbeat(device: MouseDevice) async {
@@ -929,7 +941,7 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
     private func publishStateUpdate(_ update: BackendStateUpdate) { stateUpdatesStream.yield(update) }
 
     @discardableResult private func refreshCachedDevicesAfterPresenceChange(observedAt: Date, event: HIDDevicePresenceEvent? = nil) async -> Bool {
-        guard !isDisplayAsleep else {
+        guard !isHardwareAccessPaused else {
             needsPresenceRefresh = true
             return false
         }
