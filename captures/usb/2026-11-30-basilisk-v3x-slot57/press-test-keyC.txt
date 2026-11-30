@@ -1,0 +1,23 @@
+usb-input-listen candidates=3 duration=180.0s
+candidate[0] 1532:00b9:02114000:usb pid=0x00b9 loc=0x02114000 usage=0x01:0x02 input=8 feature=90 score=125 name=Razer Basilisk V3 X HyperSpeed
+candidate[1] 1532:00b9:02114000:usb pid=0x00b9 loc=0x02114000 usage=0x01:0x06 input=16 feature=1 score=1 name=Razer Basilisk V3 X HyperSpeed
+candidate[2] 1532:00b9:02114000:usb pid=0x00b9 loc=0x02114000 usage=0x01:0x06 input=8 feature=0 score=0 name=Razer Basilisk V3 X HyperSpeed
+[+43.399s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 06 00 00 00 00 00
+[+43.585s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+43.864s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 06 00 00 00 00 00
+[+44.066s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+44.158s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 06 00 00 00 00 00
+[+45.776s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+45.969s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 06 00 00 00 00 00
+[+46.135s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+46.222s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 06 00 00 00 00 00
+[+46.358s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+46.426s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 06 00 00 00 00 00
+[+46.582s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+46.648s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 06 00 00 00 00 00
+[+46.785s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+46.873s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 06 00 00 00 00 00
+[+46.996s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+47.072s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 06 00 00 00 00 00
+[+47.184s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+usb-input-listen complete reports=45243

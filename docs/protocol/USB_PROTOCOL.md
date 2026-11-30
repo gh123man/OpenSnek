@@ -202,9 +202,10 @@ Args:     [0] = profile (`0x00` direct/effective layer, `0x01` persistent slot 1
 TxnID:    0x1F
 ```
 
-Validated slot ids on Basilisk V3 X HyperSpeed (`0x00B9`): `0x01..0x05`, `0x09`, `0x0A`, `0x60`.
+Validated slot ids on Basilisk V3 X HyperSpeed (`0x00B9`): `0x01..0x05`, `0x09`, `0x0A`, `0x39`, `0x60`.
+- `0x39` (57): Hypershift / Sniper side button. The firmware's `0x02:0x84` inventory lists it (`1,2,3,4,5,96,57,9,10`). Factory block `0C 01 39 00 00 00 00`; keyboard, mouse, and factory blocks round-trip `0x02:0x0C` writes on profiles `0x00` and `0x01`. See `captures/usb/2026-11-30-basilisk-v3x-slot57/`.
 Known rejection on Basilisk V3 X HyperSpeed (`0x00B9`):
-- `0x06`: Hypershift / Boss-sniper control returns status `0x03` on `0x02:0x8C` reads and is not exposed by the validated USB button-function path
+- `0x06`: not a button on this device; it returns status `0x03` on `0x02:0x8C` reads. The Hypershift / Sniper control is `0x39`.
 
 Validated slot ids on Basilisk V3 Pro (`0x00AB`): `0x01..0x05`, `0x09`, `0x0A`, `0x0F`, `0x34`, `0x35`, `0x6A`.
 Observed control labels on `0x00AB`:
@@ -265,7 +266,8 @@ Validated function block examples:
 Client note:
 - USB function blocks are not BLE `p0/p1/p2` payloads. Use `class,len,data[]` encoding directly.
 - Legacy non-analog write command `0x02:0x0D` is still observed in ecosystem notes but is fallback-only on this device.
-- On Basilisk V3 X HyperSpeed (`0x00B9`), the Hypershift / Boss-sniper control (`0x06`) rejects `0x02:0x8C` button reads with status `0x03`; do not treat it as part of the writable/readable USB button-function slot set.
+- On Basilisk V3 X HyperSpeed (`0x00B9`), a `0x02:0x8C` response with data size `0x0A` carries the stored layer flag at byte 10 and the function block at `response[11..<18]`. A size `0x09` response carries the block at `response[10..<17]`. Preserve all seven bytes even for unrecognized actions. Including the stored flag can turn an unknown binding into Left Click.
+- On Basilisk V3 X HyperSpeed (`0x00B9`), the Hypershift / Sniper control is slot `0x39`, not `0x06`. Slot `0x06` rejects `0x02:0x8C` reads with status `0x03`.
 - Basilisk V3 Pro (`0x00AB`) and Basilisk V3 35K (`0x00CB`) `0x02:0x8C` reads do not use the simpler Basilisk V3 X payload shape. Observed extended-layout slots decode from `response[11..<18]`; treating `response[10...]` as the block causes false positives and mislabels on extra controls.
 - Always validate the echoed `profile` and `slot` bytes before decoding a `0x02:0x8C` read. This device will otherwise yield stale-looking success frames that can be mistaken for additional slots.
 - On Naga Pro, the `0x02:0x8C` response's byte 10 is the stored binding's hypershift/layer flag, not the requested-layer echo. The 7-byte function block always starts at `response[11]`; do not shift the window when that flag differs from the requested hypershift value. Synapse-configured Naga Pro profiles store flag `1` on body buttons, and the shifted window mislabels right-click, middle-click, and scroll buttons as left click. Other non-extended profiles retain the existing layer-echo check before trying this window, preserving older responses with a function block at `response[10]`.

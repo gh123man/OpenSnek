@@ -7,6 +7,11 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - Settings → Updates now lets you check for updates immediately and install an available release.
+- You can now remap the side Hypershift / Sniper button on the Basilisk V3 X HyperSpeed over the USB receiver or Bluetooth. The mouse shares the binding across both connections.
+
+### Fixed
+
+- Fixed USB button reads on the Basilisk V3 X HyperSpeed and Naga Pro that could misidentify Synapse bindings as Left Click.
 
 ## [1.5.1-rc.2]
 

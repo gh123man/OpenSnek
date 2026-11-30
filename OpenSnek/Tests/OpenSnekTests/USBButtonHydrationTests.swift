@@ -411,6 +411,17 @@ final class USBButtonHydrationTests: XCTestCase {
         XCTAssertEqual(draft?.hidModifiers, 0x08)
     }
 
+    func testStoredLayerFlagPreservesUnrecognizedBackButtonAction() throws {
+        let hypershiftBlock: [UInt8] = [0x0C, 0x01, 0x39, 0, 0, 0, 0]
+        let response: [UInt8] = [0x02, 0x1F, 0, 0, 0, 0x0A, 0x02, 0x8C, 0x01, 0x04, 0x01] + hypershiftBlock + Array(repeating: 0, count: 72)
+
+        for profileID: DeviceProfileID in [.basiliskV3XHyperspeed, .nagaPro] {
+            let block = try XCTUnwrap(ButtonBindingSupport.extractUSBFunctionBlock(response: response, profile: 1, slot: 4, hypershift: 0, profileID: profileID))
+            XCTAssertEqual(block, hypershiftBlock)
+            XCTAssertNil(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: 4, functionBlock: block, profileID: profileID))
+        }
+    }
+
     func testExtractUSBFunctionBlockUsesCanonicalWindowWhenStoredLayerFlagDiffers() {
         // Captured from a Synapse-configured Naga Pro: response[10] is the stored layer flag (1),
         // not the requested hypershift echo, and the block stays at response[11..<18].
@@ -449,5 +460,35 @@ final class USBButtonHydrationTests: XCTestCase {
         let draft = ButtonBindingSupport.semanticDefaultButtonBinding(for: 15, profileID: .basiliskV3Pro)
         XCTAssertEqual(draft?.kind, .dpiClutch)
         XCTAssertEqual(draft?.clutchDPI, ButtonBindingSupport.defaultDPIClutchDPI(for: .basiliskV3Pro))
+    }
+
+    // Captured on the 0x00B9 receiver (captures/usb/2026-11-30-basilisk-v3x-slot57/).
+    func testBasiliskV3XHypershiftSlotRestoresAndDecodes() {
+        let hypershift: [UInt8] = [0x0C, 0x01, 0x39, 0x00, 0x00, 0x00, 0x00]
+        XCTAssertEqual(ButtonBindingSupport.defaultUSBFunctionBlock(for: 57, profileID: .basiliskV3XHyperspeed), hypershift)
+        XCTAssertTrue(ButtonBindingSupport.supportsDefaultRestore(for: 57, profileID: .basiliskV3XHyperspeed))
+        XCTAssertEqual(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: 57, functionBlock: hypershift, profileID: .basiliskV3XHyperspeed)?.kind, .default)
+
+        let synapseKeyC: [UInt8] = [0x02, 0x02, 0x00, 0x06, 0x00, 0x00, 0x00]
+        let draft = ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: 57, functionBlock: synapseKeyC, profileID: .basiliskV3XHyperspeed)
+        XCTAssertEqual(draft?.kind, .keyboardSimple)
+        XCTAssertEqual(draft?.hidKey, 0x06)
+        if let draft { XCTAssertEqual(ButtonBindingSupport.usbFunctionBlockForWrite(slot: 57, draft: draft, profileID: .basiliskV3XHyperspeed), synapseKeyC) }
+
+        let writableSlots = DeviceProfiles.basiliskV3XUSB.buttonLayout.writableSlots
+        XCTAssertNotNil(ButtonBindingSupport.completeDefaultUSBFunctionBlocks(for: writableSlots, profileID: .basiliskV3XHyperspeed))
+    }
+
+    // Raw 0x02:0x8C replies from a Synapse-configured 0x00B9 (captures/usb/2026-11-30-basilisk-v3x-slot57/).
+    // Body buttons store layer flag 1 at byte 10; slot 57 stores flag 0. Both must decode from byte 11.
+    func testBasiliskV3XSynapseLayerFlagDoesNotShiftButtonReads() {
+        func response(_ slot: UInt8, _ tail: [UInt8]) -> [UInt8] { [0x02, 0x1F, 0x00, 0x00, 0x00, 0x0A, 0x02, 0x8C, 0x01, slot] + tail + [UInt8](repeating: 0, count: 80 - tail.count) }
+        let tails: [UInt8: [UInt8]] = [0x01: [0x01, 0x01, 0x01, 0x01, 0, 0, 0, 0], 0x04: [0x01, 0x01, 0x01, 0x04, 0, 0, 0, 0], 0x0A: [0x01, 0x01, 0x01, 0x0A, 0, 0, 0, 0], 0x60: [0x01, 0x06, 0x01, 0x06, 0, 0, 0, 0], 0x39: [0x00, 0x02, 0x02, 0x00, 0x06, 0, 0, 0]]
+        for (slot, tail) in tails {
+            let block = ButtonBindingSupport.extractUSBFunctionBlock(response: response(slot, tail), profile: 0x01, slot: slot, hypershift: 0x00, profileID: .basiliskV3XHyperspeed)
+            XCTAssertEqual(block, Array(tail[1..<8]), "slot \(slot)")
+            let draft = block.flatMap { ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: Int(slot), functionBlock: $0, profileID: .basiliskV3XHyperspeed) }
+            XCTAssertEqual(draft?.kind, slot == 0x39 ? .keyboardSimple : .default, "slot \(slot)")
+        }
     }
 }
