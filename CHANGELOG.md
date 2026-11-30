@@ -13,7 +13,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
-- The Buttons card groups controls by location and shows each current assignment at a glance. Select a button to edit its binding, shortcut, DPI clutch, or Turbo settings in one sheet.
+- The Buttons card shows each assignment in a compact row, with shaded groups by location and dividers between rows. Select a button to edit its binding, shortcut, DPI clutch, or Turbo settings in one sheet.
 
 ### Fixed
 

@@ -37,7 +37,7 @@ struct ButtonBindingSummary: View {
                     }
                 }
                 if let notice { Text(notice).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-            }.font(.system(size: 13)).padding(.horizontal, 8).padding(.vertical, 4).frame(minHeight: 30).background(isHovered ? Color.primary.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 6)).contentShape(Rectangle())
+            }.font(.system(size: 13)).padding(.horizontal, 12).padding(.vertical, 5).frame(minHeight: 34).background(isHovered ? Color.primary.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 6)).contentShape(Rectangle())
         }.buttonStyle(.plain).onHover { isHovered = $0 }.accessibilityLabel(slot.friendlyName).accessibilityValue([assignment, turboSummary, notice].compactMap { $0 }.joined(separator: ", ")).accessibilityIdentifier("button-binding-row-\(slot.slot)")
     }
 }
@@ -65,38 +65,40 @@ struct ButtonBindingSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text("\(slot.locationGroup.uppercased()) · EDIT BINDING").font(.caption.weight(.semibold)).tracking(0.8).foregroundStyle(.secondary)
                 Text(slot.friendlyName).font(.title2.weight(.semibold))
-            }
-            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 12) {
-                GridRow {
-                    Text("Action")
-                    actionPicker
-                }
-                if draft.kind == .keyboardSimple {
+            }.padding([.horizontal, .top], 20)
+            VStack(alignment: .leading, spacing: 14) {
+                Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 14) {
                     GridRow {
-                        Text("Shortcut")
-                        KeyboardBindingEditor(hidKey: draft.hidKey, hidModifiers: draft.hidModifiers, supportsModifierChords: supportsModifierChords, isEditable: true) { selection in
-                            draft.hidKey = selection.hidKey
-                            draft.hidModifiers = selection.hidModifiers
+                        Text("Action")
+                        actionPicker
+                    }
+                    if draft.kind == .keyboardSimple {
+                        GridRow {
+                            Text("Shortcut")
+                            KeyboardBindingEditor(hidKey: draft.hidKey, hidModifiers: draft.hidModifiers, supportsModifierChords: supportsModifierChords, isEditable: true) { selection in
+                                draft.hidKey = selection.hidKey
+                                draft.hidModifiers = selection.hidModifiers
+                            }
                         }
                     }
+                    if draft.kind == .dpiClutch { clutchControls }
                 }
-                if draft.kind == .dpiClutch { clutchControls }
-            }
-            if draft.kind.supportsTurbo {
-                Divider()
-                turboControls
-            }
+                if draft.kind.supportsTurbo {
+                    Divider()
+                    turboControls
+                }
+            }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.quaternary, in: RoundedRectangle(cornerRadius: 8)).padding(.horizontal, 20).padding(.vertical, 16)
             Divider()
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction).accessibilityIdentifier("button-binding-cancel")
                 Button("Save binding") { save() }.keyboardShortcut(.defaultAction).disabled(!canSave).accessibilityIdentifier("button-binding-save")
-            }
-        }.padding(20).frame(width: 366)
+            }.padding(.horizontal, 20).padding(.vertical, 12)
+        }.frame(width: 366)
     }
 
     private var actionPicker: some View {

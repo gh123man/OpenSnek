@@ -22,11 +22,16 @@ struct ButtonMappingTableCard: View {
 
     var body: some View {
         Card(title: title, accessibilityIdentifier: "button-mapping-card") {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 16) {
                 ForEach(sections, id: \.title) { section in
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(section.title.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(0.8).foregroundStyle(.secondary).padding(.horizontal, 8).accessibilityAddTraits(.isHeader)
-                        ForEach(section.slots) { slot in bindingRow(slot) }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(section.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).padding(.leading, 2).accessibilityAddTraits(.isHeader)
+                        VStack(spacing: 0) {
+                            ForEach(section.slots) { slot in
+                                if slot.id != section.slots.first?.id { Divider().padding(.horizontal, 12) }
+                                bindingRow(slot)
+                            }
+                        }.background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
                     }
                 }
                 if !deviceStore.hiddenUnsupportedButtonSlots.isEmpty { UnsupportedButtonsFootnote(entries: deviceStore.hiddenUnsupportedButtonSlots) }
