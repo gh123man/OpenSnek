@@ -86,8 +86,10 @@ final class AppStateLocalProfileTests: XCTestCase {
     }
 
     func testMappedCoreReadsDoNotCreateDuplicateFallbackLocalProfiles() async throws {
-        clearSavedButtonProfiles()
-        defer { clearSavedButtonProfiles() }
+        let suiteName = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let preferences = DevicePreferenceStore(defaults: defaults)
 
         let device = makeMappedProfileDevice(id: "local-profile-core-read-no-duplicates")
         let identifier = UUID()
@@ -95,14 +97,24 @@ final class AppStateLocalProfileTests: XCTestCase {
         let backend = makeLocalProfileBackend(device: device, activeProfile: 1, dpiValues: [800, 1600])
         await backend.setOnboardInventory(makeLocalProfileInventory(activeProfile: 1, maxProfileID: 5, snapshots: [baseSnapshot]), forDeviceID: device.id)
 
-        let appState = await MainActor.run { AppState(launchRole: .app, backend: backend, autoStart: false) }
+        let appState = await MainActor.run { AppState(launchRole: .app, backend: backend, autoStart: false, preferenceStore: preferences) }
         await appState.deviceStore.refreshDevices()
         await appState.editorController.refreshOnboardProfiles(hydrateSelectedProfile: false)
+        await backend.holdOnboardProfileButtonRead(deviceID: device.id, profileID: 1)
         await appState.editorStore.selectOnboardProfile(1)
-        await appState.editorStore.selectOnboardProfile(1)
+        await backend.waitForOnboardProfileButtonReadToStart(deviceID: device.id, profileID: 1)
+        XCTAssertTrue(preferences.loadOpenSnekLocalProfiles().isEmpty)
 
-        let localProfiles = DevicePreferenceStore().loadOpenSnekLocalProfiles()
-        XCTAssertTrue(localProfiles.isEmpty)
+        await backend.releaseOnboardProfileButtonRead(deviceID: device.id, profileID: 1)
+        await appState.editorController.onboardProfileButtonHydrationTasksByDeviceID[device.id]?.value
+        let firstSave = try XCTUnwrap(preferences.loadOpenSnekLocalProfiles().first)
+        await appState.editorStore.selectOnboardProfile(1)
+        await appState.editorController.onboardProfileButtonHydrationTasksByDeviceID[device.id]?.value
+
+        let localProfiles = preferences.loadOpenSnekLocalProfiles()
+        XCTAssertEqual(localProfiles.map(\.id), [firstSave.id])
+        XCTAssertEqual(localProfiles.map(\.onboardIdentifier), [identifier])
+        XCTAssertEqual(localProfiles.map(\.name), ["Base"])
         let summaries = await MainActor.run { appState.editorStore.onboardProfileSummaries }
         let baseSummary = try XCTUnwrap(summaries.first { $0.profileID == 1 })
         XCTAssertEqual(baseSummary.metadata?.identifier, identifier)
