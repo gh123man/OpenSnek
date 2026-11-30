@@ -15,8 +15,9 @@ class NightlyPlanTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.output = self.root / "output"
-        self.env = dict(os.environ, GITHUB_OUTPUT=str(self.output),
-                        PATH=f"{self.root}:{os.environ['PATH']}")
+        # A pre-push hook exports GIT_DIR for the real checkout.
+        self.env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        self.env.update(GITHUB_OUTPUT=str(self.output), PATH=f"{self.root}:{os.environ['PATH']}")
         gh = self.root / "gh"
         gh.write_text('#!/bin/sh\ncat published\n')
         gh.chmod(0o755)
@@ -28,7 +29,7 @@ class NightlyPlanTests(unittest.TestCase):
         self.git("tag", "v1.5.1")
 
     def git(self, *args):
-        return subprocess.check_output(["git", *args], cwd=self.root, text=True).strip()
+        return subprocess.check_output(["git", *args], cwd=self.root, env=self.env, text=True).strip()
 
     def commit(self, message):
         self.git("commit", "-q", "--allow-empty", "-m", message)
