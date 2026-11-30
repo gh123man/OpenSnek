@@ -274,6 +274,7 @@ stage_swiftpm_app() {
   mkdir -p "$executable_dir" "$frameworks_dir" "$resources_dir"
   ditto "$built_executable" "$executable_dir/$PRODUCT_NAME"
   ditto "$built_framework" "$frameworks_dir/Sparkle.framework"
+  ditto "$PACKAGE_DIR/Sources/OpenSnek/Resources/MouseBindings" "$resources_dir/MouseBindings"
   ditto "$PACKAGE_DIR/App/Resources/snek-menu-template.png" "$resources_dir/snek-menu-template.png"
   ditto "$PACKAGE_DIR/App/Resources/snek-menu.png" "$resources_dir/snek-menu.png"
 

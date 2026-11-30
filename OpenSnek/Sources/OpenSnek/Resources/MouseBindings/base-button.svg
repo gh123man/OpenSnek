@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="32" height="32">
+  <title>Underside button</title>
+  <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+  <path stroke-opacity=".55" d="M10.75 7.25 Q16 4.5 21.25 7.25 M11.5 25.25 Q16 27.75 20.5 25.25" />
+  <rect x="15" y="12.4" width="3.75" height="5.2" rx=".85" stroke-opacity=".65" />
+  <rect x="8.75" y="17.8" width="5.25" height="3.6" rx="1.25" fill="currentColor" />
+</svg>

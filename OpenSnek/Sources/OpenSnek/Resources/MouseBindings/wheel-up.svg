@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="32" height="32">
+  <title>Scroll up</title>
+  <path d="M16 2.25 C10.3 2.25 6.75 6.3 6.75 12 V20 C6.75 26 10.3 29.75 16 29.75 S25.25 26 25.25 20 V12 C25.25 6.3 21.7 2.25 16 2.25 Z" />
+  <rect x="13.75" y="4.75" width="4.5" height="9" rx="1.25" stroke-width=".9" fill="currentColor" />
+  <path stroke-width="1.1" d="M28.5 12 V4 M26 6.5 L28.5 4 L31 6.5" />
+</svg>

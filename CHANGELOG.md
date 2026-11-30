@@ -13,7 +13,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
-- The Buttons card shows each assignment in a compact row, with shaded groups by location and dividers between rows. Select a button to edit its binding, shortcut, DPI clutch, or Turbo settings in a two-column sheet.
+- The Buttons card shows each assignment in a compact row, with shaded groups by location and icons for the physical button and assigned mouse action. Select a button to edit its binding, shortcut, DPI clutch, or Turbo settings in a two-column sheet.
 
 ### Fixed
 

@@ -4,6 +4,7 @@ import SwiftUI
 /// Compact, location-stable summary of a physical button and its assigned action.
 struct ButtonBindingSummary: View {
     let slot: ButtonSlotDescriptor
+    let profileID: DeviceProfileID?
     let binding: ButtonBindingDraft
     let notice: String?
     let clutchDPI: Int
@@ -27,13 +28,13 @@ struct ButtonBindingSummary: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Text(slot.friendlyName).fontWeight(.medium)
+                    MouseBindingLabel(text: slot.friendlyName, icon: MouseBindingIcon.position(for: slot.slot, profile: profileID)).fontWeight(.medium)
                     Spacer(minLength: 10)
                     if let turboSummary { Text(turboSummary).font(.caption).foregroundStyle(.secondary) }
                     if binding.kind == .keyboardSimple {
                         Text(assignment).font(.system(size: 12, weight: .medium)).padding(.horizontal, 6).padding(.vertical, 2).background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
                     } else {
-                        Text(assignment).foregroundStyle(binding.kind == .default ? .secondary : .primary)
+                        MouseBindingLabel(text: assignment, icon: MouseBindingIcon.action(for: binding.kind), size: 18).foregroundStyle(binding.kind == .default ? .secondary : .primary)
                     }
                 }
                 if let notice { Text(notice).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
@@ -67,7 +68,7 @@ struct ButtonBindingSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(slot.friendlyName).font(.title2.weight(.semibold))
+                MouseBindingLabel(text: slot.friendlyName, icon: MouseBindingIcon.position(for: slot.slot, profile: profileID), size: 32).font(.title2.weight(.semibold))
                 Text("\(slot.locationGroup) · Edit binding").font(.subheadline).foregroundStyle(.secondary)
             }.padding([.horizontal, .top], 20)
 
@@ -108,9 +109,9 @@ struct ButtonBindingSheet: View {
         return Picker("Action", selection: $draft.kind) {
             ForEach(ButtonActionGroup.allCases, id: \.self) { group in
                 let kinds = available.filter { ButtonActionGroup(kind: $0) == group }
-                if !kinds.isEmpty { Section(group.rawValue) { ForEach(kinds) { kind in Text(kind.label).tag(kind) } } }
+                if !kinds.isEmpty { Section(group.rawValue) { ForEach(kinds) { kind in MouseBindingLabel(text: kind.label, icon: MouseBindingIcon.action(for: kind), size: nil).tag(kind) } } }
             }
-        }.labelsHidden().pickerStyle(.menu).accessibilityIdentifier("button-binding-kind-picker-\(slot.slot)")
+        }.labelsHidden().pickerStyle(.menu).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("button-binding-kind-picker-\(slot.slot)")
     }
 
     private var clutchControls: some View {

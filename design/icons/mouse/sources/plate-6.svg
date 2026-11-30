@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 8.9 L4.4 6.5 H27 Q30 6.5 30 9.5 V23 Q30 25.5 27.5 25.5 H4.5 Q2 25.5 2 23 Z"/>
+  <rect data-target="key-1" x="3.50" y="7.65" width="7.68" height="7.85" rx=".85" stroke="none"/>
+  <rect data-target="key-2" x="11.83" y="7.65" width="7.68" height="7.85" rx=".85" stroke="none"/>
+  <rect data-target="key-3" x="20.17" y="7.65" width="7.68" height="7.85" rx=".85" stroke="none"/>
+  <rect data-target="key-6" x="3.50" y="16.15" width="7.68" height="7.85" rx=".85" stroke="none"/>
+  <rect data-target="key-5" x="11.83" y="16.15" width="7.68" height="7.85" rx=".85" stroke="none"/>
+  <rect data-target="key-4" x="20.17" y="16.15" width="7.68" height="7.85" rx=".85" stroke="none"/>
+</svg>

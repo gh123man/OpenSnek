@@ -34,7 +34,7 @@ struct ButtonMappingTableCard: View {
                         }.background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
                     }
                 }
-                if !deviceStore.hiddenUnsupportedButtonSlots.isEmpty { UnsupportedButtonsFootnote(entries: deviceStore.hiddenUnsupportedButtonSlots) }
+                if !deviceStore.hiddenUnsupportedButtonSlots.isEmpty { UnsupportedButtonsFootnote(entries: deviceStore.hiddenUnsupportedButtonSlots, profileID: editorStore.selectedDeviceProfileID) }
             }
         }.sheet(item: $edit) { request in
             ButtonBindingSheet(slot: request.slot, original: request.original, profileID: editorStore.selectedDeviceProfileID, supportsModifierChords: deviceStore.selectedDevice?.transport.supportsHIDBackedControls == true) { draft in
@@ -46,7 +46,7 @@ struct ButtonMappingTableCard: View {
     private func bindingRow(_ slot: ButtonSlotDescriptor) -> some View {
         let binding = editorStore.buttonBinding(for: slot.slot)
         let editable = deviceStore.isButtonSlotEditable(slot.slot)
-        return ButtonBindingSummary(slot: slot, binding: binding, notice: deviceStore.buttonSlotNotice(slot.slot), clutchDPI: editorStore.buttonBindingClutchDPI(for: slot.slot)) {
+        return ButtonBindingSummary(slot: slot, profileID: editorStore.selectedDeviceProfileID, binding: binding, notice: deviceStore.buttonSlotNotice(slot.slot), clutchDPI: editorStore.buttonBindingClutchDPI(for: slot.slot)) {
             guard let device = deviceStore.selectedDevice else { return }
             edit = BindingEdit(slot: slot, original: binding, deviceID: device.id, source: editorStore.currentButtonProfileSource, profile: editorStore.selectedOnboardProfileID)
         }.disabled(!editable || isBusy)
@@ -465,6 +465,7 @@ private struct ProfileActionPanelShape: Shape {
 /// Stores unsupported buttons footnote data.
 private struct UnsupportedButtonsFootnote: View {
     let entries: [DocumentedButtonSlot]
+    let profileID: DeviceProfileID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -483,7 +484,7 @@ private struct UnsupportedButtonsFootnote: View {
         }
     }
 
-    private var unsupportedRows: some View { VStack(alignment: .leading, spacing: 6) { ForEach(entries) { entry in UnsupportedButtonFootnoteRow(entry: entry) } } }
+    private var unsupportedRows: some View { VStack(alignment: .leading, spacing: 6) { ForEach(entries) { entry in UnsupportedButtonFootnoteRow(entry: entry, profileID: profileID) } } }
 
     private var footnoteBackground: some View { RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.035)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1)) }
 }
@@ -491,8 +492,13 @@ private struct UnsupportedButtonsFootnote: View {
 /// Renders the unsupported button footnote row UI.
 private struct UnsupportedButtonFootnoteRow: View {
     let entry: DocumentedButtonSlot
+    let profileID: DeviceProfileID?
 
-    var body: some View { Text("\(entry.descriptor.friendlyName): \(entry.note ?? entry.access.defaultNotice ?? "Unsupported")").font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.62)).fixedSize(horizontal: false, vertical: true) }
+    var body: some View {
+        MouseBindingLabel(text: "\(entry.descriptor.friendlyName): \(entry.note ?? entry.access.defaultNotice ?? "Unsupported")", icon: MouseBindingIcon.position(for: entry.slot, profile: profileID), size: 20).font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(
+            .white.opacity(0.62)
+        ).fixedSize(horizontal: false, vertical: true)
+    }
 }
 
 /// Renders the labeled control row UI.
