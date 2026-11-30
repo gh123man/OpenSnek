@@ -5,7 +5,7 @@ import OpenSnekHardware
 /// Adds realtime DPI behavior to `AppStateDeviceController`.
 @MainActor extension AppStateDeviceController {
     func refreshDpiFast() async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         guard !deviceStore.isApplying else { return }
 
         let now = Date()
@@ -16,7 +16,7 @@ import OpenSnekHardware
     }
 
     func refreshDpiFast(for device: MouseDevice, now: Date) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         guard device.supportsDPIControls else { return }
         guard device.transport.supportsHIDBackedControls else { return }
         guard !isStrictlyUnsupported(device) else { return }
@@ -186,7 +186,7 @@ import OpenSnekHardware
     }
 
     func probeUnavailableUSBReceivers(now: Date = Date()) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         let candidates = deviceStore.devices.filter { shouldProbeUSBReceiverRecovery(for: $0, now: now) }
         guard !candidates.isEmpty else { return }
 
@@ -209,6 +209,7 @@ import OpenSnekHardware
     }
 
     func probeUSBReceiverRecovery(for device: MouseDevice) async {
+        guard !isTearingDown, canStartHardwareOperation else { return }
         do {
             let availability = try await environment.backend.usbControlAvailability(device: device)
             guard availability != .unknown else {
@@ -344,7 +345,7 @@ import OpenSnekHardware
     }
 
     func restorePersistedSettingsIfNeeded(for device: MouseDevice) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         guard let applyController = optionalApplyController, let editorController = optionalEditorController else { return }
         guard pendingSettingsRestoreDeviceIDs.contains(device.id) else { return }
         guard !restoringSettingsDeviceIDs.contains(device.id) else { return }

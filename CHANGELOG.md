@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Suspended runtime polling, software lighting rendering and USB heartbeats, and HID presence hardware refreshes while macOS displays are asleep, resuming cleanly on wake and finishing any in-flight onboard lighting restoration.
+
 ## [1.5.1]
 
 ### Added

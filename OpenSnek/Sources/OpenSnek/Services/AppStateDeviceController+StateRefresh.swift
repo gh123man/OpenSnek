@@ -26,7 +26,7 @@ private struct RefreshStateReadContext {
     }
 
     func refreshState() async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         guard let selectedDevice = deviceStore.selectedDevice else {
             deviceStore.state = nil
             deviceStore.errorMessage = nil
@@ -47,7 +47,7 @@ private struct RefreshStateReadContext {
     }
 
     func refreshAllDeviceStates(prioritizing prioritizedDeviceIDs: [String] = []) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
         let devicesToRefresh = refreshableDevicesInPriorityOrder(prioritizing: prioritizedDeviceIDs)
         guard !devicesToRefresh.isEmpty else {
             if let selectedDevice = deviceStore.selectedDevice, isStrictlyUnsupported(selectedDevice) {
@@ -74,7 +74,7 @@ private struct RefreshStateReadContext {
     }
 
     func refreshDeviceStates(deviceIDs: [String]) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, canStartHardwareOperation else { return }
 
         let targetDeviceIDs = Set(deviceIDs)
         let devicesToRefresh = refreshableDevicesInPriorityOrder(prioritizing: deviceIDs).filter { targetDeviceIDs.contains($0.id) }
@@ -90,6 +90,7 @@ private struct RefreshStateReadContext {
     }
 
     @discardableResult func refreshState(for device: MouseDevice) async -> Bool {
+        guard !isTearingDown, canStartHardwareOperation else { return false }
         let now = Date()
         guard canStartRefreshState(for: device, now: now) else { return false }
 
