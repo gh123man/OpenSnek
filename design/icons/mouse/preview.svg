@@ -91,26 +91,26 @@
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="54" y="182" color="#1e2d30">
     <title>Front thumb button</title>
     <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path stroke-width=".85" stroke-opacity=".55" d="M6.65 15.6 L17.35 11.65 L15.75 17.6 L8.3 19.55 Z" fill="currentColor" />
+    <path stroke-width=".51" stroke-opacity=".55" d="M6.65 14.8 L17.35 11.7 L15.75 14.75 L8.3 16.44 Z" fill="currentColor" />
   </svg>
   <rect x="111" y="193" width="28" height="28" rx="3" fill="#1e2d30" />
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="113" y="195" color="#fafaf6">
     <title>Front thumb button</title>
     <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path stroke-width=".85" stroke-opacity=".55" d="M6.65 15.6 L17.35 11.65 L15.75 17.6 L8.3 19.55 Z" fill="currentColor" />
+    <path stroke-width=".51" stroke-opacity=".55" d="M6.65 14.8 L17.35 11.7 L15.75 14.75 L8.3 16.44 Z" fill="currentColor" />
   </svg>
   <text x="20" y="251" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Front thumb button</text>
   <text x="164" y="201" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#08</text>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="198" y="182" color="#1e2d30">
     <title>Rear thumb button</title>
     <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path stroke-width=".85" stroke-opacity=".55" d="M17.75 11.65 L24.9 11.95 L27.9 16.7 L16.15 18.25 Z" fill="currentColor" />
+    <path stroke-width=".51" stroke-opacity=".55" d="M17.75 11.25 L24.9 12.2 L27.9 15.21 L16.15 14.95 Z" fill="currentColor" />
   </svg>
   <rect x="255" y="193" width="28" height="28" rx="3" fill="#1e2d30" />
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="257" y="195" color="#fafaf6">
     <title>Rear thumb button</title>
     <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path stroke-width=".85" stroke-opacity=".55" d="M17.75 11.65 L24.9 11.95 L27.9 16.7 L16.15 18.25 Z" fill="currentColor" />
+    <path stroke-width=".51" stroke-opacity=".55" d="M17.75 11.25 L24.9 12.2 L27.9 15.21 L16.15 14.95 Z" fill="currentColor" />
   </svg>
   <text x="164" y="251" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Rear thumb button</text>
   <text x="308" y="201" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#09</text>
@@ -244,39 +244,39 @@
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="54" y="394" color="#1e2d30">
     <title>Side trio · front</title>
     <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path d="M3.15 16.65 L10.5 13.65 L9.4 16.9 L3.25 19 Z" fill="currentColor" />
+    <path stroke-width=".6" d="M3.85 16.15 L11.2 13.9 L10.1 15.85 L3.95 17.11 Z" fill="currentColor" />
   </svg>
   <rect x="111" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="113" y="407" color="#fafaf6">
     <title>Side trio · front</title>
     <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path d="M3.15 16.65 L10.5 13.65 L9.4 16.9 L3.25 19 Z" fill="currentColor" />
+    <path stroke-width=".6" d="M3.85 16.15 L11.2 13.9 L10.1 15.85 L3.95 17.11 Z" fill="currentColor" />
   </svg>
   <text x="20" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Side trio · front</text>
   <text x="164" y="413" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#19</text>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="198" y="394" color="#1e2d30">
     <title>Side trio · middle</title>
     <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path d="M12 13.35 L19.4 12.05 L18.7 16.5 L11.45 17.55 Z" fill="currentColor" />
+    <path stroke-width=".6" d="M12 12.9 L19.4 11.45 L18.7 14.1 L11.45 14.75 Z" fill="currentColor" />
   </svg>
   <rect x="255" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="257" y="407" color="#fafaf6">
     <title>Side trio · middle</title>
     <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path d="M12 13.35 L19.4 12.05 L18.7 16.5 L11.45 17.55 Z" fill="currentColor" />
+    <path stroke-width=".6" d="M12 12.9 L19.4 11.45 L18.7 14.1 L11.45 14.75 Z" fill="currentColor" />
   </svg>
   <text x="164" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Side trio · middle</text>
   <text x="308" y="413" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#20</text>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="342" y="394" color="#1e2d30">
     <title>Side trio · rear</title>
     <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path d="M21.6 12.15 L25.05 12.5 L27.95 17.1 L20.55 16.8 Z" fill="currentColor" />
+    <path stroke-width=".6" d="M21.6 11.8 L24.8 12.25 L27.45 14.77 L20.55 14.5 Z" fill="currentColor" />
   </svg>
   <rect x="399" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="401" y="407" color="#fafaf6">
     <title>Side trio · rear</title>
     <path stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path d="M21.6 12.15 L25.05 12.5 L27.95 17.1 L20.55 16.8 Z" fill="currentColor" />
+    <path stroke-width=".6" d="M21.6 11.8 L24.8 12.25 L27.45 14.77 L20.55 14.5 Z" fill="currentColor" />
   </svg>
   <text x="308" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Side trio · rear</text>
   <text x="452" y="413" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#21</text>
@@ -296,26 +296,26 @@
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="630" y="394" color="#1e2d30">
     <title>Right side · front</title>
     <path transform="translate(32 0) scale(-1 1)" stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path transform="translate(32 0) scale(-1 1)" stroke-width=".85" stroke-opacity=".55" d="M6.65 15.6 L17.35 11.65 L15.75 17.6 L8.3 19.55 Z" fill="currentColor" />
+    <path transform="translate(32 0) scale(-1 1)" stroke-width=".51" stroke-opacity=".55" d="M6.65 14.8 L17.35 11.7 L15.75 14.75 L8.3 16.44 Z" fill="currentColor" />
   </svg>
   <rect x="687" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="689" y="407" color="#fafaf6">
     <title>Right side · front</title>
     <path transform="translate(32 0) scale(-1 1)" stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path transform="translate(32 0) scale(-1 1)" stroke-width=".85" stroke-opacity=".55" d="M6.65 15.6 L17.35 11.65 L15.75 17.6 L8.3 19.55 Z" fill="currentColor" />
+    <path transform="translate(32 0) scale(-1 1)" stroke-width=".51" stroke-opacity=".55" d="M6.65 14.8 L17.35 11.7 L15.75 14.75 L8.3 16.44 Z" fill="currentColor" />
   </svg>
   <text x="596" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Right side · front</text>
   <text x="740" y="413" fill="#4c6061" text-anchor="start" font-size="13" font-weight="bold" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">#23</text>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="50" height="50" x="774" y="394" color="#1e2d30">
     <title>Right side · rear</title>
     <path transform="translate(32 0) scale(-1 1)" stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path transform="translate(32 0) scale(-1 1)" stroke-width=".85" stroke-opacity=".55" d="M17.75 11.65 L24.9 11.95 L27.9 16.7 L16.15 18.25 Z" fill="currentColor" />
+    <path transform="translate(32 0) scale(-1 1)" stroke-width=".51" stroke-opacity=".55" d="M17.75 11.25 L24.9 12.2 L27.9 15.21 L16.15 14.95 Z" fill="currentColor" />
   </svg>
   <rect x="831" y="405" width="28" height="28" rx="3" fill="#1e2d30" />
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" x="833" y="407" color="#fafaf6">
     <title>Right side · rear</title>
     <path transform="translate(32 0) scale(-1 1)" stroke-opacity=".8" d="M1.5 16.45 L4.9 14.95 A2.8 2.8 0 0 1 9.4 12.97 L10.8 12.35 C14 10.95 16.6 9.6 20.25 9.6 C25.65 9.6 28.9 13.7 30.45 18.65 Q30.8 19.8 29.55 20.15 L24.2 21.65 H4.4 L1.5 19.85 Z" />
-    <path transform="translate(32 0) scale(-1 1)" stroke-width=".85" stroke-opacity=".55" d="M17.75 11.65 L24.9 11.95 L27.9 16.7 L16.15 18.25 Z" fill="currentColor" />
+    <path transform="translate(32 0) scale(-1 1)" stroke-width=".51" stroke-opacity=".55" d="M17.75 11.25 L24.9 12.2 L27.9 15.21 L16.15 14.95 Z" fill="currentColor" />
   </svg>
   <text x="740" y="463" fill="#1e2d30" text-anchor="start" font-size="14" font-weight="normal" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Right side · rear</text>
   <path d="M20 485 H884" stroke="#a5b3ac" />

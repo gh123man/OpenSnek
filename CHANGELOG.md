@@ -14,6 +14,7 @@ All notable changes to this project are documented in this file.
 ### Changed
 
 - The Buttons card shows each assignment in a compact row, with shaded groups by location and icons for the physical button and assigned mouse action. Select a button to edit its binding, shortcut, DPI clutch, or Turbo settings in a two-column sheet.
+- Forward and Back icons show slimmer buttons near the upper edge of the mouse’s side profile.
 
 ### Fixed
 
