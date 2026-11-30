@@ -6,11 +6,13 @@ final class DisplaySleepState: @unchecked Sendable {
     /// A monotonic effect clock that excludes time spent with the displays asleep.
     struct Snapshot: Sendable {
         let isAsleep: Bool
+        let hardwareAccessPaused: Bool
         let awakeTime: TimeInterval
     }
 
     private let lock = NSLock()
     private let uptime: @Sendable () -> TimeInterval
+    private var permissionCheckBlocksHardware = false
     private var asleepSince: TimeInterval?
     private var elapsedSleep: TimeInterval = 0
 
@@ -36,10 +38,12 @@ final class DisplaySleepState: @unchecked Sendable {
         }
     }
 
+    func setPermissionCheckBlocksHardware(_ blocked: Bool) { lock.withLock { permissionCheckBlocksHardware = blocked } }
+
     func snapshot() -> Snapshot {
         lock.lock()
         defer { lock.unlock() }
-        return Snapshot(isAsleep: asleepSince != nil, awakeTime: (asleepSince ?? uptime()) - elapsedSleep)
+        return Snapshot(isAsleep: asleepSince != nil, hardwareAccessPaused: asleepSince != nil || permissionCheckBlocksHardware, awakeTime: (asleepSince ?? uptime()) - elapsedSleep)
     }
 }
 

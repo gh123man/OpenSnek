@@ -11,7 +11,7 @@ All notable changes to this project are documented in this file.
 ### Fixed
 
 - Suspended runtime polling, software lighting rendering and USB heartbeats, and HID presence hardware refreshes while macOS displays are asleep, including when OpenSnek starts with the displays off. On wake, OpenSnek reconciles deferred device events, restores software lighting after a USB reconnect, and retries interrupted button reads. In-flight onboard lighting restoration can finish.
-- Stopped hardware polling, USB heartbeat probes, and Bluetooth fallback retries when macOS Input Monitoring permission is denied, and refreshed cached permission status on system wake or explicit refresh.
+- Stopped hardware polling, USB heartbeat probes, and Bluetooth fallback retries when macOS Input Monitoring permission is denied, and added a permission check before resuming after display or system sleep. Granting permission while the display sleeps takes effect on wake.
 
 ## [1.5.1]
 

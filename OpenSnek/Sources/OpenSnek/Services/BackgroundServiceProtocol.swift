@@ -80,6 +80,7 @@ struct OnboardProfileDPIProjectionRequest: Codable, Sendable {
 
 /// Carries stream subscription request data.
 struct StreamSubscriptionRequest: Codable, Sendable {
+    var supportsHIDAccessStatus: Bool?
     var supportsWindowReopen: Bool?
     let sourceProcessID: Int32
     let selectedDeviceID: String?

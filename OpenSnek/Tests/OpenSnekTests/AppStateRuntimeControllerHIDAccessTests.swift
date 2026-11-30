@@ -92,6 +92,122 @@ final class AppStateRuntimeControllerHIDAccessTests: XCTestCase {
         }
     }
 
+    @MainActor func testGrantDuringDisplaySleep() async throws { try await exercisePermissionChangeOnWake(grant: true) }
+
+    @MainActor func testRevocationDuringDisplaySleep() async throws { try await exercisePermissionChangeOnWake(grant: false) }
+
+    /// Covers display-only wake and both orders of overlapping system/display notifications.
+    @MainActor private func exercisePermissionChangeOnWake(grant: Bool) async throws {
+        for displayWakesFirst in [nil, true, false] as [Bool?] {
+            let backend = HIDAccessRuntimeRecordingBackend()
+            let app = AppState(launchRole: .service, backend: backend, autoStart: false)
+            let runtime = app.runtimeController
+            await backend.setHIDAccessDenied(grant)
+            await runtime.refreshHIDAccessStatus()
+            runtime.handleDisplayDidSleep()
+            if displayWakesFirst != nil { runtime.handleSystemWillSleep() }
+            await backend.setHIDAccessDenied(!grant)
+            await backend.pauseNextHIDAccessStatusRead()
+            if let displayWakesFirst {
+                if displayWakesFirst { runtime.handleDisplayDidWake() } else { runtime.handleSystemDidWake() }
+                await runtime.pollRuntimeOnce()
+                let asleepCount = await backend.hidAccessStatusReadCount()
+                XCTAssertEqual(asleepCount, 1)
+                XCTAssertTrue(runtime.isHardwarePollingSuspended)
+            }
+            runtime.handleDisplayDidWake()
+            runtime.handleSystemDidWake()
+            runtime.handleDisplayDidWake()
+            try await waitForAppStateCondition { await backend.isHIDAccessStatusReadPaused() }
+            XCTAssertFalse(app.deviceController.canStartHardwareOperation)
+            await runtime.pollRuntimeOnce()
+            let beforeReply = await backend.pollCounts()
+            XCTAssertTrue(beforeReply.isEmpty, "Wake started hardware operations before the permission reply: \(beforeReply)")
+            await backend.resumeHIDAccessStatusRead()
+            try await waitForAppStateCondition { await MainActor.run { app.runtimeStore.hidAccessStatus.authorization == (grant ? .granted : .denied) } }
+            if grant { try await waitForAppStateCondition { await backend.pollCounts()["state", default: 0] > 0 } }
+            await runtime.pollRuntimeOnce()
+            let wakeReads = await backend.hidAccessStatusReadCount()
+            XCTAssertEqual(wakeReads, 2)
+            let counts = await backend.pollCounts()
+            XCTAssertEqual(counts["presence", default: 0], grant ? 1 : 0)
+            XCTAssertEqual(runtime.isHardwarePollingSuspended, !grant)
+            runtime.tearDown()
+        }
+    }
+
+    @MainActor func testSleepDuringWakePermissionCheckRequiresAnotherWakeCheck() async throws {
+        let backend = HIDAccessRuntimeRecordingBackend()
+        let app = AppState(launchRole: .service, backend: backend, autoStart: false)
+        let runtime = app.runtimeController
+        defer { runtime.tearDown() }
+        await backend.pauseNextHIDAccessStatusRead()
+        runtime.handleDisplayDidSleep()
+        runtime.handleDisplayDidWake()
+        try await waitForAppStateCondition { await backend.isHIDAccessStatusReadPaused() }
+        runtime.handleDisplayDidSleep()
+        await backend.resumeHIDAccessStatusRead()
+        try await waitForAppStateCondition { await backend.hidAccessStatusReadCount() == 1 }
+        await runtime.pollRuntimeOnce()
+        let whileAsleep = await backend.pollCounts()
+        XCTAssertTrue(whileAsleep.isEmpty)
+
+        await backend.setHIDAccessDenied(true)
+        runtime.handleDisplayDidWake()
+        try await waitForAppStateCondition { await MainActor.run { app.runtimeStore.hidAccessStatus.isDenied } }
+        await runtime.pollRuntimeOnce()
+        let afterWake = await backend.pollCounts()
+        XCTAssertTrue(afterWake.isEmpty)
+    }
+
+    @MainActor func testUnavailableWakeReplyHoldsPollingUntilExplicitGrant() async throws {
+        let backend = HIDAccessRuntimeRecordingBackend()
+        let app = AppState(launchRole: .service, backend: backend, autoStart: false)
+        let runtime = app.runtimeController
+        defer { runtime.tearDown() }
+        await runtime.refreshHIDAccessStatus()
+        runtime.handleDisplayDidSleep()
+        await backend.makeNextStatusUnavailable()
+        runtime.handleDisplayDidWake()
+        try await waitForAppStateCondition { await MainActor.run { app.runtimeStore.hidAccessStatus.authorization == .unavailable } }
+        await runtime.pollRuntimeOnce()
+        let beforeGrant = await backend.pollCounts()
+        XCTAssertTrue(beforeGrant.isEmpty)
+        XCTAssertTrue(runtime.isHardwarePollingSuspended)
+
+        await runtime.refreshHIDAccessStatus()
+        try await waitForAppStateCondition { await backend.pollCounts()["state", default: 0] > 0 }
+        XCTAssertFalse(runtime.isHardwarePollingSuspended)
+    }
+
+    @MainActor func testIndeterminateStatusPreservesKnownDenialUntilGrant() async {
+        let backend = HIDAccessRuntimeRecordingBackend()
+        let app = AppState(launchRole: .service, backend: backend, autoStart: false)
+        let runtime = app.runtimeController
+        _ = runtime.applyHIDAccessStatus(.init(authorization: .denied, hostLabel: "Test", bundleIdentifier: nil, detail: nil))
+        for status in [HIDAccessStatus.unavailable(), .unknown()] {
+            _ = runtime.applyHIDAccessStatus(status)
+            await runtime.pollRuntimeOnce()
+            XCTAssertTrue(runtime.isHardwarePollingSuspended)
+            XCTAssertTrue(app.runtimeStore.hidAccessStatus.isDenied)
+        }
+        let counts = await backend.pollCounts()
+        XCTAssertTrue(counts.isEmpty)
+        _ = runtime.applyHIDAccessStatus(.init(authorization: .granted, hostLabel: "Test", bundleIdentifier: nil, detail: nil))
+        XCTAssertFalse(runtime.isHardwarePollingSuspended)
+    }
+
+    @MainActor func testUSBSelectionRetainsPermissionActionsAfterSnapshot() {
+        let device = makeRefactorTestDevice(id: "permission-usb", transport: .usb, serial: UUID().uuidString, onboardProfileCount: 1)
+        let state = makeRefactorTestState(device: device, telemetry: RefactorTestStateTelemetry(connection: "usb", batteryPercent: 88, dpiValues: [800], activeStage: 1))
+        let app = AppState(launchRole: .app, backend: SnapshotTestRemoteBackend(), autoStart: false)
+        app.runtimeController.applyHIDAccessStatus(.init(authorization: .denied, hostLabel: "Test", bundleIdentifier: nil, detail: nil))
+        app.deviceController.applyRemoteServiceSnapshot(SharedServiceSnapshot(devices: [device], stateByDeviceID: [device.id: state], lastUpdatedByDeviceID: [device.id: Date()], selectedDeviceID: device.id))
+        XCTAssertEqual(app.deviceStore.selectedDevice?.transport, .usb)
+        XCTAssertNil(app.deviceStore.errorMessage)
+        XCTAssertTrue(ContentView(deviceStore: app.deviceStore, editorStore: app.editorStore, runtimeStore: app.runtimeStore).showsHIDAccessCallout)
+    }
+
     @MainActor func testInputMonitoringStateReadDenialDoesNotScheduleFailureBackoff() async {
         let backend = HIDAccessRuntimeRecordingBackend()
         let appState = AppState(launchRole: .service, backend: backend, autoStart: false)
@@ -179,6 +295,7 @@ private actor HIDAccessRuntimeRecordingBackend: DeviceBackend {
     private var hidAccessDenied = false
     private var lastPublishedHIDAccessStatus: HIDAccessStatus?
     private let stateUpdatesStream = BroadcastStream<BackendStateUpdate>()
+    private var nextStatusUnavailable = false
     private var statusReadCount = 0
     private var shouldPauseHIDAccessStatusRead = false
     private var hidAccessStatusReadContinuation: CheckedContinuation<Void, Never>?
@@ -216,6 +333,10 @@ private actor HIDAccessRuntimeRecordingBackend: DeviceBackend {
             await withCheckedContinuation { hidAccessStatusReadContinuation = $0 }
         }
         statusReadCount += 1
+        if nextStatusUnavailable {
+            nextStatusUnavailable = false
+            return .unavailable()
+        }
         let status = HIDAccessStatus(authorization: hidAccessDenied ? .denied : .granted, hostLabel: "Test Host", bundleIdentifier: nil, detail: nil)
         if lastPublishedHIDAccessStatus != status {
             lastPublishedHIDAccessStatus = status
@@ -223,6 +344,8 @@ private actor HIDAccessRuntimeRecordingBackend: DeviceBackend {
         }
         return status
     }
+
+    func makeNextStatusUnavailable() { nextStatusUnavailable = true }
 
     func hidAccessStatusReadCount() -> Int { statusReadCount }
 

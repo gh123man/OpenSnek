@@ -117,6 +117,7 @@ private actor BackgroundServiceSubscriberSession {
     private let connection: NWConnection
     private let sourceProcessID: Int32
     private let initialSelectedDeviceID: String?
+    private let supportsHIDAccessStatus: Bool
     nonisolated let supportsWindowReopen: Bool
     private let onPresenceUpdate: @Sendable (CrossProcessClientPresence) async -> Void
     private let onDisconnect: @Sendable (Int32) async -> Void
@@ -124,6 +125,7 @@ private actor BackgroundServiceSubscriberSession {
 
     init(connection: NWConnection, subscription: StreamSubscriptionRequest, onPresenceUpdate: @escaping @Sendable (CrossProcessClientPresence) async -> Void, onDisconnect: @escaping @Sendable (Int32) async -> Void) {
         self.connection = connection
+        supportsHIDAccessStatus = subscription.supportsHIDAccessStatus == true
         supportsWindowReopen = subscription.supportsWindowReopen == true
         sourceProcessID = subscription.sourceProcessID
         initialSelectedDeviceID = subscription.selectedDeviceID
@@ -150,7 +152,10 @@ private actor BackgroundServiceSubscriberSession {
         await disconnect()
     }
 
-    func sendStateUpdate(_ update: BackendStateUpdate) async throws { try await send(BackgroundServiceStreamServerEnvelope(event: .stateUpdate, payload: try BackendCodec.encode(update))) }
+    func sendStateUpdate(_ update: BackendStateUpdate) async throws {
+        if case .hidAccessStatus = update, !supportsHIDAccessStatus { return }
+        try await send(BackgroundServiceStreamServerEnvelope(event: .stateUpdate, payload: try BackendCodec.encode(update)))
+    }
 
     func sendOpenMainWindowRequested() async throws { try await send(BackgroundServiceStreamServerEnvelope(event: .openMainWindowRequested, payload: nil)) }
 

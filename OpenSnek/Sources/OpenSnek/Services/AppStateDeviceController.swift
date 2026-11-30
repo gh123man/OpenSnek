@@ -62,7 +62,7 @@ import OpenSnekHardware
     @WeakBound("AppStateDeviceController", dependency: "applyController") var applyController: AppStateApplyController
     @WeakBound("AppStateDeviceController", dependency: "runtimeController") var runtimeController: AppStateRuntimeController
 
-    var canStartHardwareOperation: Bool { !runtimeController.isDisplayAsleep && !runtimeController.isHIDAccessDenied }
+    var canStartHardwareOperation: Bool { !runtimeController.isHardwarePollingSuspended }
 
     var stateCacheByDeviceID: [String: MouseState] = [:]
     var lastUpdatedByDeviceID: [String: Date] = [:]

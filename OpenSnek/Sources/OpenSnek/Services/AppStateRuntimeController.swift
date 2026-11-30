@@ -45,10 +45,12 @@ import OpenSnekCore
     private var lastRemoteClientPresencePingAt: Date = .distantPast
     private var statusItemTransientDpiResetTask: Task<Void, Never>?
     private var powerState: PowerState = .active
-    var isHIDAccessDenied: Bool { runtimeStore.hidAccessStatus.isDenied }
+    private var wakePermissionTask: Task<Void, Never>?
+    private var sleepGeneration = 0
+    private var pendingWakePollAt: Date?
     var displaySleepState: DisplaySleepState { environment.displaySleepState }
     var isDisplayAsleep: Bool { displaySleepState.snapshot().isAsleep }
-    var isHardwarePollingSuspended: Bool { powerState == .sleeping || isDisplayAsleep || isHIDAccessDenied }
+    var isHardwarePollingSuspended: Bool { isTearingDown || powerState == .sleeping || displaySleepState.snapshot().hardwareAccessPaused }
     private var systemWillSleepObserver: NSObjectProtocol?
     private var systemDidWakeObserver: NSObjectProtocol?
     private var screensDidSleepObserver: NSObjectProtocol?
@@ -65,6 +67,7 @@ import OpenSnekCore
 
     func tearDown() {
         isTearingDown = true
+        wakePermissionTask?.cancel()
         runtimeTask?.cancel()
         runtimeWaitTask?.cancel()
         runtimeWaitTask = nil
@@ -94,25 +97,41 @@ import OpenSnekCore
     func setBackendReady(_ ready: Bool) { isBackendReady = ready }
 
     func refreshHIDAccessStatus(forceRefresh: Bool = false) async {
-        let status: HIDAccessStatus
-        if let backend = environment.backend as? any HIDAccessRefreshControllingBackend { status = await backend.hidAccessStatus(forceRefresh: forceRefresh) } else { status = await environment.backend.hidAccessStatus() }
+        let generation = sleepGeneration
+        let status = await readHIDAccessStatus(forceRefresh: forceRefresh)
+        guard generation == sleepGeneration, !isTearingDown else { return }
         applyHIDAccessStatus(status)
     }
 
+    private func readHIDAccessStatus(forceRefresh: Bool) async -> HIDAccessStatus {
+        if let backend = environment.backend as? any HIDAccessRefreshControllingBackend { return await backend.hidAccessStatus(forceRefresh: forceRefresh) }
+        return await environment.backend.hidAccessStatus()
+    }
+
     @discardableResult func applyHIDAccessStatus(_ status: HIDAccessStatus) -> Bool {
-        guard runtimeStore.hidAccessStatus != status else { return false }
-        let wasDenied = runtimeStore.hidAccessStatus.isDenied
-        runtimeStore.hidAccessStatus = status
-        if status.isDenied { deviceStore.errorMessage = PermissionSupport.hidAccessDeniedMessage }
-        if wasDenied, !status.isDenied {
-            if deviceStore.errorMessage == PermissionSupport.hidAccessDeniedMessage { deviceStore.errorMessage = nil }
+        let previous = runtimeStore.hidAccessStatus
+        if previous.isDenied, status.authorization != .granted, !status.isDenied { return false }
+        let changed = previous != status
+        if changed { runtimeStore.hidAccessStatus = status }
+        if status.isDenied {
+            displaySleepState.setPermissionCheckBlocksHardware(true)
+            if changed { deviceStore.errorMessage = PermissionSupport.hidAccessDeniedMessage }
+        }
+        guard status.authorization == .granted else { return changed }
+        if previous.isDenied, deviceStore.errorMessage == PermissionSupport.hidAccessDeniedMessage { deviceStore.errorMessage = nil }
+        guard powerState == .active, !isDisplayAsleep, wakePermissionTask == nil else { return changed }
+        displaySleepState.setPermissionCheckBlocksHardware(false)
+        if let now = pendingWakePollAt {
+            pendingWakePollAt = nil
+            resumeRuntimePolling(now: now)
+        } else if previous.isDenied {
             lastDevicePresencePollAt = .distantPast
             lastRefreshStatePollAt = .distantPast
             lastFastDpiPollAt = .distantPast
             signalRuntimeWake()
             requestImmediateRuntimePoll(resetPollingDeadlines: false)
         }
-        return true
+        return changed
     }
 
     @discardableResult func recordHIDAccessDenial(_ error: Error) -> Bool {
@@ -649,6 +668,7 @@ import OpenSnekCore
 
     func handleSystemWillSleep(now: Date = Date()) {
         guard powerState != .sleeping else { return }
+        suspendForSleep()
         powerState = .sleeping
         if environment.launchRole.isService, let backend = environment.backend as? LocalBridgeBackend { Task { await backend.clearLaunchProfile() } }
         compactMenuPresented = false
@@ -663,35 +683,45 @@ import OpenSnekCore
     }
 
     func handleSystemDidWake(now: Date = Date()) {
-        let wasSleeping = powerState == .sleeping
+        guard powerState == .sleeping else { return }
         powerState = .active
-        guard wasSleeping else { return }
-
         pruneExpiredRemoteClientPresence(now: now)
-        guard !isHardwarePollingSuspended else {
-            AppLog.info("Power", "system wake detected; runtime polling remains suspended while displays are asleep")
-            return
-        }
-        AppLog.info("Power", "system wake detected; resuming runtime polling")
-        resumeRuntimePolling(now: now)
+        if !isDisplayAsleep { checkPermissionOnWake(now: now) }
     }
 
     func handleDisplayDidSleep() {
         guard !isDisplayAsleep else { return }
-        // Track display sleep independently even when system sleep already suspends polling.
         displaySleepState.setAsleep(true)
+        suspendForSleep()
         AppLog.info("Power", "display sleep detected; suspending runtime polling")
     }
 
     func handleDisplayDidWake(now: Date = Date()) {
         guard isDisplayAsleep else { return }
+        // Displays may already have been asleep when observers were installed.
+        displaySleepState.setPermissionCheckBlocksHardware(true)
         displaySleepState.setAsleep(false)
-        guard !isHardwarePollingSuspended else {
-            AppLog.info("Power", "display wake detected; runtime polling remains suspended while system is asleep")
-            return
+        if powerState == .active { checkPermissionOnWake(now: now) }
+    }
+
+    private func suspendForSleep() {
+        sleepGeneration += 1
+        wakePermissionTask?.cancel()
+        wakePermissionTask = nil
+        pendingWakePollAt = nil
+        displaySleepState.setPermissionCheckBlocksHardware(true)
+    }
+
+    private func checkPermissionOnWake(now: Date) {
+        sleepGeneration += 1
+        pendingWakePollAt = now
+        wakePermissionTask = Task { [weak self] in
+            guard let self, !Task.isCancelled else { return }
+            let status = await readHIDAccessStatus(forceRefresh: false)
+            guard !Task.isCancelled else { return }
+            wakePermissionTask = nil
+            applyHIDAccessStatus(status)
         }
-        AppLog.info("Power", "display wake detected; resuming runtime polling")
-        resumeRuntimePolling(now: now)
     }
 
     private func resumeRuntimePolling(now: Date) {
@@ -703,11 +733,7 @@ import OpenSnekCore
 
         Task { @MainActor [weak self] in
             guard let self else { return }
-            await self.refreshHIDAccessStatus(forceRefresh: false)
-            guard !self.isHIDAccessDenied else {
-                AppLog.info("Power", "wake permission refresh detected Input Monitoring denial; runtime polling remains suspended")
-                return
-            }
+            guard !isHardwarePollingSuspended else { return }
             if !DeveloperRuntimeOptions.pollingEnabled(), let backend = environment.backend as? LocalBridgeBackend, await backend.hasDeferredPresenceWork, !isHardwarePollingSuspended { await deviceController.pollDevicePresence() }
             await self.pollRuntimeOnce(now: now)
         }

@@ -115,9 +115,15 @@ final class SoftwareLightingDisplaySleepTests: XCTestCase {
         XCTAssertEqual(asleepReads, readsBeforeSleep)
         XCTAssertEqual(asleepFrames, framesBeforeSleep)
 
-        // Avoid waking the runtime's hardware polling in this unit test; the shared injected
-        // state is exactly what handleDisplayDidWake updates synchronously.
+        // Isolate the lighting actors from discovery and device polling. Waking the screen
+        // alone must leave both the heartbeat and the frame writer paused until permission returns.
         runtime.displaySleepState.setAsleep(false)
+        try await Task.sleep(for: .milliseconds(150))
+        let pendingReads = await probes.readCount()
+        let pendingFrames = await writer.frames().count
+        XCTAssertEqual(pendingReads, readsBeforeSleep)
+        XCTAssertEqual(pendingFrames, framesBeforeSleep)
+        runtime.applyHIDAccessStatus(HIDAccessStatus(authorization: .granted, hostLabel: "Test", bundleIdentifier: nil, detail: nil))
         try await Self.waitUntil { await probes.readCount() > readsBeforeSleep }
         try await Self.waitUntil { await writer.frames().count > framesBeforeSleep }
         let afterWake = await engine.status(deviceID: device.id)

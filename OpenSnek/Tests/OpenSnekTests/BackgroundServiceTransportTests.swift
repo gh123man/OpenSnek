@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import XCTest
 import OpenSnekCore
 @testable import OpenSnek
@@ -82,15 +83,19 @@ final class BackgroundServiceTransportTests: XCTestCase {
         let connectedBackend = try await coordinator.connectToRunningService()
         let serviceBackend = try XCTUnwrap(connectedBackend)
         let stream = await serviceBackend.stateUpdates()
-        async let receivedUpdate = Self.firstUpdate(from: stream)
+        var updates = stream.makeAsyncIterator()
 
         try await waitUntil { await recorder.hasPresence(for: Int32(ProcessInfo.processInfo.processIdentifier)) }
 
         let acknowledgments = [Int32(ProcessInfo.processInfo.processIdentifier): UUID()]
         let snapshot = await backend.snapshot(updatedAt: Date(timeIntervalSince1970: 1_774_000_000), acknowledgedSelections: acknowledgments)
+        let permission = HIDAccessStatus.unavailable()
+        await backend.emit(.hidAccessStatus(permission))
         await backend.emit(.snapshot(snapshot))
+        guard case .hidAccessStatus(let receivedPermission) = await updates.next() else { return XCTFail("Expected permission update") }
+        XCTAssertEqual(receivedPermission, permission)
 
-        guard let update = await receivedUpdate else {
+        guard let update = await updates.next() else {
             XCTFail("Expected snapshot update")
             return
         }
@@ -102,6 +107,32 @@ final class BackgroundServiceTransportTests: XCTestCase {
             XCTAssertEqual(receivedSnapshot.stateByDeviceID[snapshot.devices[0].id]?.dpi?.x, snapshot.stateByDeviceID[snapshot.devices[0].id]?.dpi?.x)
         default: XCTFail("Expected snapshot update, got \(update)")
         }
+    }
+
+    func testLegacySubscriptionStillReceivesSnapshotAfterPermissionChange() async throws {
+        let suite = "legacy-permission-stream.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let backend = StubServiceBackend()
+        let recorder = RemotePresenceRecorder()
+        let host = try BackgroundServiceHost(backend: backend, defaults: defaults, remoteClientPresenceHandler: { await recorder.record($0) })
+        try await host.start()
+        defer { host.stop() }
+        let port = UInt16(defaults.integer(forKey: BackgroundServiceCoordinator.portDefaultsKey))
+        let connection = NWConnection(host: .ipv4(.loopback), port: try XCTUnwrap(NWEndpoint.Port(rawValue: port)), using: .tcp)
+        defer { connection.cancel() }
+        try await BackgroundServiceTransport.awaitReady(connection: connection)
+        let legacyRequest = Data(#"{"sourceProcessID":157,"supportsWindowReopen":true}"#.utf8)
+        let subscribe = BackgroundServiceRequestEnvelope(method: .subscribeStateUpdates, payload: legacyRequest)
+        try await BackgroundServiceTransport.sendFrame(BackendCodec.encode(subscribe), over: connection)
+        _ = try await BackgroundServiceTransport.receiveFrame(from: connection)
+        try await waitUntil { await recorder.hasPresence(for: 157) }
+        await backend.emit(.hidAccessStatus(.unknown()))
+        await backend.emit(.snapshot(await backend.snapshot(updatedAt: Date())))
+        let frame = try await BackgroundServiceTransport.receiveFrame(from: connection)
+        let envelope = try BackendCodec.decode(BackgroundServiceStreamServerEnvelope.self, from: frame)
+        let update = try BackendCodec.decode(BackendStateUpdate.self, from: XCTUnwrap(envelope.payload))
+        guard case .snapshot = update else { return XCTFail("The service sent the legacy subscriber an event its decoder cannot read: \(update)") }
     }
 
     func testSubscriberPresenceRoutesOverTCPAndClearsOnDisconnect() async throws {

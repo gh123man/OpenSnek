@@ -91,24 +91,15 @@ struct ContentView: View {
         return dismissedPermissionNoticeKey != activePermissionNoticeKey
     }
 
-    private var showsHIDAccessCallout: Bool {
-        guard runtimeStore.hidAccessStatus.isDenied else { return false }
-        return deviceStore.selectedDevice?.transport != .usb && shouldShowPermissionNotice
-    }
+    var showsHIDAccessCallout: Bool { shouldShowPermissionNotice }
 
     private var showsUSBAccessCallout: Bool {
-        guard deviceStore.selectedDevice?.transport == .usb else { return false }
-        if isInputMonitoringError(deviceStore.errorMessage) { return shouldShowPermissionNotice }
+        guard deviceStore.selectedDevice?.transport == .usb, !runtimeStore.hidAccessStatus.isDenied else { return false }
         if shouldSuppressTelemetryNoticeDuringConnectionRecovery { return false }
         if shouldSuppressUSBTelemetryLimitedNotice { return false }
         if deviceStore.warningMessage != nil { return true }
         guard let state = deviceStore.state, let device = deviceStore.selectedDevice else { return false }
         return ContentNoticePresentation.shouldShowUSBTelemetryLimitedCallout(state: state, profile: DeviceProfiles.resolve(vendorID: device.vendor_id, productID: device.product_id, transport: device.transport))
-    }
-
-    private var usbCalloutTitle: String {
-        if isInputMonitoringError(deviceStore.errorMessage) { return "USB Access Blocked" }
-        return "USB Telemetry Limited"
     }
 
     private var usbCalloutMessage: String {
@@ -135,27 +126,17 @@ struct ContentView: View {
         }
 
         if showsUSBAccessCallout {
-            var detailLines: [String] = []
-            var actions: [NoticeAction] = [
-                NoticeAction(title: "Refresh") {
-                    Task {
-                        await runtimeStore.refreshHIDAccessStatus(forceRefresh: true)
-                        await deviceStore.refreshDevices()
-                    }
-                }
-            ]
-
-            if isInputMonitoringError(deviceStore.errorMessage) {
-                detailLines = permissionGuidanceDetailLines
-                actions.insert(NoticeAction(title: "Open Settings", isProminent: true) { PermissionSupport.openInputMonitoringSettings() }, at: 0)
-                actions.insert(NoticeAction(title: "Reset Permissions") { Task { await runtimeStore.resetAllPermissions() } }, at: 1)
-                actions.append(NoticeAction(title: "Dismiss") { dismissedPermissionNoticeKey = activePermissionNoticeKey })
-            }
-
             notices.append(
                 NoticeItem(
-                    title: isInputMonitoringError(deviceStore.errorMessage) ? "Allow Input Monitoring" : usbCalloutTitle, message: isInputMonitoringError(deviceStore.errorMessage) ? "Hardware access is paused until Input Monitoring is granted." : usbCalloutMessage, detailLines: detailLines,
-                    tone: isInputMonitoringError(deviceStore.errorMessage) ? .permission : .warning, actions: actions))
+                    title: "USB Telemetry Limited", message: usbCalloutMessage, tone: .warning,
+                    actions: [
+                        NoticeAction(title: "Refresh") {
+                            Task {
+                                await runtimeStore.refreshHIDAccessStatus(forceRefresh: true)
+                                await deviceStore.refreshDevices()
+                            }
+                        }
+                    ]))
         }
 
         if let error = deviceStore.errorMessage, shouldShowSeparateErrorNotice { notices.append(NoticeItem(title: errorNoticeTitle(for: error), message: error, tone: .error, actions: [])) }
@@ -167,7 +148,7 @@ struct ContentView: View {
 
     private var shouldShowSeparateErrorNotice: Bool {
         guard deviceStore.errorMessage != nil else { return false }
-        if isInputMonitoringError(deviceStore.errorMessage), showsUSBAccessCallout || showsHIDAccessCallout { return false }
+        if isInputMonitoringError(deviceStore.errorMessage), runtimeStore.hidAccessStatus.isDenied { return false }
         if selectedDetailHandlesConnectionRecovery { return false }
         return true
     }

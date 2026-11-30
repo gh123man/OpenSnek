@@ -181,7 +181,8 @@ private actor BackgroundServiceClientSubscription {
         do {
             try await BackgroundServiceTransport.awaitReady(connection: connection)
 
-            let subscribeRequest = BackgroundServiceRequestEnvelope(method: .subscribeStateUpdates, payload: try BackendCodec.encode(StreamSubscriptionRequest(supportsWindowReopen: true, sourceProcessID: latestPresence.sourceProcessID, selectedDeviceID: latestPresence.selectedDeviceID)))
+            let subscribeRequest = BackgroundServiceRequestEnvelope(
+                method: .subscribeStateUpdates, payload: try BackendCodec.encode(StreamSubscriptionRequest(supportsHIDAccessStatus: true, supportsWindowReopen: true, sourceProcessID: latestPresence.sourceProcessID, selectedDeviceID: latestPresence.selectedDeviceID)))
             try await BackgroundServiceTransport.sendFrame(try BackendCodec.encode(subscribeRequest), over: connection)
 
             let responseData = try await BackgroundServiceTransport.receiveFrame(from: connection)
