@@ -118,6 +118,9 @@ public struct PersistedDeviceSettingsSnapshot: Codable, Hashable, Sendable {
     public var pollRate: Int?
     public var sleepTimeout: Int?
     public var lowBatteryThresholdRaw: Int?
+    // Older Bluetooth snapshots stored the slider default even when the device had no threshold control.
+    public var explicitBluetoothThresholdRaw: Int?
+
     public var scrollMode: Int?
     public var scrollAcceleration: Bool?
     public var scrollSmartReel: Bool?
@@ -126,6 +129,11 @@ public struct PersistedDeviceSettingsSnapshot: Codable, Hashable, Sendable {
     public var lightingEffect: LightingEffectPatch?
     public var usbLightingZoneID: String
     public var buttonBindings: [Int: ButtonBindingDraft]
+
+    public func restorableThreshold(for device: MouseDevice) -> Int? {
+        guard device.supportsLowBatteryThresholdControls else { return nil }
+        return device.transport == .bluetooth ? explicitBluetoothThresholdRaw : lowBatteryThresholdRaw
+    }
 
     public init(
         stageCount: Int, stageValues: [Int], stagePairs: [DpiPair], activeStage: Int, pollRate: Int?, sleepTimeout: Int?, lowBatteryThresholdRaw: Int?, scrollMode: Int?, scrollAcceleration: Bool?, scrollSmartReel: Bool?, ledBrightness: Int?, primaryLightingColor: RGBColor?,

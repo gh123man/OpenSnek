@@ -6,7 +6,9 @@ import OpenSnekProtocols
 
 /// Serializes probe bridge state and operations.
 actor ProbeBridge {
-    private let vendor = BLEVendorTransportClient()
+    private let vendor: BLEVendorTransportClient
+
+    init(requiredPeripheralIdentifier: UUID? = nil) { vendor = BLEVendorTransportClient(requiredPeripheralIdentifier: requiredPeripheralIdentifier) }
     private var reqID: UInt8 = 0x30
     private var rawDpiBaseline: Data?
     private var probeSession: BLEProbeSession?

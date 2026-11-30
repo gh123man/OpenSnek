@@ -220,7 +220,7 @@ extension BridgeClient {
 
     func getDPIStageSnapshot(_ session: USBHIDControlSession, _ device: MouseDevice) throws -> USBDpiStageSnapshot? {
         guard let r = try perform(session, device, classID: 0x04, cmdID: 0x86, size: 0x26), let snapshot = parseUSBDpiStageSnapshotResponse(r, device: device) else { return nil }
-        if device.profile_id == .basiliskV4Hyperspeed {
+        if device.profile_id?.isBasiliskV4HyperspeedFamily == true {
             let key = USBHIDSupport.deviceIdentityToken(session.device)
             usbV4DPIBaselinesByHandle[key] = USBHIDProtocol.basiliskV4DPIBaseline(payload: Array(r[8..<46]), previous: usbV4DPIBaselinesByHandle[key])
         }
@@ -318,7 +318,7 @@ extension BridgeClient {
 
     func setDPIStages(_ session: USBHIDControlSession, _ device: MouseDevice, stages: [Int], activeStage: Int, stagePairs: [DpiPair]? = nil, stageIDs: [UInt8]? = nil) throws -> Bool {
         let pairs = stagePairs ?? stages.map { DpiPair(x: $0, y: $0) }
-        if device.profile_id == .basiliskV4Hyperspeed { return try setBasiliskV4USBStages(session, device, active: activeStage, pairs: pairs) }
+        if device.profile_id?.isBasiliskV4HyperspeedFamily == true { return try setBasiliskV4USBStages(session, device, active: activeStage, pairs: pairs) }
         guard let args = Self.usbDPIStageWriteArgs(profileID: 0x01, activeStage: activeStage, pairs: pairs, stageIDs: stageIDs, device: device) else { return false }
 
         guard let r = try perform(session, device, classID: 0x04, cmdID: 0x06, size: 0x26, args: args) else { return false }
@@ -375,28 +375,18 @@ extension BridgeClient {
     }
 
     func getPollRate(_ session: USBHIDControlSession, _ device: MouseDevice) throws -> Int? {
-        let isV4 = device.profile_id == .basiliskV4Hyperspeed
-        guard let r = try perform(session, device, classID: 0, cmdID: isV4 ? 0x8E : 0x85, size: isV4 ? 2 : 1, args: isV4 ? [1] : []), r[0] == 2 else { return nil }
-        if isV4 && r[8] != 1 { return nil }
-        switch r[isV4 ? 9 : 8] {
-        case 0x01: return 1000
-        case 0x02: return 500
-        case 0x08: return 125
-        default: return nil
-        }
+        let encoding = usbDeviceProfile(for: device)?.usbPollRateProtocol ?? .standard
+        let command = USBHIDProtocol.pollRateReadCommand(encoding: encoding)
+        guard let response = try perform(session, device, classID: 0, cmdID: command.commandID, size: command.size, args: command.args) else { return nil }
+        return USBHIDProtocol.pollRate(from: response, encoding: encoding)
     }
 
     func setPollRate(_ session: USBHIDControlSession, _ device: MouseDevice, value: Int) throws -> Bool {
-        let raw: UInt8
-        switch value {
-        case 1000: raw = 0x01
-        case 500: raw = 0x02
-        case 125: raw = 0x08
-        default: return false
-        }
-        let isV4 = device.profile_id == .basiliskV4Hyperspeed
-        guard let r = try perform(session, device, classID: 0, cmdID: isV4 ? 0x0E : 0x05, size: isV4 ? 2 : 1, args: isV4 ? [1, raw] : [raw]), r[0] == 2 else { return false }
-        return isV4 ? try getPollRate(session, device) == value : true
+        let profile = usbDeviceProfile(for: device)
+        let encoding = profile?.usbPollRateProtocol ?? .standard
+        guard (profile?.supportedPollRates ?? [125, 500, 1000]).contains(value), let command = USBHIDProtocol.pollRateWriteCommand(hz: value, encoding: encoding) else { return false }
+        guard let response = try perform(session, device, classID: 0, cmdID: command.commandID, size: command.size, args: command.args), response[0] == 2 else { return false }
+        return encoding == .standard ? true : try getPollRate(session, device) == value
     }
 
     func getIdleTime(_ session: USBHIDControlSession, _ device: MouseDevice) throws -> Int? {
@@ -408,7 +398,7 @@ extension BridgeClient {
         let clamped = max(60, min(900, seconds))
         let args: [UInt8] = [UInt8((clamped >> 8) & 0xFF), UInt8(clamped & 0xFF)]
         guard let r = try perform(session, device, classID: 0x07, cmdID: 0x03, size: 0x02, args: args), r[0] == 2 else { return false }
-        return device.profile_id == .basiliskV4Hyperspeed ? try getIdleTime(session, device) == clamped : true
+        return device.profile_id?.isBasiliskV4HyperspeedFamily == true ? try getIdleTime(session, device) == clamped : true
     }
 
     func readUSBBattery(device: MouseDevice) async throws -> BatteryTelemetry? {
@@ -480,7 +470,7 @@ extension BridgeClient {
     func setLowBatteryThreshold(_ session: USBHIDControlSession, _ device: MouseDevice, thresholdRaw: Int) throws -> Bool {
         let clamped = UInt8(max(0x0C, min(0x3F, thresholdRaw)))
         guard let r = try perform(session, device, classID: 0x07, cmdID: 0x01, size: 0x01, args: [clamped]), r[0] == 2 else { return false }
-        return device.profile_id == .basiliskV4Hyperspeed ? try getLowBatteryThreshold(session, device) == Int(clamped) : true
+        return device.profile_id?.isBasiliskV4HyperspeedFamily == true ? try getLowBatteryThreshold(session, device) == Int(clamped) : true
     }
 
     func getScrollMode(_ session: USBHIDControlSession, _ device: MouseDevice, profileID: Int = 1) throws -> Int? {
@@ -576,22 +566,23 @@ extension BridgeClient {
             guard let r = try perform(session, device, classID: 0x0F, cmdID: 0x04, size: 0x03, args: args), r[0] == 0x02 else { return false }
             wroteAny = true
         }
-        if wroteAny, device.profile_id == .basiliskV4Hyperspeed { return try getScrollLEDBrightness(session, device) == Int(v) }
+        if wroteAny, device.profile_id?.isBasiliskV4HyperspeedFamily == true { return try getScrollLEDBrightness(session, device) == Int(v) }
         return wroteAny
     }
 
     func setScrollLEDEffect(_ session: USBHIDControlSession, _ device: MouseDevice, effect: LightingEffectPatch, ledIDs: [UInt8]? = nil) throws -> Bool {
-        if device.profile_id == .basiliskV4Hyperspeed, !DeviceProfiles.basiliskV4HyperspeedUSB.supportedLightingEffects.contains(effect.kind) { return false }
+        if device.profile_id?.isBasiliskV4HyperspeedFamily == true, usbDeviceProfile(for: device)?.supportedLightingEffects.contains(effect.kind) != true { return false }
         var wroteAny = false
         let targets = usbLightingLEDIDs(for: device, override: ledIDs)
         AppLog.debug("Bridge", "setScrollLEDEffect device=\(device.id) kind=\(effect.kind.rawValue) requested=\(ledIDs.map { $0.map(String.init).joined(separator: ",") } ?? "nil") targets=\(targets.map(String.init).joined(separator: ","))")
-        for ledID in targets {
+        for target in targets {
+            let ledID = usbDeviceProfile(for: device)?.usbEffectLEDID(for: effect.kind, target: target) ?? target
             let args = BLEVendorProtocol.buildScrollLEDEffectArgs(effect: effect, ledID: ledID)
             guard let r = try perform(session, device, classID: 0x0F, cmdID: 0x02, size: UInt8(max(0, min(255, args.count))), args: args), r[0] == 0x02 else {
                 AppLog.debug("Bridge", "setScrollLEDEffect led=0x\(String(format: "%02x", ledID)) FAILED args=\(args.map { String(format: "%02x", $0) }.joined(separator: " "))")
                 return false
             }
-            if device.profile_id == .basiliskV4Hyperspeed { guard let readback = try perform(session, device, classID: 15, cmdID: 0x82, size: 12, args: [1, 0]), USBHIDProtocol.basiliskV4LightingWriteMatches(response: readback, args: args) else { return false } }
+            if device.profile_id?.isBasiliskV4HyperspeedFamily == true { guard let readback = try perform(session, device, classID: 15, cmdID: 0x82, size: 12, args: [1, ledID]), USBHIDProtocol.basiliskV4LightingWriteMatches(response: readback, args: args) else { return false } }
             AppLog.debug("Bridge", "setScrollLEDEffect led=0x\(String(format: "%02x", ledID)) ok")
             wroteAny = true
         }
@@ -700,12 +691,12 @@ extension BridgeClient {
         let args = [request.profile, request.slot, request.hypershift] + request.functionBlock
         guard let r = try perform(session, device, classID: 0x02, cmdID: 0x0C, size: UInt8(args.count), args: args, responseAttempts: 12, responseDelayUs: 40_000) else { return false }
         guard r[0] == 2 else { return false }
-        if device.profile_id == .basiliskV4Hyperspeed { return try getButtonBindingUSBRaw(session, device, profile: request.profile, slot: request.slot, hypershift: request.hypershift) == request.functionBlock }
+        if device.profile_id?.isBasiliskV4HyperspeedFamily == true { return try getButtonBindingUSBRaw(session, device, profile: request.profile, slot: request.slot, hypershift: request.hypershift) == request.functionBlock }
         return true
     }
 
     func setButtonBindingUSB(_ session: USBHIDControlSession, _ device: MouseDevice, request: USBButtonBindingWrite) throws -> Bool {
-        if device.profile_id == .basiliskV4Hyperspeed, !DeviceProfiles.basiliskV4HyperspeedUSB.buttonLayout.isEditable(request.slot) { return false }
+        if device.profile_id?.isBasiliskV4HyperspeedFamily == true, usbDeviceProfile(for: device)?.buttonLayout.isEditable(request.slot) != true { return false }
         guard let bindingKind = ButtonBindingKind(rawValue: request.kind) else { return false }
         guard bindingKind != .default || ButtonBindingSupport.supportsDefaultRestore(for: request.slot, profileID: device.profile_id) else { return false }
         let draft = ButtonBindingDraft(kind: bindingKind, hidKey: request.hidKey, hidModifiers: request.hidModifiers, turboEnabled: request.turboEnabled && bindingKind.supportsTurbo, turboRate: request.turboRate, clutchDPI: request.clutchDPI)

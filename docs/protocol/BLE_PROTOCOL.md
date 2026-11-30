@@ -1142,7 +1142,7 @@ The app may still expose richer lighting on USB HID, but this BLE document only 
 
 - No source-of-truth BLE vendor key for serial read in Swift
 - No source-of-truth BLE vendor key for device mode in Swift
-- No source-of-truth BLE vendor key for low-battery-threshold control in Swift
+- BLE low-battery-threshold control (`05 82 00 00` / `05 02 00 00`) is validated and exposed only for Basilisk V4 HyperSpeed (`068E:00EC`; contributor evidence in `captures/ble/2026-10-18-basilisk-v4-hyperspeed/parity-followup.md`); other Bluetooth profiles remain unvalidated
 - No source-of-truth BLE vendor key for poll-rate control in Swift
 - Basilisk V3 X slot `0x39` writes are contributor press-validated over BLE, but Bluetooth button readback (`08 84 01 39`) is not yet decoded for this device
 - No complete button action taxonomy for media, macro, or system families

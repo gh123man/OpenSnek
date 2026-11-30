@@ -13,9 +13,13 @@ final class USBProbeClient: @unchecked Sendable {
     private let profileID: DeviceProfileID?
     private let profile: DeviceProfile?
 
-    init(productID preferredProductID: Int? = nil) throws {
+    init(productID preferredProductID: Int? = nil, scope: (deviceID: String, serial: String)? = nil) throws {
         let enumeration = try enumerateUSBProbeCandidates(preferredProductID: preferredProductID)
-        guard let best = enumeration.candidates.first else { throw ProbeError.protocolError("No non-Bluetooth USB Razer HID control interface found") }
+        let best = enumeration.candidates.first { candidate in
+            guard let scope else { return true }
+            return candidate.deviceID == scope.deviceID && USBHIDSupport.stringProperty(candidate.device, key: kIOHIDSerialNumberKey as CFString) == scope.serial
+        }
+        guard let best else { throw ProbeError.protocolError("No USB HID control interface matching the requested device") }
 
         self.manager = enumeration.manager
         self.session = USBHIDControlSession(device: best.device, deviceID: best.deviceID)
@@ -69,7 +73,7 @@ final class USBProbeClient: @unchecked Sendable {
             let args = [0x01, target.ledID, brightness]
             let acknowledged = try writeLightingCommand(cmdID: 0x04, args: args)
             let succeeded: Bool
-            if acknowledged, profileID == .basiliskV4Hyperspeed { succeeded = try readLightingBrightness(ledID: 0x0A) == Int(brightness) } else { succeeded = acknowledged }
+            if acknowledged, profileID?.isBasiliskV4HyperspeedFamily == true { succeeded = try readLightingBrightness(ledID: 0x0A) == Int(brightness) } else { succeeded = acknowledged }
             return USBLightingWriteResult(target: target, args: args, succeeded: succeeded)
         }
     }
@@ -77,16 +81,18 @@ final class USBProbeClient: @unchecked Sendable {
     func writeLightingEffect(effect: LightingEffectPatch, zoneID: String? = nil) throws -> [USBLightingWriteResult]? {
         guard let targets = lightingTargets(zoneID: zoneID) else { return nil }
         return try targets.map { target in
-            let args = BLEVendorProtocol.buildScrollLEDEffectArgs(effect: effect, ledID: target.ledID)
+            let ledID = profile?.usbEffectLEDID(for: effect.kind, target: target.ledID) ?? target.ledID
+            let args = BLEVendorProtocol.buildScrollLEDEffectArgs(effect: effect, ledID: ledID)
             let acknowledged = try writeLightingCommand(cmdID: 0x02, args: args)
             let succeeded: Bool
-            if acknowledged, profileID == .basiliskV4Hyperspeed {
-                let response = try rawCommand(classID: 15, cmdID: 0x82, size: 12, args: [1, 0])
+            if acknowledged, profileID?.isBasiliskV4HyperspeedFamily == true {
+                let response = try rawCommand(classID: 15, cmdID: 0x82, size: 12, args: [1, ledID])
                 succeeded = response.map { USBHIDProtocol.basiliskV4LightingWriteMatches(response: $0, args: args) } ?? false
             } else {
                 succeeded = acknowledged
             }
-            return USBLightingWriteResult(target: target, args: args, succeeded: succeeded)
+            let addressedTarget = USBLightingTargetDescriptor(zoneID: target.zoneID, zoneLabel: target.zoneLabel, ledID: ledID)
+            return USBLightingWriteResult(target: addressedTarget, args: args, succeeded: succeeded)
         }
     }
 
@@ -389,6 +395,7 @@ final class USBProbeClient: @unchecked Sendable {
 
     func writeButtonBinding(_ request: USBButtonBindingWriteRequest) throws -> Bool {
         guard let bindingKind = ButtonBindingKind(rawValue: request.kind) else { throw ProbeError.usage("Invalid --kind '\(request.kind)'") }
+        if let profile, !profile.buttonLayout.isEditable(request.slot) { throw ProbeError.usage("Button slot \(request.slot) is not writable on \(profile.productName)") }
         let functionBlock = ButtonBindingSupport.buildUSBFunctionBlock(slot: request.slot, kind: bindingKind, hidKey: request.hidKey, turboEnabled: request.turboEnabled && bindingKind.supportsTurbo, turboRate: request.turboRate, clutchDPI: request.clutchDPI, profileID: profileID)
         let clampedSlot = UInt8(max(0, min(255, request.slot)))
         var wroteAny = false

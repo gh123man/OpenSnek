@@ -11,14 +11,20 @@ extension OpenSnekProbe {
         throw ProbeError.usage("Unknown command '\(command)'\n\(usageText)")
     }
 
+    private static func rawBluetoothBridge(command: String, args: [String]) throws -> ProbeBridge {
+        guard command.hasPrefix("bt-scoped-") else { return ProbeBridge() }
+        guard let id = parseFlags(args)["--peripheral-id"].flatMap(UUID.init(uuidString:)) else { throw ProbeError.usage("Scoped Bluetooth commands require --peripheral-id UUID") }
+        return ProbeBridge(requiredPeripheralIdentifier: id)
+    }
+
     private static func runBluetoothGeneralCommand(_ command: String, commandArgs: [String]) async throws -> Bool {
         switch command {
         case "bt-info":
             let bridge = ProbeBridge()
             let summaries = await bridge.connectedPeripherals() ?? []
             if summaries.isEmpty { print("bt connected-peripherals: none") } else { for summary in summaries { print("bt peripheral name=\"\(summary.name ?? "")\" id=\(summary.identifier.uuidString)") } }
-        case "bt-raw-read":
-            let bridge = ProbeBridge()
+        case "bt-raw-read", "bt-scoped-raw-read":
+            let bridge = try rawBluetoothBridge(command: command, args: commandArgs)
             let parsed = try parseBTRawReadArgs(commandArgs)
             let result = try await bridge.rawRead(key: parsed.key, timeout: parsed.timeoutSeconds, preferredPeripheralName: parsed.preferredPeripheralName)
             print("bt-raw-read req=0x\(String(format: "%02x", result.req)) key=\(hexString(parsed.key)) name=\"\(parsed.preferredPeripheralName ?? "")\"")
@@ -29,8 +35,8 @@ extension OpenSnekProbe {
             } else {
                 print("payload: nil")
             }
-        case "bt-raw-write":
-            let bridge = ProbeBridge()
+        case "bt-raw-write", "bt-scoped-raw-write":
+            let bridge = try rawBluetoothBridge(command: command, args: commandArgs)
             let parsed = try parseBTRawWriteArgs(commandArgs)
             let result = try await bridge.rawWrite(key: parsed.key, payload: Data(parsed.payload), timeout: parsed.timeoutSeconds, preferredPeripheralName: parsed.preferredPeripheralName)
             print("bt-raw-write req=0x\(String(format: "%02x", result.req)) key=\(hexString(parsed.key)) payload=\(hexString(parsed.payload)) name=\"\(parsed.preferredPeripheralName ?? "")\"")
@@ -379,9 +385,16 @@ extension OpenSnekProbe {
             for profile in parsed.profiles where try usb.writeButtonFunction(profile: profile, slot: slot, hypershift: 0x00, functionBlock: parsed.functionBlock) { wroteAny = true }
             guard wroteAny else { throw ProbeError.protocolError("USB raw button write did not return success") }
             for profile in parsed.profiles { if let block = try usb.readButtonFunction(profile: profile, slot: slot, hypershift: 0x00) { print("readback profile=\(profile) slot=\(parsed.slot) \(describeUSBFunctionBlock(block))") } }
-        case "usb-raw":
+        case "usb-raw", "usb-scoped-raw":
             let parsed = try parseUSBRawArgs(commandArgs)
-            let usb = try USBProbeClient(productID: parsed.productID)
+            let usb: USBProbeClient
+            if command == "usb-scoped-raw" {
+                let flags = parseFlags(commandArgs)
+                guard let id = flags["--device-id"], let serial = flags["--serial"], !serial.isEmpty, serial != "true" else { throw ProbeError.usage("Scoped USB commands require --device-id and --serial") }
+                usb = try USBProbeClient(productID: parsed.productID, scope: (id, serial))
+            } else {
+                usb = try USBProbeClient(productID: parsed.productID)
+            }
             print("usb \(usb.describe())")
             let response = try usb.rawCommand(classID: parsed.classID, cmdID: parsed.cmdID, size: parsed.size, args: parsed.args, transactionID: parsed.transactionID, responseAttempts: parsed.responseAttempts, responseDelayUs: parsed.responseDelayUs)
             if let response {

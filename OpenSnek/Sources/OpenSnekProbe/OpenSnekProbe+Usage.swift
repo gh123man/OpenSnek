@@ -12,6 +12,7 @@ extension OpenSnekProbe {
           OpenSnekProbe dpi-set --values 1600,6400 [--active 1]
           OpenSnekProbe dpi-cycle --sequence 800,6400;1600,6400 --loops 10 [--active 1] [--sleep-ms 120]
           OpenSnekProbe bt-info
+          OpenSnekProbe bt-scoped-raw-read|bt-scoped-raw-write --peripheral-id UUID [same options as bt-raw-read/write]
           OpenSnekProbe bt-raw-read --key 10840000 [--name "BSK V3 PRO"] [--timeout-ms 600]
           OpenSnekProbe bt-raw-write --key 10040000 --payload 0400000000ff4010 [--name "BSK V3 PRO"] [--timeout-ms 900]
           OpenSnekProbe bt-profile-read [--stored-slots 1,2,3,4] [--button-slots 5,106] [--include-live-buttons on|off] [--name "BSK V3 PRO"]
@@ -47,6 +48,7 @@ extension OpenSnekProbe {
           OpenSnekProbe usb-button-inventory [--pid 0x00ab]
           OpenSnekProbe usb-button-set --slot 4 --kind right_click [--profile both] [--hid-key 4] [--turbo on|off] [--turbo-rate 142] [--clutch-dpi 400] [--pid 0x00ab]
           OpenSnekProbe usb-button-set-raw --slot 4 --hex 01010200000000 [--profile default|direct|both] [--pid 0x00ab]
+          OpenSnekProbe usb-scoped-raw --device-id ID --serial SERIAL [same options as usb-raw]
           OpenSnekProbe usb-raw --class 0x02 --cmd 0x8C --size 0x0A [--args 01,04,00,00,00,00,00,00,00,00] [--txn 0xFF] [--pid 0x00ab]
 
         USB button kinds:

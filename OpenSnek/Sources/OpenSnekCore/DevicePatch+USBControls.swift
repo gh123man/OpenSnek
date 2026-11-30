@@ -9,7 +9,7 @@ public extension DevicePatch {
             supported.dpiStagePairs = nil
             supported.activeStage = nil
         }
-        if !profile.supportsPollRateControls { supported.pollRate = nil }
+        if !profile.supportsPollRateControls { supported.pollRate = nil } else if let pollRate = supported.pollRate, !profile.supportedPollRates.contains(pollRate) { supported.pollRate = nil }
         if !profile.supportsPowerManagementControls {
             supported.sleepTimeout = nil
             supported.lowBatteryThresholdRaw = nil
@@ -18,6 +18,7 @@ public extension DevicePatch {
             supported.buttonBinding = nil
             supported.usbButtonProfileAction = nil
         }
+        if let effect = supported.lightingEffect, !profile.supportedLightingEffects.contains(effect.kind) { supported.lightingEffect = nil }
         return supported
     }
 

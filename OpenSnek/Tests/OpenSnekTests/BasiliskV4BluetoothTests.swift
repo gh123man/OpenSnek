@@ -88,4 +88,27 @@ final class BasiliskV4BluetoothTests: XCTestCase {
         XCTAssertNil(state.charging)
         XCTAssertEqual(BridgeClient.resolveBluetoothBatteryState(device: device, vendorRaw: 90, vendorStatus: 1, usbFallback: nil).percent, 35)
     }
+
+    func testBluetoothLowBatteryThresholdKeyAndControlFiltering() {
+        XCTAssertEqual(BLEVendorProtocol.Key.lowBatteryThresholdGet.bytes, [0x05, 0x82, 0x00, 0x00])
+        XCTAssertEqual(BLEVendorProtocol.Key.lowBatteryThresholdSet.bytes, [0x05, 0x02, 0x00, 0x00])
+        XCTAssertTrue(device.supportsLowBatteryThresholdControls)
+
+        let v3x = MouseDevice(id: "v3x-bt", vendor_id: 0x068E, product_id: 0x00BA, product_name: "BSK V3 X HS", transport: .bluetooth, path_b64: "", serial: nil, firmware: nil, profile_id: .basiliskV3XHyperspeed)
+        XCTAssertFalse(v3x.supportsLowBatteryThresholdControls)
+
+        let patch = DevicePatch(lowBatteryThresholdRaw: 0x33, ledBrightness: 128, ledRGB: RGBPatch(r: 0, g: 255, b: 64), lightingEffect: LightingEffectPatch(kind: .staticColor))
+        let v4Filtered = patch.supportedBluetoothControls(for: device)
+        XCTAssertEqual(v4Filtered.lowBatteryThresholdRaw, 0x33)
+        XCTAssertEqual(v4Filtered.ledBrightness, 128)
+        XCTAssertNil(v4Filtered.ledRGB)
+        XCTAssertNil(v4Filtered.lightingEffect)
+
+        let unknown = MouseDevice(id: "unknown", vendor_id: 0x068E, product_id: 0xFFFF, product_name: "Unknown", transport: .bluetooth, path_b64: "", serial: nil, firmware: nil)
+        XCTAssertNil(patch.supportedBluetoothControls(for: unknown).lowBatteryThresholdRaw)
+        let v3xFiltered = patch.supportedBluetoothControls(for: v3x)
+        XCTAssertNil(v3xFiltered.lowBatteryThresholdRaw)
+        XCTAssertEqual(v3xFiltered.ledRGB, RGBPatch(r: 0, g: 255, b: 64))
+        XCTAssertEqual(v3xFiltered.lightingEffect?.kind, .staticColor)
+    }
 }

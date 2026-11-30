@@ -249,8 +249,9 @@ Per feature validation should include:
 
 ## Basilisk V4 HyperSpeed Bluetooth (`068E:00EC`)
 
-Local evidence: [bring-up report](../research/BASILISK_V4_HYPERSPEED_BT.md).
-DPI X/Y, count and active-ID edits, sleep, brightness and all 12 button/wheel slots
+Local evidence: [bring-up report](../research/BASILISK_V4_HYPERSPEED_BT.md); contributor
+low-battery-threshold evidence: [`captures/ble/2026-10-18-basilisk-v4-hyperspeed/parity-followup.md`](../../captures/ble/2026-10-18-basilisk-v4-hyperspeed/parity-followup.md).
+DPI X/Y, count and active-ID edits, sleep, low-battery threshold (`05 82`/`05 02`), brightness and all 12 button/wheel slots
 are enabled. The V4 DPI write path edits a complete raw baseline to preserve opaque
 bytes and hidden stages, then verifies authoritative readback without command
 retries. The app and probe use the same preserving builder. Button reads use the
@@ -258,17 +259,24 @@ current (even) lane of the interleaved payload; Default writes the captured nati
 block. Brightness-only presentation and restore filtering prevent unvalidated
 color writes. Extra-button labels are receiver press-correlated; Bluetooth press
 checks remain pending. Effect, profile-CRUD, poll-rate, scroll-mode,
-persistence and physical lifecycle gaps remain explicit. Receiver support is
+persistence and physical lifecycle gaps remain explicit. Receiver and cable support are
 documented separately below.
 
-## Basilisk V4 HyperSpeed USB receiver (`1532:00EA`)
+## Basilisk V4 HyperSpeed USB receiver (`1532:00EA`) and cable (`1532:00EB`)
 
-Locally validated changed-write/readback/restore: DPI X/Y and stage transitions,
+Receiver `1532:00EA` is locally validated for DPI X/Y and stage transitions,
 33K boundary, 125/500/1000 Hz through `00:8E/0E`, brightness through separate
-read/write LED IDs, six built-in effect bodies, sleep, threshold and all twelve remap
+read/write LED IDs, built-in effect bodies (off, static, spectrum, wave, and random/single/dual breathing — Wave contributor-validated with physical check), sleep, threshold and all twelve remap
 slots. The app exposes all twelve slots with native Default and exact original
 restore checks. Guided presses identify slot 128 as Front Side Button, 57 as Thumb
 Paddle and 14 as Underside Button. App commands require authoritative readback. Profile CRUD, wheel
-settings and custom frames stay hidden; cable `00EB` remains unregistered.
-Physical lighting rendering, persistence and connection lifecycle were not tested.
+settings, Reactive, and custom frames stay hidden.
+Direct USB cable `1532:00EB` (`basilisk_v4_hyperspeed_wired`) is contributor validated
+(Jack Adamson, [evidence](../../captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md)) for
+extended `00:C0/40` polling (`125/250/500/1000 Hz`),
+sleep, low-battery threshold, LED `0x0A` brightness and all seven lighting effects
+(including Wave), and the nine standard and wheel-tilt button slots; extra slots `14`,
+`57`, and `128`, independent X/Y DPI, and persistence remain untested over cable.
 [Report and evidence](../research/BASILISK_V4_HYPERSPEED_USB.md).
+
+Wired DPI editing requires five complete stages observed on the current handle. The contributor’s two-stage cable capture does not validate that app path.
