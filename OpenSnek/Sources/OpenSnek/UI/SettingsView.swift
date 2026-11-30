@@ -26,9 +26,11 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        formContent.formStyle(.grouped).padding(20).frame(width: 520).task { await runtimeStore.refreshHIDAccessStatus(forceRefresh: false) }.sheet(isPresented: $showsDiagnosticsSheet) { IssueDiagnosticsSheet(payload: deviceStore.githubIssueDiagnosticsPayload()) }.alert(
-            "Wipe OpenSnek local storage?", isPresented: $showsLocalStorageResetConfirmation
-        ) {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Settings").font(.system(size: 22, weight: .black, design: .rounded)).accessibilityAddTraits(.isHeader).padding(.horizontal, 20).padding(.top, 18)
+
+            formContent.formStyle(.grouped).scrollContentBackground(.hidden)
+        }.task { await runtimeStore.refreshHIDAccessStatus(forceRefresh: false) }.sheet(isPresented: $showsDiagnosticsSheet) { IssueDiagnosticsSheet(payload: deviceStore.githubIssueDiagnosticsPayload()) }.alert("Wipe OpenSnek local storage?", isPresented: $showsLocalStorageResetConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Wipe", role: .destructive) {
                 Task {

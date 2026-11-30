@@ -34,7 +34,7 @@ import SwiftUI
         // with controls inside it, and detail content extending behind the toolbar.
         // WindowServer supplies that shape in the app but not in cacheDisplay.
         HStack(spacing: 0) {
-            DeviceSidebarView(deviceStore: app.deviceStore).safeAreaInset(edge: .top, spacing: 0) { sidebarWindowControls }.frame(width: 260).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)).padding(8)
+            DeviceSidebarView(deviceStore: app.deviceStore, showsSettings: .constant(false)).safeAreaInset(edge: .top, spacing: 0) { sidebarWindowControls }.frame(width: 260).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)).padding(8)
             if let selected = app.deviceStore.selectedDevice, let state = app.deviceStore.state { DeviceDetailView(deviceStore: app.deviceStore, editorStore: app.editorStore, selected: selected, state: state).padding(.top, 44) }
         }.frame(width: 1250, height: 880).background(LinearGradient(colors: [Color(hex: 0x0E1218), Color(hex: 0x121D15)], startPoint: .topLeading, endPoint: .bottomTrailing)).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)).overlay(
             RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.24), lineWidth: 0.5)

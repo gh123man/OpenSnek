@@ -437,9 +437,7 @@ import OpenSnekCore
         case .openMainWindowRequested: _ = reopenEditorIfClosed()
         case .openSettingsRequested:
             guard environment.usesRemoteServiceTransport else { return }
-            if editorWindowClosed, retainedEditorWindow == nil { runtimeStore.openSettingsOnWindowAppearance = true }
-            _ = reopenEditorIfClosed()
-            runtimeStore.openSettingsRequestCount &+= 1
+            requestSettingsInEditor()
         }
     }
 
@@ -635,6 +633,15 @@ import OpenSnekCore
         NSApp.activate(ignoringOtherApps: true)
         sendRemoteClientPresence()
         return true
+    }
+
+    func requestSettingsInEditor() {
+        runtimeStore.settingsRequested = true
+        if reopenEditorIfClosed() { return }
+        if let window = NSApp.orderedWindows.first(where: { $0.canBecomeMain }) {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        }
     }
 
     func openFullAppFromService() async { await environment.serviceCoordinator.launchFullAppProcess() }

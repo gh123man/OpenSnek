@@ -16,6 +16,7 @@ All notable changes to this project are documented in this file.
 - The Buttons card shows each assignment in a compact row, with shaded groups by location and icons for the physical button and assigned mouse action. Select a button to edit its binding, shortcut, DPI clutch, or Turbo settings in a two-column sheet.
 - Forward and Back icons show slim buttons with rounded corners near the upper edge of the mouse’s side profile.
 - The device list shows a mouse icon beside each name, and the binding action picker shows a keyboard icon beside Keyboard.
+- Settings now opens in the main window from the borderless sidebar gear, the Settings menu item, or the Command-comma shortcut. Click the gear again or select a device to return.
 
 ### Fixed
 
