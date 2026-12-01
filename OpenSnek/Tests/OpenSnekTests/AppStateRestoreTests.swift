@@ -6,6 +6,53 @@ import OpenSnekCore
 
 /// Exercises app state restore behavior.
 final class AppStateRestoreTests: XCTestCase {
+    @MainActor func testHyperSpeedDPIProfilesSurviveTwoBluetoothReceiverRoundTrips() async throws {
+        let suite = "OpenSnekTests.restoreDPI.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = DevicePreferenceStore(defaults: defaults)
+        let usb = makeRefactorUSBLightingRestoreDevice(id: "receiver", serial: "receiver")
+        let bluetooth = makeRefactorTestDevice(id: "bluetooth", transport: .bluetooth, serial: "bluetooth", onboardProfileCount: 1)
+        let backend = AppStateRefactorStubBackend(devices: [], stateByDeviceID: [:])
+        let app = AppState(launchRole: .app, backend: backend, autoStart: false, preferenceStore: preferences)
+
+        func saveProfile(for device: MouseDevice, values: [Int]) {
+            var snapshot = makeRefactorSettingsSnapshot(color: RGBColor(r: 255, g: 255, b: 255))
+            snapshot.stageCount = values.count
+            snapshot.stageValues = values
+            snapshot.stagePairs = values.map { DpiPair(x: $0, y: $0) }
+            snapshot.activeStage = 1
+            preferences.persistConnectBehavior(.restoreOpenSnekSettings, device: device)
+            preferences.persistDeviceSettingsSnapshot(snapshot, device: device)
+            let profile = preferences.createOpenSnekLocalProfile(name: device.id, content: app.editorController.localProfileContent(from: snapshot))
+            preferences.persistSelectedLocalProfileID(profile.id, device: device)
+        }
+        saveProfile(for: usb, values: [1400])
+        saveProfile(for: bluetooth, values: [800, 1600])
+
+        // The mouse carries the previous transport's live stage table across each switch.
+        var liveStages = [1400]
+        for device in [usb, bluetooth, usb, bluetooth, usb] {
+            let incoming = makeRefactorTestState(device: device, telemetry: RefactorTestStateTelemetry(connection: device.transport.rawValue, batteryPercent: 96, dpiValues: liveStages, activeStage: 0))
+            await backend.setState(incoming, forDeviceID: device.id)
+            app.deviceController.applyDeviceList([device], source: "refresh")
+            XCTAssertEqual(app.deviceStore.selectedDeviceID, device.id)
+            let refreshed = await app.deviceController.refreshState(for: device)
+            XCTAssertTrue(refreshed, device.id)
+
+            let readback = try await backend.readState(device: device)
+            liveStages = try XCTUnwrap(readback.dpi_stages.values)
+            let expected = device.transport == .usb ? [1400] : [800, 1600]
+            let expectedPairs = expected.map { DpiPair(x: $0, y: $0) }
+            XCTAssertEqual(liveStages, expected, device.id)
+            XCTAssertEqual(readback.dpi, expectedPairs.first, device.id)
+            XCTAssertEqual(preferences.loadPersistedDeviceSettingsSnapshot(device: device)?.stagePairs, expectedPairs, device.id)
+            let selectedID = preferences.loadSelectedLocalProfileID(device: device)
+            let profile = preferences.loadOpenSnekLocalProfiles().first { $0.id == selectedID }
+            XCTAssertEqual(profile?.content.dpi?.pairs, expectedPairs, device.id)
+        }
+    }
+
     func testBluetoothPersistedSettingsRestorePreservesLiveActiveDPIStage() async throws {
         let device = makeRefactorTestDevice(id: "bt-lighting-device", transport: .bluetooth, serial: "BT-LIGHT-\(UUID().uuidString)", onboardProfileCount: 1)
         let persistedColor = RGBColor(r: 10, g: 20, b: 30)

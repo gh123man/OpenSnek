@@ -455,8 +455,6 @@ import OpenSnekCore
         if targetsSelectedDevice {
             editorController.setLiveUSBButtonProfileOverride(1, for: device)
             editorController.markButtonWorkspaceAppliedToLive(bindings: plan.buttonBindings, exactSource: nil)
-        } else {
-            editorController.persistSettingsSnapshot(plan.snapshot, device: device)
         }
         return true
     }
@@ -591,7 +589,11 @@ import OpenSnekCore
         suppressFastDpiAfterSuccessfulApplyIfNeeded(patch: context.patch, applyDeviceID: context.applyDeviceID, presentationDeviceID: presentationDeviceID)
         if let activeStage = context.patch.activeStage { clearPendingActiveStageSelection(matching: activeStage + 1, for: presentationDevice) }
         hydrateAfterSuccessfulApplyIfNeeded(merged, presentationDeviceID: presentationDeviceID, shouldHydrateEditableState: shouldHydrateEditableState, localEditsChangedDuringApply: localEditsChangedDuringApply)
-        persistSuccessfulApply(patch: context.patch, presentationDevice: presentationDevice, presentationDeviceID: presentationDeviceID, merged: merged, persistLightingZoneID: context.behavior.persistLightingZoneID)
+        persistSuccessfulApply(context, device: presentationDevice)
+        if deviceStore.selectedDeviceID == presentationDeviceID {
+            deviceStore.errorMessage = nil
+            deviceController.setTelemetryWarning(editorController.telemetryWarning(for: merged, device: presentationDevice), device: presentationDevice)
+        }
     }
 
     private func logSuccessfulApply(presentationDevice: MouseDevice, merged: MouseState, start: Date) {
@@ -620,12 +622,18 @@ import OpenSnekCore
         }
     }
 
-    private func persistSuccessfulApply(patch: DevicePatch, presentationDevice: MouseDevice, presentationDeviceID: String, merged: MouseState, persistLightingZoneID: String) {
+    private func persistSuccessfulApply(_ context: SuccessfulApplyContext, device presentationDevice: MouseDevice) {
+        let patch = context.patch
+        let persistLightingZoneID = context.behavior.persistLightingZoneID
         persistSuccessfulLightingPatch(patch, device: presentationDevice, usbLightingZoneID: persistLightingZoneID)
         if let buttonBinding = patch.buttonBinding {
             editorController.persistButtonBinding(buttonBinding, device: presentationDevice, profile: buttonBinding.persistentProfile)
             editorController.cachePersistedButtonBinding(buttonBinding, device: presentationDevice, profile: buttonBinding.persistentProfile)
         }
+        // During reconnect the editor can still show DPI carried over from the other transport.
+        // The saved snapshot is the input to every restore write, including button replay.
+        guard context.behavior.validSettingsRestoreRevision == nil else { return }
+        let presentationDeviceID = presentationDevice.id
         let preserveStoredLighting = patch.ledRGB == nil && patch.lightingEffect == nil
         let snapshotLightingZoneOverride = snapshotLightingZoneOverride(for: patch, device: presentationDevice, defaultZoneID: persistLightingZoneID)
         let suppressSingleSlotProfileSync = editorController.singleSlotProfileApplySyncSuppressedDeviceIDs.contains(presentationDeviceID)
@@ -638,11 +646,6 @@ import OpenSnekCore
             }
         }
         if !suppressSingleSlotProfileSync { editorController.persistSuccessfulPatchFieldsInSettingsSnapshot(patch: patch, device: presentationDevice, lightingZoneID: snapshotLightingZoneOverride ?? persistLightingZoneID) }
-
-        if deviceStore.selectedDeviceID == presentationDeviceID {
-            deviceStore.errorMessage = nil
-            deviceController.setTelemetryWarning(editorController.telemetryWarning(for: merged, device: presentationDevice), device: presentationDevice)
-        }
     }
 
     private func handleApplyFailure(_ error: Error, targetDevice: MouseDevice, patch: DevicePatch, start: Date, shouldSurfaceApplyFailure: Bool) {

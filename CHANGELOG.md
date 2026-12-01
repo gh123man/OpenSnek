@@ -22,6 +22,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Restore Last Profile now preserves each connection’s saved DPI stages when switching between Bluetooth and the USB receiver.
 - Sized the Polling Rate segmented picker to fit four-option profiles (such as 125/250/500/1000 Hz on wired Basilisk V4 HyperSpeed) without clipping while preserving alignment on three-option profiles.
 - Suspended runtime polling, software lighting rendering and USB heartbeats, and HID presence hardware refreshes while macOS displays are asleep, including when OpenSnek starts with the displays off. On wake, OpenSnek reconciles deferred device events, restores software lighting after a USB reconnect, and retries interrupted button reads. In-flight onboard lighting restoration can finish.
 - Stopped hardware polling, USB heartbeat probes, and Bluetooth fallback retries when macOS Input Monitoring permission is denied, and added a permission check before resuming after display or system sleep. Granting permission while the display sleeps takes effect on wake.
