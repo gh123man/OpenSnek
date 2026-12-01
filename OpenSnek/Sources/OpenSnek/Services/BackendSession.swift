@@ -286,7 +286,8 @@ struct CrossProcessClientPresence: Codable, Sendable {
 
 /// Defines backend state update values.
 enum BackendStateUpdate: Codable, Sendable {
-    case deviceList([MouseDevice], updatedAt: Date)
+    // Bluetooth presence identifies the reconnecting device. Older senders and USB use unscoped notifications.
+    case deviceList([MouseDevice], updatedAt: Date, reconnectedDeviceIDs: Set<String>? = nil)
     case deviceState(deviceID: String, state: MouseState, updatedAt: Date)
     case chargingChanged(deviceID: String, charging: Bool, updatedAt: Date)
     case dpiTransportStatus(deviceID: String, status: DpiUpdateTransportStatus, updatedAt: Date)

@@ -424,7 +424,7 @@ import OpenSnekCore
     private func handleBackendStateUpdate(_ update: BackendStateUpdate) async {
         guard !isTearingDown, isBackendReady else { return }
         switch update {
-        case .deviceList(let devices, let updatedAt): await deviceController.handleBackendDeviceListUpdate(devices, updatedAt: updatedAt)
+        case .deviceList(let devices, let updatedAt, let reconnectedDeviceIDs): await deviceController.handleBackendDeviceListUpdate(devices, updatedAt: updatedAt, reconnectedDeviceIDs: reconnectedDeviceIDs)
         case .snapshot(let snapshot):
             guard environment.usesRemoteServiceTransport else { return }
             deviceController.applyRemoteServiceSnapshot(snapshot)

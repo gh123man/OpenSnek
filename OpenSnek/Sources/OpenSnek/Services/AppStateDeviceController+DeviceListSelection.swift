@@ -72,7 +72,7 @@ import OpenSnekHardware
         }
     }
 
-    @discardableResult func applyDeviceList(_ listed: [MouseDevice], source: String, updatedAt: Date = Date()) -> Bool {
+    @discardableResult func applyDeviceList(_ listed: [MouseDevice], source: String, updatedAt: Date = Date(), reconnectedDeviceIDs: Set<String>? = nil) -> Bool {
         guard !isTearingDown else { return false }
         guard let editorController = optionalEditorController, let runtimeController = optionalRuntimeController else { return false }
         let sorted = listed.sorted { $0.product_name < $1.product_name }
@@ -124,10 +124,12 @@ import OpenSnekHardware
 
         if !environment.usesRemoteServiceTransport {
             let newlyVisibleIDs = newIDs.subtracting(previousIDs)
-            if !newlyVisibleIDs.isEmpty { armPendingSettingsRestore(for: newlyVisibleIDs) }
-            if source == "subscription", previousIDs == newIDs, !newIDs.isEmpty { armPendingSettingsRestore(for: newIDs) }
+            let stableReconnects = reconnectedDeviceIDs ?? (source == "subscription" && previousIDs == newIDs ? newIDs : [])
+            let reconnected = stableReconnects.intersection(previousIDs).intersection(newIDs)
+            armPendingSettingsRestore(for: newlyVisibleIDs.union(reconnected))
+            for id in reconnected.intersection(restoringSettingsDeviceIDs) { settingsRestoreRevisionByDeviceID[id, default: 0] += 1 }
+            if !reconnected.isEmpty { editorController.invalidateOnboardProfileState(for: reconnected) }
         }
-        if !environment.usesRemoteServiceTransport, source == "subscription", previousIDs == newIDs, !newIDs.isEmpty { editorController.invalidateOnboardProfileState(for: newIDs) }
 
         deviceStore.devices = sorted
         if let previousSelectedID, newIDs.contains(previousSelectedID) {

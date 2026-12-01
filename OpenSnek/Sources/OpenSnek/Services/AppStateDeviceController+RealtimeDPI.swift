@@ -372,6 +372,14 @@ import OpenSnekHardware
         defer {
             restoringSettingsDeviceIDs.remove(device.id)
             bumpSettingsRestoreRevision(for: device)
+            // A real reconnect can invalidate an in-flight write. Read the new connection's
+            // state (including its active onboard slot) even if the previous restore exited early.
+            if let nextGeneration = pendingSettingsRestoreGenerationByDeviceID[device.id], nextGeneration != pendingGeneration {
+                Task { @MainActor [weak self] in
+                    guard let self, pendingSettingsRestoreDeviceIDs.contains(device.id), pendingSettingsRestoreGenerationByDeviceID[device.id] == nextGeneration, let connected = deviceStore.devices.first(where: { $0.id == device.id }) else { return }
+                    await refreshState(for: connected)
+                }
+            }
         }
 
         if let baseProfile {
@@ -386,13 +394,12 @@ import OpenSnekHardware
             }
         } else if let restorePlan {
             guard await applyController.applyPersistedSettingsRestore(restorePlan, to: device) else { return }
+            guard pendingSettingsRestoreGenerationByDeviceID[device.id] == pendingGeneration else { return }
             editorController.markSingleSlotPersistedSettingsRestored(snapshot: restorePlan.snapshot, device: device)
         }
         if pendingSettingsRestoreGenerationByDeviceID[device.id] == pendingGeneration {
             pendingSettingsRestoreDeviceIDs.remove(device.id)
             await editorController.startPersistedSoftwareLightingOnConnectIfNeeded(for: device)
-        } else {
-            Task { @MainActor [weak self] in await self?.restorePersistedSettingsIfNeeded(for: device) }
         }
     }
 }

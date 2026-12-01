@@ -6,6 +6,54 @@ import OpenSnekHardware
 
 /// Exercises presence-driven hardware entry boundaries without opening HID or Bluetooth.
 final class LocalBridgeBackendPresenceSleepTests: XCTestCase {
+    @MainActor func testBluetoothConnectRunsBothScansAndRestoresOnce() async throws {
+        let fixture = try BluetoothRestoreFixture()
+        defer { fixture.cleanUp() }
+        let operations = PresenceHardwareOperations(devices: [fixture.device])
+        let presence = Self.backend(operations: operations)
+        await fixture.deliver(.connected, from: presence)
+        let counts = await operations.counts()
+        XCTAssertEqual(counts.discovery, 2)
+        await fixture.assertRestores(1)
+    }
+
+    @MainActor func testBluetoothDeviceFirstVisibleOnSecondScanRestoresOnce() async throws {
+        let fixture = try BluetoothRestoreFixture()
+        defer { fixture.cleanUp() }
+        let operations = PresenceHardwareOperations(devices: [])
+        let device = fixture.device
+        let presence = LocalBridgeBackend(client: BridgeClient(startHIDMonitoring: false), discoverDevices: { await operations.discover() }, prepareBluetoothControlConnection: { _ in true }, presenceRefreshDelay: { await operations.setDevices([device]) })
+        await fixture.deliver(.connected, from: presence)
+        let counts = await operations.counts()
+        XCTAssertEqual(counts.discovery, 2)
+        XCTAssertEqual(fixture.app.deviceStore.devices.map(\.id), [device.id])
+        await fixture.assertRestores(1)
+    }
+
+    @MainActor func testBluetoothSameIDReconnectDuringRestoreGetsOneFreshRestore() async throws { for remainsListed in [true, false] { try await checkReconnectDuringRestore(remainsListed: remainsListed) } }
+
+    @MainActor private func checkReconnectDuringRestore(remainsListed: Bool) async throws {
+        let fixture = try BluetoothRestoreFixture(holdFirstApply: true)
+        defer { fixture.cleanUp() }
+        let operations = PresenceHardwareOperations(devices: [fixture.device])
+        let presence = Self.backend(operations: operations)
+        let first = Task { await fixture.deliver(.connected, from: presence) }
+        try await waitForAppStateCondition { await fixture.hardware.applyCount() > 0 }
+
+        // A quick physical replug can leave the same ID in every discovery result.
+        if !remainsListed { await operations.setDevices([]) }
+        await fixture.deliver(.disconnected, from: presence)
+        await operations.setDevices([fixture.device])
+        await fixture.deliver(.connected, from: presence)
+        await fixture.hardware.releaseFirstApply()
+        await first.value
+        try await waitForAppStateCondition {
+            let started = await fixture.hardware.recordedPatches().filter { $0.dpiStages != nil }.count
+            return await MainActor.run { started >= 2 && !fixture.app.deviceController.isRestoringSettings(for: fixture.device) }
+        }
+        await fixture.assertRestores(2, completed: 1)
+    }
+
     func testReconnectWhileAsleepDefersDiscoveryAndWarmupUntilWakePoll() async throws {
         let device = Self.device()
         let operations = PresenceHardwareOperations(devices: [device])
@@ -239,6 +287,48 @@ final class LocalBridgeBackendPresenceSleepTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTFail("Presence work did not complete")
+    }
+}
+
+/// Feeds real presence scans through the restore controller with isolated settings and simulated hardware.
+@MainActor private struct BluetoothRestoreFixture {
+    let device = makeRefactorTestDevice(id: "bt-presence", transport: .bluetooth, serial: "bt-presence", onboardProfileCount: 1)
+    let hardware: AppStateRefactorStubBackend
+    let app: AppState
+    private let suite = "OpenSnekTests.bluetoothRestore.\(UUID().uuidString)"
+    private let defaults: UserDefaults
+
+    init(holdFirstApply: Bool = false) throws {
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let preferences = DevicePreferenceStore(defaults: defaults)
+        preferences.persistConnectBehavior(.restoreOpenSnekSettings, device: device)
+        preferences.persistDeviceSettingsSnapshot(makeRefactorSettingsSnapshot(color: RGBColor(r: 10, g: 20, b: 30)), device: device)
+        let state = makeRefactorTestState(device: device, telemetry: RefactorTestStateTelemetry(connection: "bluetooth", batteryPercent: 80, dpiValues: [1400], activeStage: 0))
+        hardware = AppStateRefactorStubBackend(devices: [device], stateByDeviceID: [device.id: state], holdFirstApply: holdFirstApply)
+        app = AppState(launchRole: .app, backend: hardware, autoStart: false, preferenceStore: preferences)
+    }
+
+    func cleanUp() { defaults.removePersistentDomain(forName: suite) }
+
+    func deliver(_ change: HIDDevicePresenceChangeKind, from presence: LocalBridgeBackend) async {
+        let updates = await presence.stateUpdates()
+        let event = HIDDevicePresenceEvent(deviceID: device.id, vendorID: device.vendor_id, productID: device.product_id, locationID: 1, transport: .bluetooth, change: change, observedAt: Date())
+        await presence.handleDevicePresenceEvent(event)
+        await presence.waitForPresenceWork()
+        // Mark the end of this callback's buffered updates so duplicate scans are counted deterministically.
+        await presence.updateCachedDevices([device], updatedAt: .distantFuture, publishUpdate: true)
+        for await update in updates {
+            guard case .deviceList(let devices, let updatedAt, let reconnects) = update else { continue }
+            if updatedAt == .distantFuture { break }
+            await app.deviceController.handleBackendDeviceListUpdate(devices, updatedAt: updatedAt, reconnectedDeviceIDs: reconnects)
+        }
+    }
+
+    func assertRestores(_ expected: Int, completed: Int? = nil, file: StaticString = #filePath, line: UInt = #line) async {
+        let patches = await hardware.recordedPatches()
+        XCTAssertEqual(patches.compactMap(\.dpiStages), Array(repeating: [900, 1800, 3600], count: expected), file: file, line: line)
+        XCTAssertEqual(patches.compactMap(\.buttonBinding).count, (completed ?? expected) * ButtonSlotDescriptor.defaults.count, file: file, line: line)
+        XCTAssertEqual(app.deviceStore.state?.dpi_stages.values, [900, 1800, 3600], file: file, line: line)
     }
 }
 

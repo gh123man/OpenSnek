@@ -551,14 +551,15 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
         devicePresenceRefreshTask?.cancel()
         devicePresenceRefreshTask = Task { [weak self] in
             guard let self, !Task.isCancelled else { return }
-            guard await self.refreshCachedDevicesAfterPresenceChange(observedAt: event.observedAt, event: event) else { return }
+            let firstScan = await self.refreshCachedDevicesAfterPresenceChange(observedAt: event.observedAt, event: event)
 
-            guard event.transport == .bluetooth, event.change == .connected else { return }
+            guard event.change == .connected, !Task.isCancelled else { return }
+            if firstScan == nil, await self.isHardwareAccessPaused { return }
 
             do { try await self.presenceRefreshDelay() } catch { return }
 
             guard !Task.isCancelled else { return }
-            await self.refreshCachedDevicesAfterPresenceChange(observedAt: Date(), event: event)
+            await self.refreshCachedDevicesAfterPresenceChange(observedAt: Date(), event: event, confirming: firstScan)
         }
     }
 
@@ -940,37 +941,42 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
 
     private func publishStateUpdate(_ update: BackendStateUpdate) { stateUpdatesStream.yield(update) }
 
-    @discardableResult private func refreshCachedDevicesAfterPresenceChange(observedAt: Date, event: HIDDevicePresenceEvent? = nil) async -> Bool {
+    @discardableResult private func refreshCachedDevicesAfterPresenceChange(observedAt: Date, event: HIDDevicePresenceEvent, confirming firstScan: [MouseDevice]? = nil) async -> [MouseDevice]? {
         guard !isHardwareAccessPaused else {
             needsPresenceRefresh = true
-            return false
+            return nil
         }
         do {
             let previousIDs = Set(cachedDevices.map(\.id))
             let devices = try await discoverDevices()
-            guard !Task.isCancelled else { return false }
-            updateCachedDevices(devices, updatedAt: observedAt, publishUpdate: true)
-            let bluetoothDevicesToWarm: [MouseDevice]
-            if let event, event.transport == .bluetooth, event.change == .connected, let eventDevice = devices.first(where: { $0.id == event.deviceID }) {
-                bluetoothDevicesToWarm = [eventDevice]
-            } else {
-                bluetoothDevicesToWarm = devices.filter { device in device.transport == .bluetooth && !previousIDs.contains(device.id) }
-            }
+            guard !Task.isCancelled else { return nil }
+            // A poll can change the cache between these scans. Publish if either view needs updating.
+            let inventory = Set(devices)
+            let publishList = firstScan.map { Set($0) != inventory || Set(cachedDevices) != inventory } ?? true
+            let newBluetoothConnection = event.transport == .bluetooth && event.change == .connected && firstScan?.contains(where: { $0.id == event.deviceID }) != true
+            // Only the initial connect notification can signal a replug with the same visible ID.
+            // Devices appearing on the follow-up are restored through ordinary list additions.
+            let reconnectedIDs: Set<String> = event.change == .connected && firstScan == nil ? [event.deviceID] : []
+            updateCachedDevices(devices, updatedAt: observedAt, publishUpdate: publishList, reconnectedDeviceIDs: event.transport == .bluetooth ? reconnectedIDs : nil)
+            let bluetoothDevicesToWarm = devices.filter { $0.transport == .bluetooth && (!previousIDs.contains($0.id) || (newBluetoothConnection && $0.id == event.deviceID)) }
             scheduleBluetoothWarmups(for: bluetoothDevicesToWarm)
             for device in bluetoothDevicesToWarm { promoteReconnectSeedIfAvailable(deviceID: device.id, updatedAt: observedAt) }
             publishSnapshotIfService()
-        } catch { AppLog.warning("Backend", "device presence refresh failed: \(error.localizedDescription)") }
-        return true
+            return devices
+        } catch {
+            AppLog.warning("Backend", "device presence refresh failed: \(error.localizedDescription)")
+            return nil
+        }
     }
 
-    func updateCachedDevices(_ devices: [MouseDevice], updatedAt: Date, publishUpdate: Bool) {
+    func updateCachedDevices(_ devices: [MouseDevice], updatedAt: Date, publishUpdate: Bool, reconnectedDeviceIDs: Set<String>? = nil) {
         let previousIDs = Set(cachedDevices.map(\.id))
         let nextIDs = Set(devices.map(\.id))
         purgeCaches(forRemovedDeviceIDs: previousIDs.subtracting(nextIDs))
         cachedDevices = devices
         cachedDevicesAt = updatedAt
         refreshSoftwareLightingBatteryPercents()
-        if publishUpdate { publishStateUpdate(.deviceList(devices, updatedAt: updatedAt)) }
+        if publishUpdate { publishStateUpdate(.deviceList(devices, updatedAt: updatedAt, reconnectedDeviceIDs: reconnectedDeviceIDs)) }
         resumeSuspendedSoftwareLighting(for: devices)
     }
 

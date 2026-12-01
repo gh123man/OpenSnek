@@ -4,11 +4,11 @@ import OpenSnekHardware
 
 /// Adds remote updates behavior to `AppStateDeviceController`.
 @MainActor extension AppStateDeviceController {
-    func handleBackendDeviceListUpdate(_ listed: [MouseDevice], updatedAt: Date = Date()) async {
+    func handleBackendDeviceListUpdate(_ listed: [MouseDevice], updatedAt: Date = Date(), reconnectedDeviceIDs: Set<String>? = nil) async {
         guard !isTearingDown else { return }
         guard !environment.usesRemoteServiceTransport else { return }
         let previousIDs = Set(deviceStore.devices.map(\.id))
-        _ = applyDeviceList(listed, source: "subscription", updatedAt: updatedAt)
+        _ = applyDeviceList(listed, source: "subscription", updatedAt: updatedAt, reconnectedDeviceIDs: reconnectedDeviceIDs)
         guard !listed.isEmpty else { return }
         let prioritizedDeviceIDs = listed.filter { $0.transport == .bluetooth && !previousIDs.contains($0.id) }.map(\.id)
         await refreshAllDeviceStates(prioritizing: prioritizedDeviceIDs)
