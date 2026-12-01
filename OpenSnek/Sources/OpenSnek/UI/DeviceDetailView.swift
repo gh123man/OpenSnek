@@ -45,19 +45,17 @@ struct DeviceDetailView: View {
     private var isLightingOnlyDevice: Bool { detailSections == [.lighting] }
 
     private func detailCardWithLayout(for section: DetailSection) -> some View {
-        detailCard(for: section).layoutValue(key: PreferredDetailColumnLayoutKey.self, value: preferredColumn(for: section)).layoutValue(key: DetailCardMaxWidthLayoutKey.self, value: isLightingOnlyDevice || section == .buttonRemap ? detailContentMaxWidth : detailCardMaxWidth)
+        detailCard(for: section).layoutValue(key: PreferredDetailColumnLayoutKey.self, value: section == .buttonRemap ? 1 : 0).layoutValue(key: DetailCardMaxWidthLayoutKey.self, value: isLightingOnlyDevice || section == .buttonRemap ? detailContentMaxWidth : detailCardMaxWidth)
     }
 
     private var detailSections: [DetailSection] {
         var sections: [DetailSection] = []
         if state.capabilities.dpi_stages { sections.append(.dpiStages) }
-        if editorStore.showsConnectBehaviorCard { sections.append(.onConnect) }
-        if selected.showsLightingControls, state.capabilities.lighting { sections.append(.lighting) }
-        if state.capabilities.power_management { sections.append(.powerManagement) }
-        if selected.transport != .bluetooth, state.capabilities.poll_rate { sections.append(.pollRate) }
-        if selected.supportsLowBatteryThresholdControls, state.low_battery_threshold_raw != nil { sections.append(.lowBatteryThreshold) }
-        if selected.transport != .bluetooth, state.scroll_mode != nil || state.scroll_acceleration != nil || state.scroll_smart_reel != nil { sections.append(.scrollControls) }
         if state.capabilities.button_remap { sections.append(.buttonRemap) }
+        if selected.showsLightingControls, state.capabilities.lighting { sections.append(.lighting) }
+        let settings = DeviceSettingsGroup.available(for: selected, state: state)
+        if !settings.isEmpty { sections.append(.deviceSettings(settings)) }
+        if editorStore.showsConnectBehaviorCard { sections.append(.onConnect) }
         return sections
     }
 
@@ -66,23 +64,13 @@ struct DeviceDetailView: View {
         case .dpiStages: DpiStagesCard(editorStore: editorStore)
         case .onConnect: OnConnectBehaviorCard(editorStore: editorStore)
         case .lighting: LightingCard(editorStore: editorStore, selected: selected, swatches: swatches, isLightingOnly: isLightingOnlyDevice).zIndex(1)
-        case .pollRate: PollRateCard(editorStore: editorStore)
-        case .powerManagement: SleepTimeoutCard(editorStore: editorStore)
-        case .lowBatteryThreshold: LowBatteryThresholdCard(editorStore: editorStore)
-        case .scrollControls: ScrollControlsCard(editorStore: editorStore, state: state)
+        case .deviceSettings(let groups): DeviceSettingsCard(editorStore: editorStore, groups: groups)
         case .buttonRemap: ButtonMappingTableCard(deviceStore: deviceStore, editorStore: editorStore, title: "Buttons")
         }
     }
 
     private func detailContentWidth(for availableWidth: CGFloat) -> CGFloat { min(max(availableWidth - (horizontalPadding * 2), 0), detailContentMaxWidth) }
 
-    private func preferredColumn(for section: DetailSection) -> Int {
-        if isLightingOnlyDevice { return 0 }
-        switch section {
-        case .lighting, .buttonRemap: return 1
-        default: return 0
-        }
-    }
 }
 
 /// Defines detail section values.
@@ -90,10 +78,7 @@ private enum DetailSection: Hashable {
     case dpiStages
     case onConnect
     case lighting
-    case pollRate
-    case powerManagement
-    case lowBatteryThreshold
-    case scrollControls
+    case deviceSettings([DeviceSettingsGroup])
     case buttonRemap
 }
 

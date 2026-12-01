@@ -21,9 +21,9 @@ final class PollRateHappyPathUITests: OpenSnekHardwareUITestCase {
         XCTAssertTrue(statusBadge.waitForExistence(timeout: 1), "Device status badge did not appear")
         assertElementText(statusBadge, equals: "Connected", context: "device status")
 
-        let pollRateCard = app.descendants(matching: .any)["poll-rate-card"]
-        XCTAssertTrue(pollRateCard.waitForExistence(timeout: 1), "Polling-rate card did not appear")
-        scrollElementToVisible(pollRateCard)
+        let settingsCard = app.descendants(matching: .any)["device-settings-card"]
+        XCTAssertTrue(settingsCard.waitForExistence(timeout: 1), "Device Settings card did not appear")
+        scrollElementToVisible(settingsCard)
 
         let pollRatePicker = app.descendants(matching: .any)["poll-rate-picker"]
         XCTAssertTrue(pollRatePicker.waitForExistence(timeout: 1), "Polling-rate picker did not appear")

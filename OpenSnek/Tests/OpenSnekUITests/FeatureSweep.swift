@@ -20,8 +20,8 @@ final class FeatureSweep {
         let appReadyDeadline: TimeInterval
         let actionDeadline: TimeInterval
         let expectedSelectedDeviceName: String?
-        let expectedCards: [String]
-        let absentCards: [String]
+        let expectedElements: [String]
+        let absentElements: [String]
         let features: [Feature]
         let assertUSBPollRateCommand: Bool
         let buttonTurboCandidateSlots: [Int]
@@ -115,14 +115,14 @@ final class FeatureSweep {
     }
 
     private func assertFeatureSurface() throws {
-        for identifier in configuration.expectedCards {
+        for identifier in configuration.expectedElements {
             let element = testCase.app.descendants(matching: .any)[identifier]
-            XCTAssertTrue(element.waitForExistence(timeout: 2), "Missing feature card \(identifier)")
+            XCTAssertTrue(element.waitForExistence(timeout: 2), "Missing feature element \(identifier)")
         }
 
-        for identifier in configuration.absentCards {
+        for identifier in configuration.absentElements {
             let element = testCase.app.descendants(matching: .any)[identifier]
-            XCTAssertFalse(element.waitForExistence(timeout: 0.5), "Unexpected unsupported feature card \(identifier)")
+            XCTAssertFalse(element.waitForExistence(timeout: 0.5), "Unexpected unsupported feature element \(identifier)")
         }
     }
 
@@ -582,21 +582,22 @@ final class FeatureSweep {
 /// Adds scoped helpers for `FeatureSweep.Configuration`.
 extension FeatureSweep.Configuration {
     static let v3XUSB = FeatureSweep.Configuration(
-        appReadyDeadline: 10, actionDeadline: 3, expectedSelectedDeviceName: "Razer Basilisk V3 X HyperSpeed", expectedCards: ["dpi-stages-card", "lighting-card", "power-management-card", "poll-rate-card", "low-battery-threshold-card", "button-mapping-card"],
-        absentCards: ["onboard-profile-pill-button", "scroll-controls-card"], features: [.dpiStageSelection, .dpiValue, .lightingBrightness, .pollRate, .sleepTimeout, .lowBatteryThreshold, .buttonMapping], assertUSBPollRateCommand: true, buttonTurboCandidateSlots: [1, 2, 3, 4, 5, 9, 10, 96])
+        appReadyDeadline: 10, actionDeadline: 3, expectedSelectedDeviceName: "Razer Basilisk V3 X HyperSpeed", expectedElements: ["dpi-stages-card", "lighting-card", "device-settings-card", "sleep-timeout-slider", "poll-rate-picker", "low-battery-threshold-slider", "button-mapping-card"],
+        absentElements: ["onboard-profile-pill-button", "scroll-mode-picker", "scroll-acceleration-toggle", "scroll-smart-reel-toggle"], features: [.dpiStageSelection, .dpiValue, .lightingBrightness, .pollRate, .sleepTimeout, .lowBatteryThreshold, .buttonMapping], assertUSBPollRateCommand: true,
+        buttonTurboCandidateSlots: [1, 2, 3, 4, 5, 9, 10, 96])
 
-    private static let v3XBluetoothAbsentCards = ["onboard-profile-pill-button", "poll-rate-card", "low-battery-threshold-card", "scroll-controls-card"]
+    private static let v3XBluetoothAbsentElements = ["onboard-profile-pill-button", "poll-rate-picker", "low-battery-threshold-slider", "scroll-mode-picker", "scroll-acceleration-toggle", "scroll-smart-reel-toggle"]
 
     static let v3XBluetooth = FeatureSweep.Configuration(
-        appReadyDeadline: 15, actionDeadline: 5, expectedSelectedDeviceName: nil, expectedCards: ["dpi-stages-card", "lighting-card", "power-management-card", "button-mapping-card"], absentCards: v3XBluetoothAbsentCards, features: [.dpiValue, .lightingBrightness, .sleepTimeout, .buttonMapping],
-        assertUSBPollRateCommand: false, buttonTurboCandidateSlots: [1, 2, 3, 4, 5, 9, 10, 96])
+        appReadyDeadline: 15, actionDeadline: 5, expectedSelectedDeviceName: nil, expectedElements: ["dpi-stages-card", "lighting-card", "device-settings-card", "sleep-timeout-slider", "button-mapping-card"], absentElements: v3XBluetoothAbsentElements,
+        features: [.dpiValue, .lightingBrightness, .sleepTimeout, .buttonMapping], assertUSBPollRateCommand: false, buttonTurboCandidateSlots: [1, 2, 3, 4, 5, 9, 10, 96])
 
     static let v3ProUSB = FeatureSweep.Configuration(
         appReadyDeadline: 10, actionDeadline: 3, expectedSelectedDeviceName: "Razer Basilisk V3 Pro",
-        expectedCards: ["dpi-stages-card", "onboard-profile-pill-button", "lighting-card", "power-management-card", "poll-rate-card", "low-battery-threshold-card", "scroll-controls-card", "button-mapping-card"], absentCards: [],
-        features: [.onboardProfiles, .dpiStageSelection, .lightingBrightness, .pollRate, .sleepTimeout, .lowBatteryThreshold, .scrollControls, .buttonMapping], assertUSBPollRateCommand: true, buttonTurboCandidateSlots: [1, 2, 3, 4, 5, 9, 10, 15, 52, 53, 106])
+        expectedElements: ["dpi-stages-card", "onboard-profile-pill-button", "lighting-card", "device-settings-card", "sleep-timeout-slider", "poll-rate-picker", "low-battery-threshold-slider", "scroll-mode-picker", "scroll-acceleration-toggle", "scroll-smart-reel-toggle", "button-mapping-card"],
+        absentElements: [], features: [.onboardProfiles, .dpiStageSelection, .lightingBrightness, .pollRate, .sleepTimeout, .lowBatteryThreshold, .scrollControls, .buttonMapping], assertUSBPollRateCommand: true, buttonTurboCandidateSlots: [1, 2, 3, 4, 5, 9, 10, 15, 52, 53, 106])
 
     static let v3ProBluetooth = FeatureSweep.Configuration(
-        appReadyDeadline: 15, actionDeadline: 5, expectedSelectedDeviceName: nil, expectedCards: ["dpi-stages-card", "onboard-profile-pill-button", "lighting-card", "button-mapping-card"], absentCards: ["poll-rate-card", "low-battery-threshold-card", "scroll-controls-card"],
-        features: [.onboardProfiles, .dpiValue, .lightingBrightness, .buttonMapping], assertUSBPollRateCommand: false, buttonTurboCandidateSlots: [])
+        appReadyDeadline: 15, actionDeadline: 5, expectedSelectedDeviceName: nil, expectedElements: ["dpi-stages-card", "onboard-profile-pill-button", "lighting-card", "button-mapping-card"],
+        absentElements: ["poll-rate-picker", "low-battery-threshold-slider", "scroll-mode-picker", "scroll-acceleration-toggle", "scroll-smart-reel-toggle"], features: [.onboardProfiles, .dpiValue, .lightingBrightness, .buttonMapping], assertUSBPollRateCommand: false, buttonTurboCandidateSlots: [])
 }

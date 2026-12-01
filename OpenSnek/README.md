@@ -366,11 +366,11 @@ Then validate in app:
 Use this after UI/control changes:
 
 1. Poll visibility:
-- Connect over Bluetooth and verify poll-rate stat/card is hidden.
-- Connect over USB/dongle and verify poll-rate stat/card is shown and writable.
+- Connect over Bluetooth and verify the polling rate control is hidden.
+- Connect over USB/dongle and verify the polling rate control in Device Settings is shown and writable on supported devices.
 
 2. Power management:
-- Confirm `Power Management` card appears.
+- Confirm the Power group in Device Settings shows the sleep timeout.
 - Change sleep timeout and confirm write/readback in logs (`sleep=` patch + updated state).
 
 3. Lighting hero controls:

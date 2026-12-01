@@ -37,6 +37,25 @@ struct Card<Content: View>: View {
     }
 }
 
+/// Groups compact device controls under a shared heading with inset row dividers.
+struct DeviceControlGroup<Item: Identifiable, Row: View>: View {
+    let title: String
+    let items: [Item]
+    @ViewBuilder let row: (Item) -> Row
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).padding(.leading, 2).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(items) { item in
+                    if item.id != items.first?.id { Divider().padding(.horizontal, 12) }
+                    row(item)
+                }
+            }.background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+        }
+    }
+}
+
 /// Renders the color swatch button UI.
 struct ColorSwatchButton: View {
     let color: Color

@@ -15,6 +15,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- The Device Settings card groups sleep timeout, low battery threshold, polling rate, and scroll controls in the same compact rows as button assignments. In wide windows, Lighting sits between DPI Stages and Device Settings on the left, with Buttons on the right. In narrow windows, Buttons follows DPI Stages.
 - The Buttons card omits the unsupported-button notice. When a USB receiver is connected and its mouse is offline, the device header stays visible and connection diagnostics are collapsed under **Connection details**.
 - On multi-slot mice, slot 1 shows **Base Profile** with **Use Device Settings**. With **Restore Last Profile**, you can rename its restore copy on this Mac. Other assigned slots keep their onboard names.
 - The Buttons card shows each assignment in a compact row, with shaded groups by location and icons for the physical button and assigned mouse action. Select a button to edit its binding, shortcut, DPI clutch, or Turbo settings in a two-column sheet.

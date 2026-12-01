@@ -41,134 +41,156 @@ struct OnConnectBehaviorCard: View {
     }
 }
 
-/// Renders the poll rate card UI.
-struct PollRateCard: View {
-    let editorStore: EditorStore
+/// Lists the settings exposed by the selected device and transport.
+struct DeviceSettingsGroup: Hashable {
+    let title: String
+    let settings: [DeviceSetting]
 
-    var body: some View {
-        Card(title: "Polling Rate", accessibilityIdentifier: "poll-rate-card") {
-            LabeledControlRow(title: "Rate") {
-                Picker("Rate", selection: Binding(get: { editorStore.editablePollRate }, set: { editorStore.editablePollRate = $0 })) { ForEach(editorStore.supportedPollRates, id: \.self) { rate in Text("\(rate) Hz").tag(rate).accessibilityIdentifier("poll-rate-option-\(rate)") } }.labelsHidden()
-                    .pickerStyle(.segmented).fixedSize(horizontal: true, vertical: false).frame(minWidth: 220, alignment: .trailing).accessibilityLabel("Polling Rate").accessibilityIdentifier("poll-rate-picker")
-            }
-        }.onChange(of: editorStore.editablePollRate) { _, _ in editorStore.scheduleAutoApplyPollRate() }
+    static func available(for device: MouseDevice, state: MouseState) -> [Self] {
+        var groups: [Self] = []
+        var power: [DeviceSetting] = []
+        if state.capabilities.power_management { power.append(.sleepTimeout) }
+        if device.supportsLowBatteryThresholdControls, state.low_battery_threshold_raw != nil { power.append(.lowBatteryThreshold) }
+        if !power.isEmpty { groups.append(Self(title: "Power", settings: power)) }
+
+        guard device.transport != .bluetooth else { return groups }
+        if state.capabilities.poll_rate { groups.append(Self(title: "Performance", settings: [.pollRate])) }
+
+        var scroll: [DeviceSetting] = []
+        if state.scroll_mode != nil { scroll.append(.wheelMode) }
+        if state.scroll_acceleration != nil { scroll.append(.acceleration) }
+        if state.scroll_smart_reel != nil { scroll.append(.smartReel) }
+        if !scroll.isEmpty { groups.append(Self(title: "Scrolling", settings: scroll)) }
+        return groups
     }
 }
 
-/// Renders the sleep timeout card UI.
-struct SleepTimeoutCard: View {
+/// Describes each inline device setting.
+enum DeviceSetting: String, Identifiable {
+    case sleepTimeout = "Sleep timeout"
+    case lowBatteryThreshold = "Low battery threshold"
+    case pollRate = "Polling rate"
+    case wheelMode = "Wheel mode"
+    case acceleration = "Acceleration"
+    case smartReel = "Smart Reel"
+
+    var id: Self { self }
+
+    var symbol: String {
+        switch self {
+        case .sleepTimeout: "moon.zzz"
+        case .lowBatteryThreshold: "battery.25percent"
+        case .pollRate: "waveform.path.ecg"
+        case .wheelMode: "computermouse"
+        case .acceleration: "speedometer"
+        case .smartReel: "arrow.triangle.2.circlepath"
+        }
+    }
+}
+
+/// Renders supported power, performance and scroll controls in grouped rows.
+struct DeviceSettingsCard: View {
     let editorStore: EditorStore
+    let groups: [DeviceSettingsGroup]
 
-    var body: some View {
-        Card(title: "Power Management", accessibilityIdentifier: "power-management-card") {
-            HStack {
-                Text("Sleep timeout").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.85))
-                Spacer()
-                Text(formatTimeout(editorStore.editableSleepTimeout)).font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(.white)
+    var body: some View { Card(title: "Device Settings", accessibilityIdentifier: "device-settings-card") { VStack(alignment: .leading, spacing: 16) { ForEach(groups, id: \.title) { group in DeviceControlGroup(title: group.title, items: group.settings, row: settingRow) } } } }
+
+    private func settingRow(_ setting: DeviceSetting) -> some View {
+        let label = HStack(spacing: 8) {
+            Image(systemName: setting.symbol).foregroundStyle(.secondary).frame(width: 18).accessibilityHidden(true)
+            Text(setting.rawValue).fontWeight(.medium)
+        }.fixedSize()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                label
+                Spacer(minLength: 0)
+                control(for: setting)
             }
+            VStack(alignment: .leading, spacing: 5) {
+                label
+                control(for: setting)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }.font(.system(size: 13)).padding(.horizontal, 12).padding(.vertical, 5).frame(minHeight: 34)
+    }
 
+    @ViewBuilder private func control(for setting: DeviceSetting) -> some View {
+        switch setting {
+        case .sleepTimeout: sleepTimeout
+        case .lowBatteryThreshold: lowBatteryThreshold
+        case .pollRate: pollRate
+        case .wheelMode: wheelMode
+        case .acceleration:
+            Toggle(
+                "Acceleration",
+                isOn: Binding(
+                    get: { editorStore.editableScrollAcceleration },
+                    set: {
+                        editorStore.editableScrollAcceleration = $0
+                        editorStore.scheduleAutoApplyScrollAcceleration()
+                    })
+            ).labelsHidden().toggleStyle(.switch).accessibilityIdentifier("scroll-acceleration-toggle")
+        case .smartReel:
+            Toggle(
+                "Smart Reel",
+                isOn: Binding(
+                    get: { editorStore.editableScrollSmartReel },
+                    set: {
+                        editorStore.editableScrollSmartReel = $0
+                        editorStore.scheduleAutoApplyScrollSmartReel()
+                    })
+            ).labelsHidden().toggleStyle(.switch).accessibilityIdentifier("scroll-smart-reel-toggle")
+        }
+    }
+
+    private var sleepTimeout: some View {
+        let seconds = max(0, editorStore.editableSleepTimeout)
+        let value = "\(seconds / 60)m \(String(format: "%02d", seconds % 60))s"
+        return HStack(spacing: 8) {
             Slider(
                 value: Binding(
                     get: { Double(editorStore.editableSleepTimeout) },
-                    set: { newValue in
-                        let quantized = Int(round(newValue / 15.0) * 15.0)
-                        editorStore.editableSleepTimeout = max(60, min(900, quantized))
+                    set: {
+                        editorStore.editableSleepTimeout = max(60, min(900, Int(round($0 / 15) * 15)))
                         editorStore.scheduleAutoApplySleepTimeout()
                     }), in: 60...900
-            ).accessibilityIdentifier("sleep-timeout-slider")
-        }
+            ).accessibilityLabel("Sleep timeout").accessibilityValue(value).accessibilityIdentifier("sleep-timeout-slider")
+            Text(value).monospacedDigit().fixedSize()
+        }.frame(minWidth: 150, maxWidth: 220)
     }
 
-    private func formatTimeout(_ seconds: Int) -> String {
-        let clamped = max(0, seconds)
-        let mins = clamped / 60
-        let secs = clamped % 60
-        return "\(mins)m \(String(format: "%02d", secs))s"
-    }
-}
-
-/// Renders the low battery threshold card UI.
-struct LowBatteryThresholdCard: View {
-    let editorStore: EditorStore
-
-    var body: some View {
-        Card(title: "Low Battery Threshold", accessibilityIdentifier: "low-battery-threshold-card") {
-            HStack {
-                Text("Threshold").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.82))
-                Spacer()
-                let raw = max(0x0C, min(0x3F, editorStore.editableLowBatteryThresholdRaw))
-                Text("~\(approxPercent(raw))%").font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(.white)
-            }
-
+    private var lowBatteryThreshold: some View {
+        let raw = max(0x0C, min(0x3F, editorStore.editableLowBatteryThresholdRaw))
+        let percent = BatteryPresentation.approximateThresholdPercent(raw: raw) ?? 5
+        return HStack(spacing: 8) {
             Slider(
                 value: Binding(
-                    get: { Double(max(0x0C, min(0x3F, editorStore.editableLowBatteryThresholdRaw))) },
-                    set: { newValue in
-                        editorStore.editableLowBatteryThresholdRaw = max(0x0C, min(0x3F, Int(round(newValue))))
+                    get: { Double(raw) },
+                    set: {
+                        editorStore.editableLowBatteryThresholdRaw = max(0x0C, min(0x3F, Int(round($0))))
                         editorStore.scheduleAutoApplyLowBatteryThreshold()
                     }), in: Double(0x0C)...Double(0x3F)
-            ).accessibilityIdentifier("low-battery-threshold-slider")
-
-            Text("Approximate warning level").hintTextStyle()
-        }
+            ).accessibilityLabel("Low battery threshold").accessibilityValue("Approximately \(percent) percent").accessibilityIdentifier("low-battery-threshold-slider")
+            Text("~\(percent)%").monospacedDigit().fixedSize()
+        }.frame(minWidth: 150, maxWidth: 220)
     }
 
-    private func approxPercent(_ raw: Int) -> Int { BatteryPresentation.approximateThresholdPercent(raw: raw) ?? 5 }
-}
+    private var pollRate: some View {
+        Picker("Polling Rate", selection: Binding(get: { editorStore.editablePollRate }, set: { editorStore.editablePollRate = $0 })) { ForEach(editorStore.supportedPollRates, id: \.self) { rate in Text("\(rate) Hz").tag(rate).accessibilityIdentifier("poll-rate-option-\(rate)") } }.labelsHidden()
+            .pickerStyle(.segmented).fixedSize(horizontal: true, vertical: false).accessibilityIdentifier("poll-rate-picker").onChange(of: editorStore.editablePollRate) { _, _ in editorStore.scheduleAutoApplyPollRate() }
+    }
 
-/// Renders the scroll controls card UI.
-struct ScrollControlsCard: View {
-    let editorStore: EditorStore
-    let state: MouseState
-
-    var body: some View {
-        Card(title: "Scroll Controls", accessibilityIdentifier: "scroll-controls-card") {
-            VStack(alignment: .leading, spacing: 12) {
-                if state.scroll_mode != nil {
-                    LabeledControlRow(title: "Wheel") {
-                        Picker(
-                            "Wheel",
-                            selection: Binding(
-                                get: { editorStore.editableScrollMode },
-                                set: {
-                                    editorStore.editableScrollMode = ($0 == 1 ? 1 : 0)
-                                    editorStore.scheduleAutoApplyScrollMode()
-                                })
-                        ) {
-                            Text("Tactile").tag(0)
-                            Text("Free Spin").tag(1)
-                        }.labelsHidden().pickerStyle(.segmented).frame(width: 220, alignment: .trailing).accessibilityIdentifier("scroll-mode-picker")
-                    }
-                }
-
-                if state.scroll_acceleration != nil {
-                    LabeledControlRow(title: "Acceleration") {
-                        Toggle(
-                            "Acceleration",
-                            isOn: Binding(
-                                get: { editorStore.editableScrollAcceleration },
-                                set: {
-                                    editorStore.editableScrollAcceleration = $0
-                                    editorStore.scheduleAutoApplyScrollAcceleration()
-                                })
-                        ).labelsHidden().toggleStyle(.switch).controlSize(.regular).accessibilityIdentifier("scroll-acceleration-toggle")
-                    }
-                }
-
-                if state.scroll_smart_reel != nil {
-                    LabeledControlRow(title: "Smart Reel") {
-                        Toggle(
-                            "Smart Reel",
-                            isOn: Binding(
-                                get: { editorStore.editableScrollSmartReel },
-                                set: {
-                                    editorStore.editableScrollSmartReel = $0
-                                    editorStore.scheduleAutoApplyScrollSmartReel()
-                                })
-                        ).labelsHidden().toggleStyle(.switch).controlSize(.regular).accessibilityIdentifier("scroll-smart-reel-toggle")
-                    }
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-        }
+    private var wheelMode: some View {
+        Picker(
+            "Wheel mode",
+            selection: Binding(
+                get: { editorStore.editableScrollMode },
+                set: {
+                    editorStore.editableScrollMode = $0 == 1 ? 1 : 0
+                    editorStore.scheduleAutoApplyScrollMode()
+                })
+        ) {
+            Text("Tactile").tag(0)
+            Text("Free Spin").tag(1)
+        }.labelsHidden().pickerStyle(.segmented).frame(width: 180).accessibilityIdentifier("scroll-mode-picker")
     }
 }

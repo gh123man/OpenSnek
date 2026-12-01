@@ -21,21 +21,7 @@ struct ButtonMappingTableCard: View {
     }
 
     var body: some View {
-        Card(title: title, accessibilityIdentifier: "button-mapping-card") {
-            VStack(alignment: .leading, spacing: 16) {
-                ForEach(sections, id: \.title) { section in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(section.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).padding(.leading, 2).accessibilityAddTraits(.isHeader)
-                        VStack(spacing: 0) {
-                            ForEach(section.slots) { slot in
-                                if slot.id != section.slots.first?.id { Divider().padding(.horizontal, 12) }
-                                bindingRow(slot)
-                            }
-                        }.background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
-                    }
-                }
-            }
-        }.sheet(item: $edit) { request in
+        Card(title: title, accessibilityIdentifier: "button-mapping-card") { VStack(alignment: .leading, spacing: 16) { ForEach(sections, id: \.title) { section in DeviceControlGroup(title: section.title, items: section.slots, row: bindingRow) } } }.sheet(item: $edit) { request in
             ButtonBindingSheet(slot: request.slot, original: request.original, profileID: editorStore.selectedDeviceProfileID, supportsModifierChords: deviceStore.selectedDevice?.transport.supportsHIDBackedControls == true) { draft in
                 if isCurrent(request) { editorStore.saveButtonBinding(draft, for: request.slot.slot) }
             }
@@ -461,21 +447,5 @@ private struct ProfileActionPanelShape: Shape {
         path.addQuadCurve(to: CGPoint(x: bodyMinX + radius, y: rect.minY), control: CGPoint(x: bodyMinX, y: rect.minY))
         path.closeSubpath()
         return path
-    }
-}
-
-/// Renders the labeled control row UI.
-struct LabeledControlRow<Control: View>: View {
-    let title: String
-    @ViewBuilder let control: () -> Control
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Text(title).font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.82))
-
-            Spacer(minLength: 12)
-
-            control().frame(maxWidth: .infinity, alignment: .trailing)
-        }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
