@@ -18,7 +18,11 @@ final class RemoteServiceBootstrapTests: XCTestCase {
         try await host.start()
         defer { host.stop() }
 
-        let appState = await Self.startClientWithAwakeDisplay(suiteName: suiteName)
+        let coordinator = await MainActor.run { BackgroundServiceCoordinator(defaults: UserDefaults(suiteName: suiteName)!) }
+        let appState = await MainActor.run { AppState(launchRole: .app, serviceCoordinator: coordinator, autoStart: false) }
+
+        await MainActor.run { appState.environment.lastReleaseUpdateCheckAt = Date() }
+        await appState.runtimeStore.start()
 
         let selectedDeviceID = await MainActor.run { appState.deviceStore.selectedDeviceID }
         let selectedBattery = await MainActor.run { appState.deviceStore.state?.battery_percent }
@@ -40,7 +44,11 @@ final class RemoteServiceBootstrapTests: XCTestCase {
         try await host.start()
         defer { host.stop() }
 
-        let appState = await Self.startClientWithAwakeDisplay(suiteName: suiteName)
+        let coordinator = await MainActor.run { BackgroundServiceCoordinator(defaults: UserDefaults(suiteName: suiteName)!) }
+        let appState = await MainActor.run { AppState(launchRole: .app, serviceCoordinator: coordinator, autoStart: false) }
+
+        await MainActor.run { appState.environment.lastReleaseUpdateCheckAt = Date() }
+        await appState.runtimeStore.start()
 
         let snapshotUpdatedAt = Date().addingTimeInterval(1)
         let updatedState = makeSnapshotState(device: RemoteBootstrapServiceBackend.device, connection: "bluetooth", batteryPercent: 79, dpiValues: [1000, 2000, 3000], activeStage: 2)
@@ -52,15 +60,6 @@ final class RemoteServiceBootstrapTests: XCTestCase {
         let selectedBattery = await MainActor.run { appState.deviceStore.state?.battery_percent }
         XCTAssertEqual(selectedDpi, 3000)
         XCTAssertEqual(selectedBattery, 79)
-    }
-
-    @MainActor private static func startClientWithAwakeDisplay(suiteName: String) async -> AppState {
-        let coordinator = BackgroundServiceCoordinator(defaults: UserDefaults(suiteName: suiteName)!)
-        let appState = AppState(launchRole: .app, serviceCoordinator: coordinator, autoStart: false)
-        appState.runtimeController.installPowerObservers(displaysAreAsleep: { false })
-        appState.environment.lastReleaseUpdateCheckAt = Date()
-        await appState.runtimeStore.start()
-        return appState
     }
 
     private func waitUntil(timeout: TimeInterval = 2.0, pollInterval: UInt64 = 20_000_000, condition: @escaping @Sendable () async -> Bool) async throws {
