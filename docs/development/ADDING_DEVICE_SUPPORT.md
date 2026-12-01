@@ -112,7 +112,12 @@ a transcript genuinely proves a claim; that remains a review responsibility.
 ./OpenSnek/scripts/check_device_validation.sh
 ```
 
-Keep `docs/DEVICE_SUPPORT.md`, affected protocol docs, and the root README aligned. Open
+Keep `docs/DEVICE_SUPPORT.md`, affected protocol docs, and the root README aligned. In the
+README’s Limitations column, list only concrete restrictions a user will encounter. Leave the
+cell empty when there is no clear limitation to call out. Record validation details in the
+feature matrix and use the README legend for mapped connections.
+
+Open
 `docs/protocol/PARITY.md` when shipped support/parity changes. Built-in firmware effects and custom
 software-frame streaming are different capabilities. Never turn a finite idle test into an
 unbounded reliability claim.

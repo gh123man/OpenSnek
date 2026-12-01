@@ -39,7 +39,7 @@ Button remap keyboard actions support modifier chords on shipped USB and Bluetoo
 
 ## Quick Summary
 
-| Device | USB | BT | Biggest Gaps |
+| Device | USB | BT | Support notes |
 |---|---|---|---|
 | Basilisk V4 HyperSpeed | `Validated` receiver, `Contributor validated` cable (`00EB`) | `Validated` (scoped) | All 12 button and wheel actions are mapped on all three connections. Nine were tested over cable. Use the receiver or cable for polling and lighting effects. Bluetooth lighting is brightness only. |
 | Basilisk V3 X HyperSpeed | `Validated` | `Validated` | Bluetooth keeps lighting to static color, hides poll-rate and threshold controls, and remaps the Hypershift / Sniper button as slot `57` on both transports |

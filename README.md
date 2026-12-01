@@ -34,18 +34,18 @@ OpenSnek is an open source native macOS app for configuring supported Razer devi
 
 ### Mice
 
-| Device | Protocol&nbsp;support | Main limitations |
+| Device | Protocol&nbsp;support | Limitations |
 |---|:---:|---|
-| Basilisk V4 HyperSpeed | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | All 12 button and wheel actions are mapped. Three still need testing over the cable. Use the cable or dongle to change lighting effects and polling rate. |
-| Basilisk V3 X HyperSpeed | ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth lighting: static only |
-| Basilisk V3 | ![Wired USB][usb]† | Awaiting hardware validation |
-| Basilisk V3 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth lighting: static only |
-| Basilisk V3 35K | ![Wired USB][usb] |  |
-| Basilisk Mobile | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth brightness resets at power-on |
-| Basilisk V3 Pro 35K Phantom Green Edition | ![Wired USB][usb]† ![2.4 GHz dongle][dongle]† ![Bluetooth][bt] | No onboard profiles or USB software lighting; Bluetooth: restore-on-connect |
-| Orochi V2 | ![Bluetooth][bt] | OpenSnek does not yet support the dongle. Button remapping awaits validation; no RGB hardware |
+| Basilisk V4 HyperSpeed | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth has no lighting effects or polling rate adjustment. |
+| Basilisk V3 X HyperSpeed | ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth lighting is limited to static colors. |
+| Basilisk V3 | ![Wired USB][usb]† | |
+| Basilisk V3 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth lighting is limited to static colors. |
+| Basilisk V3 35K | ![Wired USB][usb] | |
+| Basilisk Mobile | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth brightness resets when the mouse turns on. |
+| Basilisk V3 Pro 35K Phantom Green Edition | ![Wired USB][usb]† ![2.4 GHz dongle][dongle]† ![Bluetooth][bt] | No onboard profile management or USB software lighting. |
+| Orochi V2 | ![Bluetooth][bt] | No dongle support. |
 | Naga Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings |
-| Naga V2 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings; top DPI buttons read-only |
+| Naga V2 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings. The two top DPI buttons can’t be remapped. |
 | Naga V3 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings or onboard profile management |
 | Basilisk (2017) | ![Wired USB][usb] | No button remapping |
 | Lancehead Tournament Edition | ![Wired USB][usb] | No button remapping |
