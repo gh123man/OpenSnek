@@ -21,6 +21,10 @@ Overall transport status:
 - `Not shipped`: the hardware transport may exist, but OpenSnek does not claim support for it yet
 - `No transport`: that device does not offer that transport
 
+For the same model and edition, OpenSnek shares established controls between wired USB and
+the receiver by default. A shared control is recorded as `Mapped` on the connection awaiting
+a hardware check, even if other controls on that connection have been validated.
+
 Feature rows:
 - `Shipped`: implemented in the backend and surfaced by the current app for that device/transport
 - `Contributor validated`: implemented based on contributor-validated hardware behavior, but not locally validated by OpenSnek maintainers
@@ -37,7 +41,7 @@ Button remap keyboard actions support modifier chords on shipped USB and Bluetoo
 
 | Device | USB | BT | Biggest Gaps |
 |---|---|---|---|
-| Basilisk V4 HyperSpeed | `Validated` receiver, `Contributor validated` cable (`00EB`) | `Validated` (scoped) | Receiver: polling, 7 effects (incl. Wave), all 12 button actions; Cable (`00EB`): 125/250/500/1000 Hz polling, 7 effects, 9 standard/tilt buttons; Bluetooth: brightness, sleep, low-battery threshold, all 12 button actions |
+| Basilisk V4 HyperSpeed | `Validated` receiver, `Contributor validated` cable (`00EB`) | `Validated` (scoped) | All 12 button and wheel actions are mapped on all three connections. Nine were tested over cable. Use the receiver or cable for polling and lighting effects. Bluetooth lighting is brightness only. |
 | Basilisk V3 X HyperSpeed | `Validated` | `Validated` | Bluetooth keeps lighting to static color, hides poll-rate and threshold controls, and remaps the Hypershift / Sniper button as slot `57` on both transports |
 | Basilisk V3 | `Mapped` | `No transport` | Shares the Basilisk V3 USB family configuration, but remains unvalidated on local hardware |
 | Basilisk V3 Pro | `Validated` | `Validated` | Ships mapped onboard profile CRUD on USB and Bluetooth; Bluetooth keeps lighting static-only, hides poll-rate and threshold controls, and does not ship clutch/profile-button remap |
@@ -98,8 +102,10 @@ Direct cable PID `1532:00EB` (`basilisk_v4_hyperspeed_wired`) is `Contributor va
 extended `00:C0/40` polling at `125/250/500/1000 Hz`,
 sleep timeout, low-battery threshold, underglow brightness and all seven lighting effects
 (off, static, spectrum, wave, pulse random/single/dual via LED `0x0A`), and the nine standard
-and wheel-tilt button slots. Extra slots `14`, `57`, and `128`, independent X/Y editing,
-high-DPI ceiling writes, and persistence remain untested over cable. Like Bluetooth, a newly
+and wheel-tilt button slots. The underside button (`14`), thumb paddle (`57`) and front side
+button (`128`) are `Mapped` over cable using the receiver's slots and native Default bindings.
+Their cable behavior, independent X/Y editing, high-DPI ceiling writes and persistence
+remain untested over cable. Like Bluetooth, a newly
 started app needs to observe all five DPI stages before it can safely preserve hidden rows
 during edits. See the [USB report](research/BASILISK_V4_HYPERSPEED_USB.md).
 

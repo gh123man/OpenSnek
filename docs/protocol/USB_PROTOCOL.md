@@ -899,6 +899,9 @@ reliable on the local USB stack.
 and LED `00` for brightness and the six earlier effects. Wave writes and readback use LED `0A`.
 `1532:00EB` (wired cable, contributor validated) uses extended `00:C0/40` polling (`125=0x40`,
 `250=0x20`, `500=0x10`, `1000=0x08` Hz) and LED `0A` brightness/effect addressing.
+Both USB profiles expose the same 12 button and wheel actions, use the same native Default
+bindings, and verify a write by reading back the function block. The wired hardware pass
+covered nine actions. Slots `14`, `57` and `128` inherit the receiver mapping on cable.
 DPI reads zero-fill hidden rows. Edits require a retained five-stage baseline from the current handle.
 See the [scoped mapping and limits](../research/BASILISK_V4_HYPERSPEED_USB.md) and
 [contributor cable/wave captures](../../captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md).

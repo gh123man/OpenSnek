@@ -1,8 +1,24 @@
 # Add a Device or Transport
 
-Use this checklist for agent-guided or manual bring-up. Device support is transport-specific:
-complete a row for wired USB, receiver, and Bluetooth rather than assuming shared identities or
-capabilities. An untested row remains unclaimed.
+Use this checklist for agent-guided or manual bring-up. Identify each connection separately
+and keep one hardware-evidence row per connection.
+
+### Wired USB and receiver parity
+
+Once the wired USB and receiver interfaces are identified for the same model and edition, expose
+an established device control on both by default. Reuse its slot map, native defaults and command
+implementation. A missing second capture alone is insufficient reason to hide the control.
+Record the inherited mapping as `Mapped` and name the connection on which it was physically tested.
+
+When a capture or reproducible device observation shows a difference, link the evidence and
+override only the affected operation. For example, the Basilisk V4 HyperSpeed uses different
+polling commands and rate choices on cable and receiver while sharing its button map.
+See the [V4 USB findings](../research/BASILISK_V4_HYPERSPEED_USB.md).
+
+This rule covers controls of the same peripheral on its two USB connections. Receiver pairing, a
+charging-only cable, Bluetooth, and other models or editions need their own evidence. Keep
+device selection, original-state reads, write verification and restore scoped to the actual
+connection under test.
 
 ## 1. Identify before writing
 
@@ -59,8 +75,9 @@ Keep protocol parsing/building in `OpenSnekProtocols` and transport behavior in 
 Inspect both app bridge **and** probe consumers when adding a protocol variant; do not assume a
 profile registration alone updates lighting, battery interpretation, defaults, or DPI encoding.
 
-Hide unproven features. Use `Contributor validated` with a credited source for contributor
-hardware, `Validated` only for maintainer/local hardware, and distinguish mapped/untested/unsupported.
+Keep features without an established mapping hidden. Use `Contributor validated` with a credited
+source for contributor hardware and `Validated` only for maintainer/local hardware. A feature
+can be validated on one USB connection and mapped on the other.
 Use profile capabilities/shared semantic helpers rather than scattered raw-PID conditions.
 
 When changing an existing protocol or support path, enumerate the registered profiles and
@@ -118,4 +135,4 @@ features of interest, and whether the hardware owner can perform physical steps.
 
 > Add support for this device using the device bring-up checklist. Start with read-only discovery,
 > propose safe scoped tests, and preserve/restore my current settings. Credit contributor validation
-> accurately and keep untested controls hidden.
+> accurately and identify any controls inherited from the other USB connection.

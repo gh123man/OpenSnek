@@ -24,39 +24,46 @@ OpenSnek is an open source native macOS app for configuring supported Razer devi
 
 ## Supported Devices
 
-**✅ Supported · 🧪 Mapped, awaiting hardware validation · ❌ Not implemented · `-` Not supported by hardware**
+![Wired USB][usb] Wired USB · ![2.4 GHz dongle][dongle] 2.4 GHz dongle · ![Bluetooth][bt] Bluetooth
+
+† Mapped connection, awaiting hardware validation.
+
+[usb]: docs/media/protocols/usb-symbol.svg "Wired USB"
+[dongle]: docs/media/protocols/usb-drive.svg "2.4 GHz dongle"
+[bt]: docs/media/protocols/bluetooth.svg "Bluetooth"
 
 ### Mice
 
-| Device | USB / receiver | Bluetooth | Main limitations |
-|---|:---:|:---:|---|
-| Basilisk V4 HyperSpeed | ✅ Cable, receiver | ✅ | Receiver/BT: all 12 button/wheel actions, 33K DPI, power, brightness (BT adds low-battery threshold; USB adds polling and 7 lighting effects). Cable (`00EB`): contributor-validated 125–1000 Hz polling, DPI, power, lighting, and 9 standard/tilt buttons |
-| Basilisk V3 X HyperSpeed | ✅ | ✅ | Bluetooth lighting: static only |
-| Basilisk V3 | 🧪 | - | Awaiting hardware validation |
-| Basilisk V3 Pro | ✅ | ✅ | Bluetooth lighting: static only |
-| Basilisk V3 35K | ✅ | - | |
-| Basilisk Mobile | ✅ Cable, receiver | ✅ | Bluetooth brightness resets at power-on |
-| Basilisk V3 Pro 35K Phantom Green Edition | 🧪 | ✅ | No onboard profiles or USB software lighting; Bluetooth: restore-on-connect |
-| Orochi V2 | ❌ | ✅ | Button remapping awaits validation; no RGB hardware |
-| Naga Pro | ✅ | ✅ | No scroll-wheel settings |
-| Naga V2 Pro | ✅ | ✅ | No scroll-wheel settings; top DPI buttons read-only |
-| Naga V3 Pro | ✅ | ✅ | No scroll-wheel settings or onboard profile management |
-| Basilisk (2017) | ✅ | - | No button remapping |
-| Lancehead Tournament Edition | ✅ | - | No button remapping |
+| Device | Protocol&nbsp;support | Main limitations |
+|---|:---:|---|
+| Basilisk V4 HyperSpeed | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | All 12 button and wheel actions are mapped. Three still need testing over the cable. Use the cable or dongle to change lighting effects and polling rate. |
+| Basilisk V3 X HyperSpeed | ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth lighting: static only |
+| Basilisk V3 | ![Wired USB][usb]† | Awaiting hardware validation |
+| Basilisk V3 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth lighting: static only |
+| Basilisk V3 35K | ![Wired USB][usb] |  |
+| Basilisk Mobile | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth brightness resets at power-on |
+| Basilisk V3 Pro 35K Phantom Green Edition | ![Wired USB][usb]† ![2.4 GHz dongle][dongle]† ![Bluetooth][bt] | No onboard profiles or USB software lighting; Bluetooth: restore-on-connect |
+| Orochi V2 | ![Bluetooth][bt] | OpenSnek does not yet support the dongle. Button remapping awaits validation; no RGB hardware |
+| Naga Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings |
+| Naga V2 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings; top DPI buttons read-only |
+| Naga V3 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings or onboard profile management |
+| Basilisk (2017) | ![Wired USB][usb] | No button remapping |
+| Lancehead Tournament Edition | ![Wired USB][usb] | No button remapping |
+
+Wired USB support for the Basilisk V4 HyperSpeed is available in nightly builds after 1.5.1.
 
 ### Lighting-only devices
 
-| Device | USB | Bluetooth |
-|---|:---:|:---:|
-| Huntsman Mini | ✅ | - |
-| Tartarus Pro | ✅ | - |
-| Mouse Dock | ✅ | - |
-| Mouse Dock Pro | ✅ | - |
+| Device | Protocol&nbsp;support |
+|---|:---:|
+| Huntsman Mini | ![Wired USB][usb] |
+| Tartarus Pro | ![Wired USB][usb] |
+| Mouse Dock | ![Wired USB][usb] |
+| Mouse Dock Pro | ![Wired USB][usb] |
 
-USB includes wired connections or USB wireless receivers, depending on the model.
-Available features vary by device and connection. Supported connections include
-both maintainer- and contributor-validated hardware; validation details and
-contributor credits are in the full feature matrix.
+The table tracks the current source. For the same device, OpenSnek shares controls between
+the cable and dongle by default. The full feature matrix lists exceptions and identifies
+which connections maintainers and contributors tested.
 
 [Full feature matrix](docs/DEVICE_SUPPORT.md) · [Help add device support](docs/development/ADDING_DEVICE_SUPPORT.md)
 

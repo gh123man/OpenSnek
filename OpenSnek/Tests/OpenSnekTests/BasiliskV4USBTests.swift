@@ -41,11 +41,13 @@ final class BasiliskV4USBTests: XCTestCase {
         XCTAssertEqual(profile.allUSBBrightnessReadLEDIDs, [0x0A])
         XCTAssertEqual(profile.lightingLEDIDs(), [0x0A])
         for kind in profile.supportedLightingEffects { XCTAssertEqual(profile.usbEffectLEDID(for: kind, target: 0x0A), 0x0A) }
+        XCTAssertEqual(profile.buttonLayout, DeviceProfiles.basiliskV4HyperspeedUSB.buttonLayout)
         for slot in [14, 57, 128] {
-            XCTAssertNil(ButtonBindingSupport.defaultUSBFunctionBlock(for: slot, profileID: profile.id))
-            XCTAssertNotNil(ButtonBindingSupport.defaultUSBFunctionBlock(for: slot, profileID: .basiliskV4Hyperspeed))
+            let native = try XCTUnwrap(ButtonBindingSupport.defaultUSBFunctionBlock(for: slot, profileID: .basiliskV4Hyperspeed))
+            let draft = try XCTUnwrap(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: slot, functionBlock: native, profileID: profile.id))
+            XCTAssertEqual(draft.kind, .default)
+            XCTAssertEqual(ButtonBindingSupport.usbFunctionBlockForWrite(slot: slot, draft: draft, profileID: profile.id), native)
         }
-        XCTAssertEqual(Set(profile.buttonLayout.writableSlots), [1, 2, 3, 4, 5, 9, 10, 52, 53])
         XCTAssertEqual(Set(profile.supportedLightingEffects), [.off, .staticColor, .spectrum, .wave, .pulseRandom, .pulseSingle, .pulseDual])
         XCTAssertEqual(ButtonBindingSupport.defaultUSBFunctionBlock(for: 52, profileID: .basiliskV4HyperspeedWired), [0x0E, 0x01, 0x68, 0, 0x14, 0, 0])
         XCTAssertEqual(ButtonBindingSupport.defaultUSBFunctionBlock(for: 53, profileID: .basiliskV4HyperspeedWired), [0x0E, 0x01, 0x69, 0, 0x14, 0, 0])

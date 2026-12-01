@@ -26,6 +26,9 @@ checks, not repeated reviewer instructions. Run the focused checks listed in
 
 ## Evidence and device support
 
+- For cable/receiver differences on the same model and edition, check the evidence for the
+  specific operation. Review both profiles against the shared behavior and test any exception.
+  Keep hardware validation claims scoped to the connection exercised.
 - Read the [device bring-up checklist](docs/development/ADDING_DEVICE_SUPPORT.md) when reviewing
   a new device/transport. Check app and probe consumers, merge and serialization clamps, raw
   button defaults, telemetry expectations, and lighting read/write addressing together.

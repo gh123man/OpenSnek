@@ -535,9 +535,8 @@ public enum DeviceProfiles {
         ButtonSlotDescriptor(slot: 14, friendlyName: "Underside Button", defaultKind: .default, location: "Underside")
     ]
 
-    // Wired cable validation covered the nine standard and wheel-tilt slots; the three extra
-    // buttons are validated on receiver/Bluetooth and remain unverified over cable `00EB`.
-    public static let basiliskV4WiredButtonSlots: [ButtonSlotDescriptor] = Array(basiliskV4ButtonSlots.prefix(9))
+    // Cable inherits the receiver map. Nine slots were exercised on cable; 14, 57 and 128 were exercised on the receiver.
+    public static let basiliskV4WiredButtonSlots = basiliskV4ButtonSlots
 
     // Scoped local read/write/restore evidence: captures/ble/2026-11-08-basilisk-v4-hyperspeed/.
     // Low-battery threshold write/readback/restore evidence: captures/ble/2026-10-18-basilisk-v4-hyperspeed/parity-followup.md.
