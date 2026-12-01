@@ -11,6 +11,7 @@
 ## Devices and protocols
 
 - [Device support matrix](DEVICE_SUPPORT.md)
+- [Validate a mapped connection](development/VALIDATE_MAPPED_CONNECTION.md)
 - [Add support for a new device](development/ADDING_DEVICE_SUPPORT.md)
 - [USB and Bluetooth protocols](protocol/PROTOCOL.md)
 - [Protocol captures](../captures/README.md)

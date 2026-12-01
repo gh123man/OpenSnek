@@ -27,7 +27,7 @@ OpenSnek is an open source native macOS app for configuring supported Razer devi
 
 ![Wired USB][usb] Wired USB · ![2.4 GHz dongle][dongle] 2.4 GHz dongle · ![Bluetooth][bt] Bluetooth
 
-† Mapped connection, awaiting hardware validation.
+† Mapped connection, awaiting hardware validation. [How to validate](docs/development/VALIDATE_MAPPED_CONNECTION.md)
 
 [usb]: docs/media/protocols/usb-symbol.svg "Wired USB"
 [dongle]: docs/media/protocols/usb-drive.svg "2.4 GHz dongle"
