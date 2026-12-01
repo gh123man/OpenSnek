@@ -2,39 +2,26 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [1.6.0]
 
 ### Added
 
-- Multi-slot mice now offer Restore Last Profile on slot 1. Enable it in the profile picker to restore the base profile after Synapse changes it when the mouse reconnects with slot 1 active.
-
-- Added contributor-validated wired USB (`1532:00EB`) support for the Razer Basilisk V4 HyperSpeed, including extended `00:C0/40` polling at 125/250/500/1000 Hz, power settings, underglow lighting, and the nine standard and wheel-tilt button slots.
-- Wired Basilisk V4 HyperSpeed now also offers remapping and Default restore for the thumb paddle, front side button, and underside button. These use the receiver mappings and await a wired hardware check.
-- Added the built-in Wave lighting effect to Basilisk V4 HyperSpeed USB profiles (receiver and wired).
-- Added contributor-validated Bluetooth low-battery threshold control (`05 82`/`05 02`) for the Basilisk V4 HyperSpeed (`068E:00EC`).
+- Configure the Basilisk V4 HyperSpeed over a USB cable, including DPI stages, polling at 125/250/500/1000 Hz, power settings, lighting, and button remapping. Nine button and wheel actions were tested over cable. The thumb paddle, front side button, and underside button use the receiver mappings and await a wired hardware check.
+- Use the Wave lighting effect on the Basilisk V4 HyperSpeed over cable or receiver, and adjust its low-battery threshold over Bluetooth.
 - Choose Stable, RC, or Nightly in Settings → Updates. Signed nightly builds are available on days when `main` has new commits.
+- Enable Restore Last Profile on slot 1 of a multi-slot mouse to restore your base profile when the mouse reconnects after Synapse changes its settings. You can name the restore copy on your Mac.
 
 ### Changed
 
-- DPI stages show their values as text. Click a value to edit it, including either axis in X/Y mode. Click elsewhere or press Return to save, or press Escape to cancel.
-- The Device Settings card groups sleep timeout, low battery threshold, polling rate, and scroll controls in the same compact rows as button assignments. In wide windows, Lighting sits above Buttons on the right, with DPI Stages and Device Settings on the left. Narrow windows show DPI Stages, Lighting, Buttons, then Device Settings.
-- The Buttons card omits the unsupported-button notice. When a USB receiver is connected and its mouse is offline, the device header stays visible and connection diagnostics are collapsed under **Connection details**.
-- On multi-slot mice, slot 1 shows **Base Profile** with **Use Device Settings**. With **Restore Last Profile**, you can rename its restore copy on this Mac. Other assigned slots keep their onboard names.
-- The Buttons card shows each assignment in a compact row, with shaded groups by location and icons for the physical button and assigned mouse action. Select a button to edit its binding, shortcut, DPI clutch, or Turbo settings in a two-column sheet.
-- Forward and Back icons show slim buttons with rounded corners near the upper edge of the mouse’s side profile.
-- The device list shows a mouse icon beside each name, and the binding action picker shows a keyboard icon beside Keyboard.
-- Settings now opens in the main window from the borderless sidebar gear, the Settings menu item, or the Command-comma shortcut. Click the gear again or select a device to return.
+- Edit DPI values directly in the device window, including each axis in X/Y mode. Press Return or click elsewhere to save, or press Escape to cancel.
+- Device Settings groups power, polling, and scroll controls. Button assignments are grouped by location, with a dedicated editor for shortcuts, DPI clutch, and Turbo. Lighting sits above Buttons, and Settings opens in the main window.
 
 ### Fixed
 
-- Increased contrast for device details and DPI labels in the menu bar popup on lighter macOS backgrounds.
-- Reduced DPI profiles on the Basilisk V3 Pro USB connection keep their chosen stage count when a later slot update reads back the five-row onboard table.
-- Restore Last Profile now reapplies the Basilisk V3 X HyperSpeed’s wheel lighting when the mouse reconnects after sleep with its USB receiver still attached.
-- Bluetooth reconnects now restore the profile once while still checking for devices that appear late during discovery.
-- Restore Last Profile now preserves each connection’s saved DPI stages when switching between Bluetooth and the USB receiver.
-- Sized the Polling Rate segmented picker to fit four-option profiles (such as 125/250/500/1000 Hz on wired Basilisk V4 HyperSpeed) without clipping while preserving alignment on three-option profiles.
-- Suspended runtime polling, software lighting rendering and USB heartbeats, and HID presence hardware refreshes while macOS displays are asleep, including when OpenSnek starts with the displays off. On wake, OpenSnek reconciles deferred device events, restores software lighting after a USB reconnect, and retries interrupted button reads. In-flight onboard lighting restoration can finish.
-- Stopped hardware polling, USB heartbeat probes, and Bluetooth fallback retries when macOS Input Monitoring permission is denied, and added a permission check before resuming after display or system sleep. Granting permission while the display sleeps takes effect on wake.
+- Restore Last Profile preserves each connection’s DPI stages and restores Basilisk V3 X HyperSpeed wheel lighting after receiver sleep. Bluetooth profiles restore once per reconnect.
+- Reduced DPI profiles on the Basilisk V3 Pro keep their chosen stage count over USB.
+- Menu bar device details and DPI values are easier to read on light backgrounds. The wired V4 HyperSpeed polling picker shows all four rates.
+- Background polling and software lighting pause while displays sleep and resume on wake. OpenSnek also stops retrying hardware access when macOS denies Input Monitoring permission.
 
 ## [1.5.1]
 

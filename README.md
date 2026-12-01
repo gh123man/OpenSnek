@@ -51,7 +51,7 @@ OpenSnek is an open source native macOS app for configuring supported Razer devi
 | Basilisk (2017) | ![Wired USB][usb] | No button remapping |
 | Lancehead Tournament Edition | ![Wired USB][usb] | No button remapping |
 
-Wired USB support for the Basilisk V4 HyperSpeed is available in nightly builds after 1.5.1.
+OpenSnek 1.6.0 is the first stable release with wired USB support for the Basilisk V4 HyperSpeed.
 
 ### Lighting-only devices
 
