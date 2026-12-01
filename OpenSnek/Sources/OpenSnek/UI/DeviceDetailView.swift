@@ -278,6 +278,8 @@ struct DeviceUnavailableDetailView: View {
     let deviceStore: DeviceStore
     let selected: MouseDevice
 
+    private var receiverWaitingForMouse: Bool { deviceStore.usbControlAvailabilityByDeviceID[selected.id] == .receiverPresentMouseUnavailable }
+
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 18) {
@@ -286,15 +288,28 @@ struct DeviceUnavailableDetailView: View {
                 Card(title: deviceStore.currentDeviceStatusIndicator.label) {
                     Text(deviceStore.selectedDeviceInteractionMessage ?? "Live telemetry is unavailable for this device right now.").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.88)).frame(maxWidth: .infinity, alignment: .leading)
 
-                    Text("The controls stay locked until the device reconnects and OpenSnek is receiving live updates again.").hintTextStyle().frame(maxWidth: .infinity, alignment: .leading)
-
-                    VStack(alignment: .leading, spacing: 6) { ForEach(deviceStore.diagnosticsConnectionLines(for: selected), id: \.self) { line in Text(line).font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.78)) } }.padding(.top, 2)
+                    if receiverWaitingForMouse {
+                        DisclosureGroup("Connection details") {
+                            VStack(alignment: .leading, spacing: 12) {
+                                connectionLines
+                                diagnostics
+                            }.padding(.top, 8)
+                        }.id(selected.id)
+                    } else {
+                        connectionLines
+                    }
                 }
 
-                DiagnosticsFooter(deviceStore: deviceStore, device: selected, state: nil)
+                if !receiverWaitingForMouse { diagnostics }
             }.frame(maxWidth: 820, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 18).frame(maxWidth: .infinity, alignment: .top)
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background(WindowDragBlocker()).task(id: selected.id) { await deviceStore.refreshConnectionDiagnostics(for: selected) }
     }
+
+    private var connectionLines: some View {
+        VStack(alignment: .leading, spacing: 6) { ForEach(deviceStore.diagnosticsConnectionLines(for: selected), id: \.self) { line in Text(line).font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.78)) } }.padding(.top, 2)
+    }
+
+    private var diagnostics: some View { DiagnosticsFooter(deviceStore: deviceStore, device: selected, state: nil) }
 }
 
 /// Renders the device connecting detail view UI.

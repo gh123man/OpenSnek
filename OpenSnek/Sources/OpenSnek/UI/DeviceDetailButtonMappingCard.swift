@@ -34,7 +34,6 @@ struct ButtonMappingTableCard: View {
                         }.background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
                     }
                 }
-                if !deviceStore.hiddenUnsupportedButtonSlots.isEmpty { UnsupportedButtonsFootnote(entries: deviceStore.hiddenUnsupportedButtonSlots, profileID: editorStore.selectedDeviceProfileID) }
             }
         }.sheet(item: $edit) { request in
             ButtonBindingSheet(slot: request.slot, original: request.original, profileID: editorStore.selectedDeviceProfileID, supportsModifierChords: deviceStore.selectedDevice?.transport.supportsHIDBackedControls == true) { draft in
@@ -462,45 +461,6 @@ private struct ProfileActionPanelShape: Shape {
         path.addQuadCurve(to: CGPoint(x: bodyMinX + radius, y: rect.minY), control: CGPoint(x: bodyMinX, y: rect.minY))
         path.closeSubpath()
         return path
-    }
-}
-
-/// Stores unsupported buttons footnote data.
-private struct UnsupportedButtonsFootnote: View {
-    let entries: [DocumentedButtonSlot]
-    let profileID: DeviceProfileID?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header
-
-            Text("OpenSnek can still use the rest of the device normally.").font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.60))
-
-            unsupportedRows
-        }.padding(10).frame(maxWidth: .infinity, alignment: .leading).background(footnoteBackground)
-    }
-
-    private var header: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "info.circle.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.white.opacity(0.72))
-            Text("Some buttons can't be changed yet").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.8))
-        }
-    }
-
-    private var unsupportedRows: some View { VStack(alignment: .leading, spacing: 6) { ForEach(entries) { entry in UnsupportedButtonFootnoteRow(entry: entry, profileID: profileID) } } }
-
-    private var footnoteBackground: some View { RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.035)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1)) }
-}
-
-/// Renders the unsupported button footnote row UI.
-private struct UnsupportedButtonFootnoteRow: View {
-    let entry: DocumentedButtonSlot
-    let profileID: DeviceProfileID?
-
-    var body: some View {
-        MouseBindingLabel(text: "\(entry.descriptor.friendlyName): \(entry.note ?? entry.access.defaultNotice ?? "Unsupported")", icon: MouseBindingIcon.position(for: entry.slot, profile: profileID), size: 20).font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(
-            .white.opacity(0.62)
-        ).fixedSize(horizontal: false, vertical: true)
     }
 }
 

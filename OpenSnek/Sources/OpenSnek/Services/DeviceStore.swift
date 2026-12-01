@@ -208,16 +208,6 @@ import SwiftUI
 
     var visibleButtonSlots: [ButtonSlotDescriptor] { selectedDevice?.button_layout?.visibleSlots ?? ButtonSlotDescriptor.defaults }
 
-    var hiddenUnsupportedButtonSlots: [DocumentedButtonSlot] {
-        guard let selectedDevice, let layout = selectedDevice.button_layout else { return [] }
-        let visible = Set(layout.visibleSlots.map(\.slot))
-        let suppressHardwareProfileButton = resolvedProfile(for: selectedDevice)?.supportsMappedOnboardProfileCRUD == true
-        return layout.documentedSlots.filter { slot in
-            if suppressHardwareProfileButton, slot.slot == 106 { return false }
-            return slot.access != .editable && !visible.contains(slot.slot)
-        }
-    }
-
     func selectDevice(_ deviceID: String) { deviceController.selectDevice(deviceID) }
 
     func refreshDevices() async {
