@@ -45,14 +45,15 @@ struct DeviceDetailView: View {
     private var isLightingOnlyDevice: Bool { detailSections == [.lighting] }
 
     private func detailCardWithLayout(for section: DetailSection) -> some View {
-        detailCard(for: section).layoutValue(key: PreferredDetailColumnLayoutKey.self, value: section == .buttonRemap ? 1 : 0).layoutValue(key: DetailCardMaxWidthLayoutKey.self, value: isLightingOnlyDevice || section == .buttonRemap ? detailContentMaxWidth : detailCardMaxWidth)
+        let usesRightColumn = section == .buttonRemap || (section == .lighting && !isLightingOnlyDevice)
+        return detailCard(for: section).layoutValue(key: PreferredDetailColumnLayoutKey.self, value: usesRightColumn ? 1 : 0).layoutValue(key: DetailCardMaxWidthLayoutKey.self, value: isLightingOnlyDevice || section == .buttonRemap ? detailContentMaxWidth : detailCardMaxWidth)
     }
 
     private var detailSections: [DetailSection] {
         var sections: [DetailSection] = []
         if state.capabilities.dpi_stages { sections.append(.dpiStages) }
-        if state.capabilities.button_remap { sections.append(.buttonRemap) }
         if selected.showsLightingControls, state.capabilities.lighting { sections.append(.lighting) }
+        if state.capabilities.button_remap { sections.append(.buttonRemap) }
         let settings = DeviceSettingsGroup.available(for: selected, state: state)
         if !settings.isEmpty { sections.append(.deviceSettings(settings)) }
         if editorStore.showsConnectBehaviorCard { sections.append(.onConnect) }
