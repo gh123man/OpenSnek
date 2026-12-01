@@ -47,7 +47,6 @@ actor BridgeClient {
     /// Carries USB active DPI only apply context.
     struct USBActiveDpiOnlyApplyContext {
         let device: MouseDevice
-        let patch: DevicePatch
         let cachedState: MouseState?
         let activeClamped: Int
         let livePair: DpiPair

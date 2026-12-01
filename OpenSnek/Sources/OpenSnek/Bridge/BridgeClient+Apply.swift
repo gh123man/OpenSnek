@@ -90,9 +90,19 @@ extension BridgeClient {
             return current
         }
 
+        return try await applyUSBWrites(device: device, patch: patch, options: options, runUSBWrite: runUSBWrite, dpiReadback: USBDpiReadback(stages: readUSBCurrentDpiStages, live: readUSBCurrentDpi))
+    }
+
+    /// Supplies the stage table and live sensor reads used to verify USB DPI writes.
+    struct USBDpiReadback {
+        let stages: () throws -> USBDpiStageSnapshot?
+        let live: () throws -> (Int, Int)?
+    }
+
+    func applyUSBWrites(device: MouseDevice, patch: DevicePatch, options: ApplyOptions, runUSBWrite: ((USBHIDControlSession) throws -> Bool) throws -> Bool, dpiReadback: USBDpiReadback) async throws -> MouseState {
         try applyUSBScalarSettings(device: device, patch: patch, runUSBWrite: runUSBWrite)
 
-        if let projected = try await applyUSBDpiPatchIfNeeded(device: device, patch: patch, runUSBWrite: runUSBWrite, readUSBCurrentDpiStages: readUSBCurrentDpiStages, readUSBCurrentDpi: readUSBCurrentDpi) { return projected }
+        let dpiProjectionBase = try await applyUSBDpiPatchIfNeeded(device: device, patch: patch, runUSBWrite: runUSBWrite, dpiReadback: dpiReadback)
 
         if let brightness = patch.ledBrightness, device.supportsLightingBrightnessControls { guard try runUSBWrite({ try setScrollLEDBrightness($0, device, value: device.clampedLightingBrightness(brightness)) }) else { throw BridgeError.commandFailed("Failed to set LED brightness") } }
 
@@ -136,8 +146,9 @@ extension BridgeClient {
             else { throw BridgeError.commandFailed("Failed to set button binding") }
         }
 
-        if options.readbackPolicy == .skipStateReadback, let cached = lastStateByDeviceID[device.id] {
-            let projected = projectedState(from: cached, applying: patch, device: device)
+        // Project the accepted DPI stages only after every requested write succeeds.
+        if let base = dpiProjectionBase ?? (options.readbackPolicy == .skipStateReadback ? lastStateByDeviceID[device.id] : nil) {
+            let projected = projectedState(from: base, applying: patch, device: device)
             lastStateByDeviceID[device.id] = projected
             return projected
         }
@@ -163,7 +174,7 @@ extension BridgeClient {
         if let timeout = patch.sleepTimeout { guard try runUSBWrite({ try setIdleTime($0, device, seconds: timeout) }) else { throw BridgeError.commandFailed("Failed to set sleep timeout") } }
     }
 
-    private func applyUSBDpiPatchIfNeeded(device: MouseDevice, patch: DevicePatch, runUSBWrite: ((USBHIDControlSession) throws -> Bool) throws -> Bool, readUSBCurrentDpiStages: () throws -> USBDpiStageSnapshot?, readUSBCurrentDpi: () throws -> (Int, Int)?) async throws -> MouseState? {
+    private func applyUSBDpiPatchIfNeeded(device: MouseDevice, patch: DevicePatch, runUSBWrite: ((USBHIDControlSession) throws -> Bool) throws -> Bool, dpiReadback: USBDpiReadback) async throws -> MouseState? {
         guard patch.affectsDpiStages else { return nil }
 
         let cachedState = lastStateByDeviceID[device.id]
@@ -171,7 +182,7 @@ extension BridgeClient {
         let cachedStagePairs = cachedDpiStages?.pairs
         let cachedStageValues = cachedStagePairs?.map(\.x) ?? cachedDpiStages?.values
         let canResolveActiveOnlyFromCache = patch.isActiveStageOnly && !(cachedStageValues?.isEmpty ?? true)
-        let current: USBDpiStageSnapshot? = canResolveActiveOnlyFromCache ? nil : try readUSBCurrentDpiStages()
+        let current: USBDpiStageSnapshot? = canResolveActiveOnlyFromCache ? nil : try dpiReadback.stages()
         let stages = resolvedUSBStageValues(patch: patch, device: device, cachedStageValues: cachedStageValues, current: current)
         guard let stages, !stages.isEmpty else { throw BridgeError.commandFailed("Failed to resolve current DPI stages") }
         let resolvedStagePairs = resolvedUSBStagePairs(patch: patch, device: device, stages: stages, cachedStagePairs: cachedStagePairs, current: current)
@@ -181,20 +192,15 @@ extension BridgeClient {
         logUSBDpiApply(USBDpiApplyLogContext(device: device, patch: patch, cachedDpiStages: cachedDpiStages, current: current, activeClamped: activeClamped, livePair: livePair, stages: stages))
 
         if patch.isActiveStageOnly, device.profile_id?.isBasiliskV4HyperspeedFamily != true {
-            return try await applyUSBActiveDpiOnly(USBActiveDpiOnlyApplyContext(device: device, patch: patch, cachedState: cachedState, activeClamped: activeClamped, livePair: livePair), runUSBWrite: runUSBWrite, readUSBCurrentDpi: readUSBCurrentDpi)
+            return try await applyUSBActiveDpiOnly(USBActiveDpiOnlyApplyContext(device: device, cachedState: cachedState, activeClamped: activeClamped, livePair: livePair), runUSBWrite: runUSBWrite, readUSBCurrentDpi: dpiReadback.live)
         }
 
         try applyUSBResolvedDpiStages(
             USBResolvedDpiStagesApplyContext(device: device, stages: stages, activeClamped: activeClamped, livePair: livePair, resolvedStagePairs: resolvedStagePairs, stageIDs: current?.stageIDs, usesProjectedReadback: device.usesProjectedDPIStageWriteReadback), runUSBWrite: runUSBWrite,
-            readUSBCurrentDpiStages: readUSBCurrentDpiStages, readUSBCurrentDpi: readUSBCurrentDpi)
+            readUSBCurrentDpiStages: dpiReadback.stages, readUSBCurrentDpi: dpiReadback.live)
         if device.usesProjectedDPIStageWriteReadback {
-            let baseState: MouseState?
-            if let cachedState { baseState = cachedState } else { baseState = try? await readState(device: device) }
-            if let baseState {
-                let projected = projectedState(from: baseState, applying: patch, device: device)
-                lastStateByDeviceID[device.id] = projected
-                return projected
-            }
+            if let cachedState { return cachedState }
+            return try? await readState(device: device)
         }
         return nil
     }
@@ -230,11 +236,8 @@ extension BridgeClient {
         guard try runUSBWrite({ try setDPI($0, device, dpiX: livePair.x, dpiY: livePair.y, store: false) }) else { throw BridgeError.commandFailed("Failed to apply active DPI stage") }
         try verifyUSBLiveDpi(wanted: livePair, readUSBCurrentDpi: readUSBCurrentDpi, failureLogPrefix: "active-stage dpi mismatch")
         AppLog.debug("Bridge", "apply usb active-stage verified device=\(device.id) active=\(context.activeClamped) live=(\(livePair.x),\(livePair.y))")
-        let baseState: MouseState
-        if let cachedState = context.cachedState { baseState = cachedState } else { baseState = try await readState(device: device) }
-        let projected = projectedState(from: baseState, applying: context.patch, device: device)
-        lastStateByDeviceID[device.id] = projected
-        return projected
+        if let cachedState = context.cachedState { return cachedState }
+        return try await readState(device: device)
     }
 
     private func applyUSBResolvedDpiStages(_ context: USBResolvedDpiStagesApplyContext, runUSBWrite: ((USBHIDControlSession) throws -> Bool) throws -> Bool, readUSBCurrentDpiStages: () throws -> USBDpiStageSnapshot?, readUSBCurrentDpi: () throws -> (Int, Int)?) throws {

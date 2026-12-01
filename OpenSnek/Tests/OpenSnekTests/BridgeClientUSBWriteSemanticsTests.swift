@@ -4,6 +4,20 @@ import OpenSnekCore
 
 /// Exercises bridge client USB write semantics behavior.
 final class BridgeClientUSBWriteSemanticsTests: XCTestCase {
+    func testReceiverRestoreSendsLightingAfterVerifiedSingleStageDPI() async throws {
+        let client = BridgeClient(startHIDMonitoring: false)
+        let state = try await client.exerciseReceiverLightingRestore(lightingAccepted: true)
+        XCTAssertEqual(state.dpi_stages.values, [1400])
+    }
+
+    func testReceiverRestoreReportsRejectedLightingAfterVerifiedDPI() async {
+        let client = BridgeClient(startHIDMonitoring: false)
+        do {
+            _ = try await client.exerciseReceiverLightingRestore(lightingAccepted: false)
+            XCTFail("A rejected wheel effect must fail the restore")
+        } catch { XCTAssertTrue(error.localizedDescription.contains("Failed to set lighting effect"), error.localizedDescription) }
+    }
+
     func testUSBButtonWriteFailsWhenPersistentLayerFails() { XCTAssertFalse(BridgeClient.usbButtonWriteSucceeded(writePersistentLayer: true, writeDirectLayer: true, wrotePersistent: false, wroteDirect: true)) }
 
     func testUSBButtonWriteFailsWhenDirectLayerFails() { XCTAssertFalse(BridgeClient.usbButtonWriteSucceeded(writePersistentLayer: true, writeDirectLayer: true, wrotePersistent: true, wroteDirect: false)) }
@@ -95,5 +109,30 @@ final class BridgeClientUSBWriteSemanticsTests: XCTestCase {
         let cachedFull = await client.cachedUSBLogicalOnboardDPI(device: device, profileID: 3)
 
         XCTAssertNil(cachedFull)
+    }
+}
+
+/// Replays the combined receiver restore against simulated USB write acknowledgements.
+private extension BridgeClient {
+    func exerciseReceiverLightingRestore(lightingAccepted: Bool) async throws -> MouseState {
+        let device = makeRefactorUSBLightingRestoreDevice(id: "receiver-lighting", serial: "TEST")
+        lastStateByDeviceID[device.id] = makeRefactorTestState(device: device, telemetry: .init(connection: "usb", batteryPercent: 100, dpiValues: [800], activeStage: 0))
+        let patch = DevicePatch(dpiStages: [1400], lightingEffect: LightingEffectPatch(kind: .staticColor, primary: RGBPatch(r: 255, g: 255, b: 255)))
+        var liveDPIVerified = false
+        var writesAfterDPI = 0
+        defer { XCTAssertEqual(writesAfterDPI, 1, "The wheel effect must reach the USB writer") }
+        return try await applyUSBWrites(
+            device: device, patch: patch, options: ApplyOptions(),
+            runUSBWrite: { _ in
+                guard liveDPIVerified else { return true }
+                writesAfterDPI += 1
+                return lightingAccepted
+            },
+            dpiReadback: USBDpiReadback(
+                stages: { nil },
+                live: {
+                    liveDPIVerified = true
+                    return (1400, 1400)
+                }))
     }
 }

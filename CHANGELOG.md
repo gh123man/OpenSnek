@@ -22,6 +22,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Restore Last Profile now reapplies the Basilisk V3 X HyperSpeed’s wheel lighting when the mouse reconnects after sleep with its USB receiver still attached.
 - Bluetooth reconnects now restore the profile once while still checking for devices that appear late during discovery.
 - Restore Last Profile now preserves each connection’s saved DPI stages when switching between Bluetooth and the USB receiver.
 - Sized the Polling Rate segmented picker to fit four-option profiles (such as 125/250/500/1000 Hz on wired Basilisk V4 HyperSpeed) without clipping while preserving alignment on three-option profiles.

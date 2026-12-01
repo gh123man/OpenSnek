@@ -398,6 +398,8 @@ TxnID:    0x1F
 
 Client note: treat `active` as a stage-ID token and map it against entry `[0]` stage IDs. Do not assume a fixed zero-based index.
 
+On the Basilisk V3 X HyperSpeed receiver (`0x00B9`), immediate stage-table readback can be stale. OpenSnek uses the requested stages for the returned state after a successful DPI write. A combined profile restore must still send the wheel effect (`0x0F:0x02`) and complete all other requested writes before reporting success.
+
 Observed on Basilisk V3 Pro (`0x00AB`) on June 16, 2026:
 - `0x04:0x86` accepted storage/profile IDs `0..5` when queried serially
 - storage `2` returned the Bluetooth-created target-`2` table `400,800,1600,3200,6400`
@@ -577,6 +579,8 @@ Observed-working payload families:
 - breath random: `01 01 02 00 00 00`
 - breath single: `01 01 02 01 00 01 <R> <G> <B>`
 - breath dual: `01 01 02 02 00 02 <R1> <G1> <B1> <R2> <G2> <B2>`
+
+On December 1, 2026, a read-only check after wake on the Basilisk V3 X HyperSpeed receiver (`0x00B9`) used `0x0F:0x82` with profile `0x00` and wheel LED `0x01`. The response began `00 01 03` (Spectrum), matching the visible animation while the saved profile requested static white.
 
 Validated on Basilisk V3 Pro (`0x00AB`) on June 16, 2026:
 - `0x0F:0x82`, size `0x0C`, args `<profile> <led> 00 00 00 00 00 00 00 00 00 00` returns a 12-byte effect-state payload for profile IDs `0..5` and LED IDs `0x01`, `0x04`, and `0x0A`.
