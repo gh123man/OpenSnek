@@ -311,14 +311,15 @@ class V3XLocalProfileUITestSupport: OpenSnekHardwareUITestCase {
     }
 
     private func setDPIStageValue(stage: Int, value: Int) throws {
+        let button = try requireElement("dpi-stage-\(stage)-value-button", timeout: 2)
+        scrollElementToVisible(button)
+        clickElement(button)
         let field = try requireElement("dpi-stage-\(stage)-value-field", timeout: 2)
-        scrollElementToVisible(field)
-        clickElement(field)
         field.typeKey("a", modifierFlags: .command)
         let changedAt = Date()
         field.typeText(String(value))
         field.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(waitUntil(timeout: actionTimeout) { self.integerValue(from: field) == value }, "DPI stage \(stage) field did not update to \(value)")
+        XCTAssertTrue(waitUntil(timeout: actionTimeout) { button.exists && self.integerValue(from: button) == value }, "DPI stage \(stage) value did not update to \(value)")
         try waitForDPIStageApplied(stage: stage, value: value, since: changedAt)
     }
 
@@ -345,7 +346,7 @@ class V3XLocalProfileUITestSupport: OpenSnekHardwareUITestCase {
         scrollElementToVisible(card)
         XCTAssertTrue(waitUntil(timeout: actionTimeout) { self.currentDPIStageCount() == values.count }, "DPI stage count did not show \(values.count)")
         for (index, value) in values.enumerated() {
-            let field = try requireElement("dpi-stage-\(index + 1)-value-field", timeout: 2)
+            let field = try requireElement("dpi-stage-\(index + 1)-value-button", timeout: 2)
             XCTAssertTrue(waitUntil(timeout: actionTimeout) { self.integerValue(from: field) == value }, "DPI stage \(index + 1) did not show \(value)")
         }
     }
@@ -418,7 +419,7 @@ class V3XLocalProfileUITestSupport: OpenSnekHardwareUITestCase {
 
     private func dpiValues(from state: UITestState?) -> [Int] { state?.dpiStagePairs?.map(\.x) ?? state?.dpiStages ?? [] }
 
-    private func currentDPIStageCount() -> Int { (1...5).filter { stage in app.descendants(matching: .any)["dpi-stage-\(stage)-value-field"].exists }.count }
+    private func currentDPIStageCount() -> Int { (1...5).filter { stage in app.descendants(matching: .any)["dpi-stage-\(stage)-value-button"].exists }.count }
 
     private func buttonBindingSummary(slot: Int) -> String {
         let row = app.buttons["button-binding-row-\(slot)"]

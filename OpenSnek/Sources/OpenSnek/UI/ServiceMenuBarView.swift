@@ -103,6 +103,7 @@ enum ServiceMenuBarPresentation {
 /// Renders the service menu bar view UI.
 struct ServiceMenuBarView: View {
     @Environment(\.isDocumentationPreview) private var isDocumentationPreview
+    private static let detailColor = Color(hex: 0xD5DCE4)
     private static let menuActionRowHeight: CGFloat = 34
 
     let deviceStore: DeviceStore
@@ -116,7 +117,7 @@ struct ServiceMenuBarView: View {
     private var showsDevicePicker: Bool { deviceStore.devices.count > 1 }
 
     /// Renders menu message text that wraps to multiple lines instead of truncating inside the panel.
-    private func menuMessage(_ message: String, weight: Font.Weight = .medium) -> some View { Text(message).font(.system(size: 11, weight: weight, design: .rounded)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+    private func menuMessage(_ message: String, weight: Font.Weight = .medium) -> some View { Text(message).font(.system(size: 11, weight: weight, design: .rounded)).foregroundStyle(Self.detailColor).fixedSize(horizontal: false, vertical: true) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -148,7 +149,7 @@ struct ServiceMenuBarView: View {
             actionRow("Settings…", systemImage: "gearshape") { runtimeStore.openSettingsFromService() }
             toggleRow("Start at login", systemImage: "checkmark.circle", isOn: Binding(get: { runtimeStore.launchAtStartupEnabled }, set: { runtimeStore.setLaunchAtStartupEnabled($0) }))
             actionRow("Quit", systemImage: "power") { runtimeStore.terminateServiceProcess() }
-        }.padding(16).frame(width: 320).task {
+        }.padding(16).frame(width: 320).background(Color(hex: 0x202830)).task {
             guard !isDocumentationPreview else { return }
             await runtimeStore.start()
             await refreshCompactMenuDiagnostics()
@@ -163,7 +164,7 @@ struct ServiceMenuBarView: View {
         VStack(alignment: .leading, spacing: showsDevicePicker ? 8 : 3) {
             if showsDevicePicker {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Device").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
+                    Text("Device").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(Self.detailColor)
                     Menu {
                         ForEach(deviceStore.devices) { device in
                             Button {
@@ -178,7 +179,7 @@ struct ServiceMenuBarView: View {
 
                             Spacer(minLength: 8)
 
-                            Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .black)).foregroundStyle(.secondary)
+                            Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .black)).foregroundStyle(Self.detailColor)
                         }.font(.system(size: 15, weight: .black, design: .rounded)).padding(.horizontal, 12).padding(.vertical, 9).frame(maxWidth: .infinity, alignment: .leading).background(
                             RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.04)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.08), lineWidth: 1))
                         ).contentShape(RoundedRectangle(cornerRadius: 10))
@@ -187,7 +188,7 @@ struct ServiceMenuBarView: View {
             } else {
                 Text(deviceStore.selectedDevice?.product_name ?? "No device connected").font(.system(size: 15, weight: .black, design: .rounded))
             }
-            Text(deviceStore.selectedDevice?.connectionLabel ?? "Waiting for a supported device").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
+            Text(deviceStore.selectedDevice?.connectionLabel ?? "Waiting for a supported device").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(Self.detailColor)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -202,7 +203,7 @@ struct ServiceMenuBarView: View {
                 HStack(spacing: 4) {
                     BatteryIconView(icon: batteryIcon)
                     Text("\(battery)%")
-                }.font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(batteryIcon.accent == .low ? BatteryPresentation.lowBatteryColor : .secondary).batteryHoverTooltip(
+                }.font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(batteryIcon.accent == .low ? BatteryPresentation.lowBatteryColor : Self.detailColor).batteryHoverTooltip(
                     deviceStore.batteryHelp(for: deviceStore.selectedDevice, percent: battery, charging: deviceStore.state?.charging), yOffset: 20)
             }
         }
@@ -238,7 +239,7 @@ struct ServiceMenuBarView: View {
             HStack {
                 Text(dpiSliderTitle(for: controlMode)).font(.system(size: 12, weight: .bold, design: .rounded))
                 Spacer()
-                Text(dpiSliderValueText(for: controlMode)).font(.system(size: 12, weight: .black, design: .monospaced)).foregroundStyle(.secondary)
+                Text(dpiSliderValueText(for: controlMode)).font(.system(size: 12, weight: .black, design: .monospaced)).foregroundStyle(Self.detailColor)
             }
             switch controlMode {
             case .scalar: compactDpiSlider(currentValue: { editorStore.stageValue(editorStore.compactActiveStageIndex) }, update: { value in editorStore.updateStage(editorStore.compactActiveStageIndex, value: value) }, profileID: profileID)
@@ -268,9 +269,9 @@ struct ServiceMenuBarView: View {
     private func compactDpiAxisSlider(axisLabel: String, currentValue: @escaping () -> Int, update: @escaping (Int) -> Void, profileID: DeviceProfileID?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                Text(axisLabel).font(.system(size: 10, weight: .black, design: .rounded)).foregroundStyle(.secondary)
+                Text(axisLabel).font(.system(size: 10, weight: .black, design: .rounded)).foregroundStyle(Self.detailColor)
                 Spacer()
-                Text("\(currentValue())").font(.system(size: 11, weight: .black, design: .monospaced)).foregroundStyle(.secondary)
+                Text("\(currentValue())").font(.system(size: 11, weight: .black, design: .monospaced)).foregroundStyle(Self.detailColor)
             }
             compactDpiSlider(currentValue: currentValue, update: update, profileID: profileID)
         }
@@ -285,7 +286,7 @@ struct ServiceMenuBarView: View {
                         update(DeviceProfiles.dpi(forSliderPosition: newPosition, profileID: profileID))
                         editorStore.scheduleAutoApplyDpi()
                     }), in: 0...1, onEditingChanged: { editing in editorStore.isEditingDpiControl = editing })
-            DpiSliderScaleMarkers(profileID: profileID, markerColor: Color.primary.opacity(0.78), compact: true)
+            DpiSliderScaleMarkers(profileID: profileID, markerColor: Self.detailColor, compact: true)
         }
     }
 
@@ -297,7 +298,7 @@ struct ServiceMenuBarView: View {
     private func actionRow(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: systemImage).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                Image(systemName: systemImage).font(.system(size: 12, weight: .semibold)).foregroundStyle(Self.detailColor)
                 Text(title).font(.system(size: 12, weight: .bold, design: .rounded))
                 Spacer()
             }.padding(.horizontal, 10).frame(height: Self.menuActionRowHeight).frame(maxWidth: .infinity, alignment: .leading).background(
@@ -309,7 +310,7 @@ struct ServiceMenuBarView: View {
     private func toggleRow(_ title: String, systemImage: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             HStack(spacing: 10) {
-                Image(systemName: systemImage).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                Image(systemName: systemImage).font(.system(size: 12, weight: .semibold)).foregroundStyle(Self.detailColor)
                 Text(title).font(.system(size: 12, weight: .bold, design: .rounded))
                 Spacer()
             }

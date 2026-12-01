@@ -111,7 +111,7 @@ private struct DpiStageRow: View {
                 }
             }
         } else {
-            DpiValueField(placeholder: "DPI", value: editorStore.stageValue(index), width: 100, accessibilityIdentifier: "dpi-stage-\(index + 1)-value-field") { parsed in
+            DpiValueField(placeholder: "DPI", value: editorStore.stageValue(index), width: 100, identifier: "dpi-stage-\(index + 1)-value") { parsed in
                 editorStore.updateStage(index, value: parsed)
                 editorStore.scheduleAutoApplyDpi()
             }
@@ -150,7 +150,7 @@ private struct DpiStageAxisTextField: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(label).font(.system(size: 11, weight: .black, design: .monospaced)).foregroundStyle(.white.opacity(0.7))
-            DpiValueField(placeholder: label, value: value, width: 88, accessibilityIdentifier: "dpi-stage-\(stageIndex + 1)-\(label.lowercased())-field") { parsed in onCommit(parsed) }
+            DpiValueField(placeholder: label, value: value, width: 88, identifier: "dpi-stage-\(stageIndex + 1)-\(label.lowercased())") { parsed in onCommit(parsed) }
         }
     }
 }
@@ -292,50 +292,72 @@ private func dpiStageAccent(for index: Int, isSelected: Bool) -> Color {
     }
 }
 
-/// Renders the DPI value field UI.
-struct DpiValueField: View {
+/// Displays the live DPI value until the user opens its inline editor.
+private struct DpiValueField: View {
     let placeholder: String
     let value: Int
     let width: CGFloat
-    var alignment: TextAlignment = .leading
-    var isDisabled: Bool = false
-    var accessibilityIdentifier: String?
+    let identifier: String
     let onCommit: (Int) -> Void
 
-    @State private var draft: String
+    @State private var originalValue: Int?
+    @State private var draft = ""
     @FocusState private var isFocused: Bool
 
-    init(placeholder: String, value: Int, width: CGFloat, alignment: TextAlignment = .leading, isDisabled: Bool = false, accessibilityIdentifier: String? = nil, onCommit: @escaping (Int) -> Void) {
-        self.placeholder = placeholder
-        self.value = value
-        self.width = width
-        self.alignment = alignment
-        self.isDisabled = isDisabled
-        self.accessibilityIdentifier = accessibilityIdentifier
-        self.onCommit = onCommit
-        _draft = State(initialValue: String(value))
-    }
-
     var body: some View {
-        TextField(placeholder, text: $draft).textFieldStyle(.roundedBorder).frame(width: width).multilineTextAlignment(alignment).disabled(isDisabled).optionalAccessibilityIdentifier(accessibilityIdentifier).focused($isFocused).onSubmit { commitDraft() }.onChange(of: isFocused) { _, focused in
-            if !focused { commitDraft() }
-        }.onChange(of: value) { _, newValue in
-            let resolved = String(newValue)
-            if !isFocused && draft != resolved { draft = resolved }
-        }
+        Group {
+            if originalValue != nil {
+                TextField(placeholder, text: $draft).textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).focused($isFocused).task {
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    isFocused = true
+                }.background(DpiEditorClickAway(onClickAway: commitDraft)).onSubmit { commitDraft() }.onExitCommand { originalValue = nil }.onChange(of: isFocused) { _, focused in if !focused { commitDraft() } }.accessibilityIdentifier("\(identifier)-field")
+            } else {
+                Button {
+                    draft = String(value)
+                    originalValue = value
+                } label: {
+                    Text(String(value)).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing).contentShape(Rectangle())
+                }.buttonStyle(.plain).help("Click to edit \(placeholder)").accessibilityLabel("Edit \(placeholder)").accessibilityValue(String(value)).accessibilityIdentifier("\(identifier)-button")
+            }
+        }.frame(width: width)
     }
 
     private func commitDraft() {
-        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            draft = String(value)
-            return
-        }
-        guard let parsed = Int(trimmed) else {
-            draft = String(value)
-            return
-        }
+        guard let originalValue else { return }
+        self.originalValue = nil
+        guard let parsed = Int(draft.trimmingCharacters(in: .whitespacesAndNewlines)), parsed != originalValue, parsed != value else { return }
         onCommit(parsed)
-        draft = String(parsed)
+    }
+}
+
+/// Ends an inline edit even when the clicked view does not take keyboard focus.
+private struct DpiEditorClickAway: NSViewRepresentable {
+    let onClickAway: () -> Void
+
+    func makeNSView(context: Context) -> ClickBoundary { ClickBoundary() }
+    func updateNSView(_ view: ClickBoundary, context: Context) { view.onClickAway = onClickAway }
+
+    /// Observes clicks while the editor is mounted and lets the original click reach its target.
+    final class ClickBoundary: NSView {
+        var onClickAway: (() -> Void)?
+        private var monitor: Any?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+            guard let window else { return }
+            NotificationCenter.default.addObserver(self, selector: #selector(windowResignedKey), name: NSWindow.didResignKeyNotification, object: window)
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+                if let self, event.window === self.window, !self.bounds.intersection(self.visibleRect).contains(self.convert(event.locationInWindow, from: nil)) { self.onClickAway?() }
+                return event
+            }
+        }
+
+        @objc private func windowResignedKey() { onClickAway?() }
     }
 }

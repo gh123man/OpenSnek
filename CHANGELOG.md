@@ -15,6 +15,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- DPI stages show their values as text. Click a value to edit it, including either axis in X/Y mode. Click elsewhere or press Return to save, or press Escape to cancel.
 - The Device Settings card groups sleep timeout, low battery threshold, polling rate, and scroll controls in the same compact rows as button assignments. In wide windows, Lighting sits between DPI Stages and Device Settings on the left, with Buttons on the right. In narrow windows, Buttons follows DPI Stages.
 - The Buttons card omits the unsupported-button notice. When a USB receiver is connected and its mouse is offline, the device header stays visible and connection diagnostics are collapsed under **Connection details**.
 - On multi-slot mice, slot 1 shows **Base Profile** with **Use Device Settings**. With **Restore Last Profile**, you can rename its restore copy on this Mac. Other assigned slots keep their onboard names.
@@ -25,6 +26,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Increased contrast for device details and DPI labels in the menu bar popup on lighter macOS backgrounds.
 - Reduced DPI profiles on the Basilisk V3 Pro USB connection keep their chosen stage count when a later slot update reads back the five-row onboard table.
 - Restore Last Profile now reapplies the Basilisk V3 X HyperSpeed’s wheel lighting when the mouse reconnects after sleep with its USB receiver still attached.
 - Bluetooth reconnects now restore the profile once while still checking for devices that appear late during discovery.

@@ -61,7 +61,7 @@ struct DeviceDetailView: View {
 
     @ViewBuilder private func detailCard(for section: DetailSection) -> some View {
         switch section {
-        case .dpiStages: DpiStagesCard(editorStore: editorStore)
+        case .dpiStages: DpiStagesCard(editorStore: editorStore).id(editorStore.selectedOnboardProfileID).id(selected.id)
         case .onConnect: OnConnectBehaviorCard(editorStore: editorStore)
         case .lighting: LightingCard(editorStore: editorStore, selected: selected, swatches: swatches, isLightingOnly: isLightingOnlyDevice).zIndex(1)
         case .deviceSettings(let groups): DeviceSettingsCard(editorStore: editorStore, groups: groups)

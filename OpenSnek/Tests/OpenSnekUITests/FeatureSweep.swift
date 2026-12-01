@@ -160,7 +160,7 @@ final class FeatureSweep {
     }
 
     private func exerciseDPIValue(from state: UITestState) throws {
-        let field = try requireElement("dpi-stage-1-value-field", timeout: 2)
+        let field = try requireElement("dpi-stage-1-value-button", timeout: 2)
         testCase.scrollElementToVisible(field)
         let initialDPI = try XCTUnwrap(state.dpi ?? integerValue(from: field), "\(testCase.expectedScope.description) UI did not expose a restorable DPI value")
         if originalState?.dpi == nil { originalDPIFromUI = initialDPI }
@@ -168,7 +168,7 @@ final class FeatureSweep {
         let changedAt = try setSingleDPIValue(target)
         changedFeatures.insert(.dpiValue)
 
-        let event = try XCTUnwrap(waitForDPIValueEnd(since: changedAt, timeout: configuration.actionDeadline, target: target, monitoringFieldIdentifier: "dpi-stage-1-value-field"), "DPI value mutation did not complete within \(configuration.actionDeadline)s")
+        let event = try XCTUnwrap(waitForDPIValueEnd(since: changedAt, timeout: configuration.actionDeadline, target: target, monitoringFieldIdentifier: "dpi-stage-1-value-button"), "DPI value mutation did not complete within \(configuration.actionDeadline)s")
         XCTAssertLessThanOrEqual(event.elapsed ?? .greatestFiniteMagnitude, configuration.actionDeadline)
         testCase.assertExpectedScope(event.scope, context: "DPI value mutation")
     }
@@ -538,13 +538,15 @@ final class FeatureSweep {
     private func targetDPI(after current: Int) -> Int { current == 800 ? 1200 : 800 }
 
     private func setSingleDPIValue(_ dpi: Int) throws -> Date {
+        let button = try requireElement("dpi-stage-1-value-button", timeout: 2)
+        testCase.scrollElementToVisible(button)
+        testCase.clickElement(button)
         let field = try requireElement("dpi-stage-1-value-field", timeout: 2)
-        testCase.scrollElementToVisible(field)
-        testCase.clickElement(field)
         field.typeKey("a", modifierFlags: .command)
         let changedAt = Date()
         field.typeText(String(dpi))
-        field.typeKey(.return, modifierFlags: [])
+        testCase.clickElement(try requireElement("dpi-stages-card", timeout: 2))
+        XCTAssertTrue(button.waitForExistence(timeout: 1), "Clicking the card title should close the DPI field")
         return changedAt
     }
 
