@@ -31,7 +31,7 @@ final class AppStateOnboardInventoryTests: XCTestCase {
         let profile1MetadataReadCount = await backend.onboardMetadataReadCount(deviceID: device.id, profileID: 1)
         let profile2MetadataReadCount = await backend.onboardMetadataReadCount(deviceID: device.id, profileID: 2)
         let profile3MetadataReadCount = await backend.onboardMetadataReadCount(deviceID: device.id, profileID: 3)
-        XCTAssertEqual(names[1], "Base")
+        XCTAssertEqual(names[1], "Base Profile")
         XCTAssertEqual(names[2], "Work")
         XCTAssertEqual(names[3], "Gaming")
         XCTAssertEqual(profile1MetadataReadCount, 1)

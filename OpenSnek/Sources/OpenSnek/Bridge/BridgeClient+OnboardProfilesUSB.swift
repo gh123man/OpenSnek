@@ -104,7 +104,8 @@ extension BridgeClient {
         } else {
             metadata = try usbReadOnboardProfileMetadata(session, device, profileID: profileID)
         }
-        let dpi = try usbReadOnboardProfileDPI(session, device, profileID: profileID)
+        let storedDPI = try usbReadOnboardProfileDPI(session, device, profileID: profileID)
+        let dpi = storedDPI.map { usbLogicalDPIReadback($0, device: device, profileID: profileID) }
         let bindings = includeButtonBindings ? try usbReadOnboardProfileButtons(session, device, profile: profile, profileID: profileID) : [:]
         let brightness = try usbReadOnboardProfileBrightness(session, device, profileID: profileID)
         let colors = try usbReadOnboardProfileStaticColors(session, device, profileID: profileID)
@@ -273,6 +274,16 @@ extension BridgeClient {
     }
 
     func cachedUSBLogicalOnboardDPI(device: MouseDevice, profileID: Int) -> OnboardDPIProfileSnapshot? { usbLogicalOnboardDPIByDeviceID[device.id]?[profileID] }
+
+    func usbLogicalDPIReadback(_ stored: OnboardDPIProfileSnapshot, device: MouseDevice, profileID: Int) -> OnboardDPIProfileSnapshot {
+        guard let logical = cachedUSBLogicalOnboardDPI(device: device, profileID: profileID), stored.pairs.count == DeviceProfiles.maximumDpiStageCount else { return stored }
+        let padded = Self.usbStoredProfileDPIWriteSnapshot(requested: logical, slotContext: stored)
+        guard stored.pairs == padded.pairs else {
+            clearUSBLogicalOnboardDPI(device: device, profileID: profileID)
+            return stored
+        }
+        return OnboardDPIProfileSnapshot(scalar: stored.scalar ?? logical.scalar, activeStage: logical.activeStage, pairs: logical.pairs, stageIDs: stored.stageIDs, marker: stored.marker)
+    }
 
     func usbApplyCachedLogicalDPIToActiveLayerIfNeeded(_ session: USBHIDControlSession, _ device: MouseDevice, profileID: Int) throws {
         guard let dpi = cachedUSBLogicalOnboardDPI(device: device, profileID: profileID) else { return }

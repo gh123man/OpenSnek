@@ -407,6 +407,8 @@ Observed on Basilisk V3 Pro (`0x00AB`) on June 16, 2026:
 - stored-bank writes are not yet enabled in production; changed-value `0x04:0x05` / `0x04:0x06` write/readback with restore is validated on profile `5`, and those values persisted across USB reconnect. Cross-transport readback and power-cycle persistence still need guarded validation before shipping.
 - profile picker hardware validation on June 23, 2026 showed mapped stored-slot writes reject a reduced declared count such as `3` even when the fixed `0x26` payload is padded to five rows. The same validation also showed the V3 Pro USB stored-slot writer can reject a reduced-profile rewrite that resets the slot's active stage token. For V3 Pro USB stored slots, OpenSnek reads the firmware-created slot table, preserves its active token and stage IDs, writes all five rows, declares count `5`, and pads hidden rows with the last logical DPI stage so stale stored values cannot reappear. When that reduced profile is active or later activated in the same bridge session, OpenSnek also projects the logical stage table to direct/live profile `0`; live/single-slot writes may still use the logical count where supported.
 
+A V3 Pro receiver trace on December 1, 2026 showed one live stage at 1200 DPI while stored slot 1 returned five identical rows. During the bridge session, profile reads use the last requested stage count for that slot when all five X/Y pairs match the padded write. Without a known count, five identical rows can also represent five intentional stages.
+
 #### Passive USB DPI Input Report (Observed on Basilisk V3 X HyperSpeed `0x00B9`, Basilisk V3 Pro `0x00AB`; matching interface tuple present on Basilisk V3 35K `0x00CB`)
 
 The 90-byte USB configuration protocol above remains a host-initiated HID `Feature` report exchange. It does not expose a generic subscription channel for device state.
@@ -699,6 +701,8 @@ full renamed metadata object while preserving the existing UUID and owner. Do
 not perform a full profile snapshot read before the metadata write, and do not
 synthesize a fallback UUID for a rename write when metadata readback is
 incomplete.
+
+The OpenSnek profile picker uses onboard renames for assigned slots 2–5. Slot 1 is the base profile. On a Basilisk V3 Pro USB connection, three rename attempts returned no usable metadata chunks for slot 1. With Restore Last Profile enabled, OpenSnek names its local restore copy and applies settings to slot 1 without sending a metadata write.
 
 The owner field at offset `0x0074` is not freeform text. Synapse-created
 profiles use a full 64-character lowercase hex owner hash. A short marker such

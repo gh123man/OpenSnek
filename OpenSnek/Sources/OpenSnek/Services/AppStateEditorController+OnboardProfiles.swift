@@ -155,7 +155,9 @@ import OpenSnekCore
     }
 
     func snapshotPreservingExistingLocalProfileDPI(_ snapshot: OnboardProfileSnapshot, device: MouseDevice, expectedDPIReadback: OnboardDPIProfileSnapshot?) -> OnboardProfileSnapshot {
-        guard supportsOnboardProfileCRUD(device: device), let readbackDPI = snapshot.dpi, let logicalDPI = expectedDPIReadback ?? existingLocalProfile(matching: snapshot)?.content.dpi, shouldPreserveExistingLogicalDPI(logicalDPI, readbackDPI: readbackDPI, device: device) else { return snapshot }
+        guard supportsOnboardProfileCRUD(device: device), let readbackDPI = snapshot.dpi else { return snapshot }
+        let baseDPI = snapshot.profileID == 1 ? preferenceStore.baseProfileRestoreSnapshot(device: device)?.dpi : nil
+        guard let logicalDPI = expectedDPIReadback ?? baseDPI ?? existingLocalProfile(matching: snapshot)?.content.dpi, shouldPreserveExistingLogicalDPI(logicalDPI, readbackDPI: readbackDPI, device: device) else { return snapshot }
 
         let activeStage = readbackDPI.activeStage.map { max(0, min(max(0, logicalDPI.pairs.count - 1), $0)) } ?? logicalDPI.activeStage
         let scalar = activeStage.flatMap { active in logicalDPI.pairs.indices.contains(active) ? logicalDPI.pairs[active] : nil } ?? logicalDPI.scalar ?? logicalDPI.pairs.first
@@ -168,7 +170,8 @@ import OpenSnekCore
         let existingPairs = existingDPI.pairs.map { clampedDpiPair($0, device: device) }
         let readbackPairs = readbackDPI.pairs.map { clampedDpiPair($0, device: device) }
         guard !existingPairs.isEmpty, existingPairs.count < readbackPairs.count, readbackPairs.starts(with: existingPairs) else { return false }
-        return readbackPairs.count == DeviceProfiles.maximumDpiStageCount
+        guard readbackPairs.count == DeviceProfiles.maximumDpiStageCount else { return false }
+        return device.transport != .usb || readbackPairs.dropFirst(existingPairs.count).allSatisfy { $0 == existingPairs.last }
     }
 
     private func clampedDpiPair(_ pair: DpiPair, device: MouseDevice) -> DpiPair { DpiPair(x: DeviceProfiles.clampDPI(pair.x, device: device), y: DeviceProfiles.clampDPI(pair.y, device: device)) }
@@ -247,8 +250,12 @@ import OpenSnekCore
     func onboardProfileSummaries() -> [OnboardProfileSummary] {
         guard let device = deviceStore.selectedDevice else { return [] }
         guard supportsOnboardProfileCRUD(device: device) else { return supportsProfilePicker(device: device) ? [singleSlotProfileSummary(device: device)] : [] }
-        if let inventory = onboardProfileInventoryByDeviceID[device.id] { return synthesizedOnboardProfileSummaries(from: inventory) }
-        return []
+        guard let inventory = onboardProfileInventoryByDeviceID[device.id] else { return [] }
+        return synthesizedOnboardProfileSummaries(from: inventory).map { summary in
+            guard summary.isBaseProfile else { return summary }
+            let metadata = preferenceStore.baseProfileRestoreSnapshot(device: device)?.metadata ?? summary.metadata?.renamed("Base Profile")
+            return OnboardProfileSummary(profileID: summary.profileID, metadata: metadata, isAssigned: summary.isAssigned, isActive: summary.isActive, isBaseProfile: true)
+        }
     }
 
     func selectedOnboardProfileID() -> Int? {
@@ -487,13 +494,20 @@ import OpenSnekCore
 
     func renameSelectedOnboardProfile(name: String) async {
         guard !isTearingDown, let device = deviceStore.selectedDevice, supportsOnboardProfileCRUD(device: device), let selected = selectedOnboardProfileID() else { return }
+        if selected == 1 {
+            guard let saved = preferenceStore.baseProfileRestoreSnapshot(device: device) else { return }
+            let renamed = saved.replacingMetadata(saved.metadata.renamed(name))
+            preferenceStore.setBaseProfileRestoreSnapshot(renamed, device: device)
+            deviceStore.errorMessage = preferenceStore.baseProfileRestoreSnapshot(device: device) == renamed ? nil : "Enable settings storage to rename the restore profile."
+            bumpOnboardProfilesRevision()
+            return
+        }
         cancelSelectedMouseSlotHydration(deviceID: device.id)
         do {
             let requestedName = OnboardProfileMetadata.normalizedName(name)
             let priorName = onboardProfileInventoryByDeviceID[device.id]?.summary(for: selected)?.displayName ?? "<missing>"
             AppLog.debug("AppState", "rename onboard profile start device=\(device.id) transport=\(device.transport.rawValue) profile=\(selected) priorName=\"\(priorName)\" requestedName=\"\(requestedName)\" active=\(deviceStore.state?.active_onboard_profile.map(String.init) ?? "<nil>")")
             let snapshot = try await environment.backend.renameOnboardProfile(device: device, profileID: selected, name: name)
-            if selected == 1, let saved = preferenceStore.baseProfileRestoreSnapshot(device: device) { preferenceStore.setBaseProfileRestoreSnapshot(saved.replacingMetadata(snapshot.metadata), device: device) }
             storeCurrentOnboardProfileSnapshot(snapshot, device: device, source: "renameOnboardProfile", projectMetadataForRefresh: true)
             selectedOnboardProfileIDByDeviceID[device.id] = selected
             deviceStore.errorMessage = nil

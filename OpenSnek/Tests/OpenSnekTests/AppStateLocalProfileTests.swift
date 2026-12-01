@@ -118,9 +118,35 @@ final class AppStateLocalProfileTests: XCTestCase {
         let summaries = await MainActor.run { appState.editorStore.onboardProfileSummaries }
         let baseSummary = try XCTUnwrap(summaries.first { $0.profileID == 1 })
         XCTAssertEqual(baseSummary.metadata?.identifier, identifier)
-        XCTAssertEqual(baseSummary.displayName, "Base")
+        XCTAssertEqual(baseSummary.displayName, "Base Profile")
         let coreReadCount = await backend.onboardCoreReadCount(deviceID: device.id, profileID: 1)
         XCTAssertEqual(coreReadCount, 2)
+    }
+
+    @MainActor func testLoadingNamedLocalProfileIntoBaseSlotKeepsNameOnMac() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = DevicePreferenceStore(defaults: defaults)
+        let device = makeMappedProfileDevice(id: "local-base-name")
+        let base = makeLocalProfileOnboardSnapshot(profileID: 1, identifier: UUID(), name: "Profile 1", dpiValues: [800], activeStage: 0)
+        let backend = makeLocalProfileBackend(device: device, activeProfile: 1, dpiValues: [800])
+        await backend.setOnboardInventory(makeLocalProfileInventory(activeProfile: 1, maxProfileID: 5, snapshots: [base]), forDeviceID: device.id)
+        await backend.setOnboardSnapshot(base, forDeviceID: device.id)
+        let app = AppState(launchRole: .app, backend: backend, autoStart: false, preferenceStore: preferences)
+        await app.deviceStore.refreshDevices()
+        await app.editorStore.refreshOnboardProfiles()
+        await app.editorStore.updateConnectBehavior(.restoreOpenSnekSettings)
+        let local = app.editorStore.createFreshLocalProfile(name: "Work")
+        await app.editorStore.replaceSelectedProfile(with: local.id)
+        let updates = await backend.recordedOnboardUpdates()
+        XCTAssertEqual(updates.last?.profileID, 1)
+        XCTAssertNil(updates.last?.mutation.metadata)
+        XCTAssertEqual(app.editorStore.selectedOnboardProfileName, "Work")
+        await app.editorStore.renameSelectedOnboardProfile(name: "Default")
+        await app.editorStore.refreshOnboardProfiles()
+        XCTAssertEqual(app.editorStore.selectedOnboardProfileName, "Default")
+        XCTAssertEqual(preferences.baseProfileRestoreSnapshot(device: device)?.metadata.name, "Default")
     }
 
     func testReplacingMappedAssignedSlotBacksUpThenWritesChosenLocalProfile() async throws {

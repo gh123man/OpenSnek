@@ -93,6 +93,32 @@ final class BridgeClientUSBWriteSemanticsTests: XCTestCase {
         XCTAssertEqual(Array(args.prefix(3)), [0x02, 0x02, 0x05])
     }
 
+    func testBaseSlotReadbackKeepsOneRequestedStageAcrossRepeatedProfileReads() async {
+        let client = BridgeClient(startHIDMonitoring: false)
+        let device = makeRefactorTestDevice(id: "base-dpi", transport: .usb, serial: "BASE-DPI", onboardProfileCount: 5, profileID: .basiliskV3Pro)
+        let pair = DpiPair(x: 1200, y: 1200)
+        let requested = OnboardDPIProfileSnapshot(scalar: pair, activeStage: 0, pairs: [pair])
+        let stored = OnboardDPIProfileSnapshot(scalar: pair, activeStage: 3, pairs: Array(repeating: pair, count: 5), stageIDs: [1, 2, 3, 4, 5])
+        await client.rememberUSBLogicalOnboardDPI(requested, device: device, profileID: 1)
+
+        for _ in 0..<2 {
+            let readback = await client.usbLogicalDPIReadback(stored, device: device, profileID: 1)
+            XCTAssertEqual(readback.values, [1200])
+            XCTAssertEqual(readback.activeStage, 0)
+            XCTAssertEqual(readback.stageIDs, stored.stageIDs)
+        }
+        let otherSlot = await client.usbLogicalDPIReadback(stored, device: device, profileID: 2)
+        XCTAssertEqual(otherSlot, stored)
+
+        var changedPairs = stored.pairs
+        changedPairs[4] = DpiPair(x: 1200, y: 2400)
+        let changed = OnboardDPIProfileSnapshot(scalar: pair, activeStage: 3, pairs: changedPairs, stageIDs: stored.stageIDs)
+        let externalEdit = await client.usbLogicalDPIReadback(changed, device: device, profileID: 1)
+        XCTAssertEqual(externalEdit, changed)
+        let cached = await client.cachedUSBLogicalOnboardDPI(device: device, profileID: 1)
+        XCTAssertNil(cached)
+    }
+
     func testUSBLogicalOnboardDPICacheKeepsReducedProfilesOnly() async {
         let client = BridgeClient(startHIDMonitoring: false)
         let device = makeRefactorTestDevice(id: "usb-logical-dpi-cache", transport: .usb, serial: "USB-LOGICAL-DPI-CACHE", onboardProfileCount: 5, profileID: .basiliskV3Pro)

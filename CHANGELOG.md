@@ -15,6 +15,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- On multi-slot mice, slot 1 shows **Base Profile** with **Use Device Settings**. With **Restore Last Profile**, you can rename its restore copy on this Mac. Other assigned slots keep their onboard names.
 - The Buttons card shows each assignment in a compact row, with shaded groups by location and icons for the physical button and assigned mouse action. Select a button to edit its binding, shortcut, DPI clutch, or Turbo settings in a two-column sheet.
 - Forward and Back icons show slim buttons with rounded corners near the upper edge of the mouse’s side profile.
 - The device list shows a mouse icon beside each name, and the binding action picker shows a keyboard icon beside Keyboard.
@@ -22,6 +23,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Reduced DPI profiles on the Basilisk V3 Pro USB connection keep their chosen stage count when a later slot update reads back the five-row onboard table.
 - Restore Last Profile now reapplies the Basilisk V3 X HyperSpeed’s wheel lighting when the mouse reconnects after sleep with its USB receiver still attached.
 - Bluetooth reconnects now restore the profile once while still checking for devices that appear late during discovery.
 - Restore Last Profile now preserves each connection’s saved DPI stages when switching between Bluetooth and the USB receiver.

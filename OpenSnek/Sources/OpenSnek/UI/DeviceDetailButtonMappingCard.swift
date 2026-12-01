@@ -181,6 +181,7 @@ private struct ProfilePickerPanel: View {
     }
 
     private var selectedNameIsEmpty: Bool { renameName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var baseNameIsReadOnly: Bool { editorStore.selectedOnboardProfileID == 1 && editorStore.connectBehavior == .useMouseSettings }
 
     private var connectBehaviorBinding: Binding<DeviceConnectBehavior> { Binding(get: { editorStore.connectBehavior }, set: { behavior in Task { await editorStore.updateConnectBehavior(behavior) } }) }
 
@@ -294,7 +295,7 @@ private struct ProfilePickerPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             if editorStore.supportsOnboardProfileCRUD {
                 if selectedSummary.isAssigned {
-                    actionPanelNameField(selectedProfileID: selectedProfileID, selectedSummary: selectedSummary)
+                    actionPanelNameField(selectedProfileID: selectedProfileID, selectedSummary: selectedSummary).disabled(baseNameIsReadOnly)
                     assignedActions(selectedProfileID: selectedProfileID)
                 }
             }
@@ -331,7 +332,7 @@ private struct ProfilePickerPanel: View {
                 Task { await editorStore.renameSelectedOnboardProfile(name: renameName) }
             } label: {
                 Label("Rename", systemImage: "pencil")
-            }.buttonStyle(.borderedProminent).disabled(isBusy || selectedNameIsEmpty).accessibilityIdentifier("onboard-profile-rename-button")
+            }.buttonStyle(.borderedProminent).disabled(isBusy || selectedNameIsEmpty || baseNameIsReadOnly).accessibilityIdentifier("onboard-profile-rename-button")
 
             Button {
                 Task { await editorStore.deleteSelectedOnboardProfile() }
@@ -351,7 +352,7 @@ private struct ProfilePickerPanel: View {
             }.labelsHidden().pickerStyle(.segmented).disabled(isBusy).accessibilityIdentifier("profile-on-connect-picker")
 
             if editorStore.supportsOnboardProfileCRUD {
-                if editorStore.connectBehavior == .useMouseSettings { baseProfileWarning } else { Text("OpenSnek restores this profile when the device reconnects with slot 1 active.").hintTextStyle() }
+                if editorStore.connectBehavior == .useMouseSettings { baseProfileWarning } else { Text("This name is saved on this Mac. OpenSnek restores these settings when the device reconnects with slot 1 active.").hintTextStyle() }
             } else if editorStore.connectBehavior == .useMouseSettings {
                 singleSlotSynapseWarning
             }

@@ -320,12 +320,18 @@ final class AppStateRestoreTests: XCTestCase {
             await app.deviceStore.refreshDevices()
             await app.editorStore.refreshOnboardProfiles()
             XCTAssertEqual(app.editorStore.connectBehavior, .useMouseSettings)
+            XCTAssertEqual(app.editorStore.selectedOnboardProfileName, "Base Profile")
+            await app.editorStore.renameSelectedOnboardProfile(name: "Ignored")
+            XCTAssertNil(DevicePreferenceStore().baseProfileRestoreSnapshot(device: device))
             await app.editorStore.updateConnectBehavior(.restoreOpenSnekSettings)
             XCTAssertEqual(app.editorStore.connectBehavior, .restoreOpenSnekSettings)
             let button = ButtonBindingDraft(kind: .keyboardSimple, hidKey: 14, turboEnabled: false, turboRate: 0x8E)
             let edit = await app.editorController.applyOnboardProfileMutationForCurrentSelection(OnboardProfileMutation(buttonBindings: [4: button]))
             XCTAssertTrue(edit)
             await app.editorController.renameSelectedOnboardProfile(name: "Edited base")
+            XCTAssertEqual(app.editorStore.selectedOnboardProfileName, "Edited base")
+            let renames = await backend.recordedOnboardRenames()
+            XCTAssertTrue(renames.isEmpty)
             let editCount = await backend.recordedOnboardUpdates().count
             let changed = makeRefactorOnboardProfileSnapshot(profileID: 1, name: "Synapse", dpiValues: [600, 1200])
             await backend.setOnboardSnapshot(changed, forDeviceID: device.id)
@@ -354,7 +360,8 @@ final class AppStateRestoreTests: XCTestCase {
             let updates = await backend.recordedOnboardUpdates().dropFirst(editCount)
             XCTAssertEqual(updates.map(\.profileID), [1])
             let mutation = try XCTUnwrap(updates.first?.mutation)
-            XCTAssertEqual(mutation.metadata?.name, "Edited base")
+            XCTAssertNil(mutation.metadata)
+            XCTAssertEqual(reconnected.editorStore.onboardProfileSummaries.first?.displayName, "Edited base")
             XCTAssertEqual(mutation.buttonBindings, [4: button])
             XCTAssertEqual(mutation.dpi?.pairs, base.dpi?.pairs)
             XCTAssertEqual(mutation.dpi?.activeStage, 1)
@@ -365,6 +372,7 @@ final class AppStateRestoreTests: XCTestCase {
 
             await reconnected.editorStore.updateConnectBehavior(.useMouseSettings)
             XCTAssertEqual(reconnected.editorStore.connectBehavior, .useMouseSettings)
+            XCTAssertEqual(reconnected.editorStore.onboardProfileSummaries.first?.displayName, "Base Profile")
             XCTAssertNil(DevicePreferenceStore().baseProfileRestoreSnapshot(device: device))
         }
     }

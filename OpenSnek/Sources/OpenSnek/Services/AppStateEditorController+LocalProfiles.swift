@@ -33,6 +33,7 @@ import OpenSnekCore
 
     private func isLocalProfileLoadedInSelectedMappedSlot(_ profile: OpenSnekLocalProfile, device: MouseDevice) -> Bool {
         guard let onboardIdentifier = profile.onboardIdentifier, let selected = selectedOnboardProfileID() else { return false }
+        if selected == 1 { return preferenceStore.baseProfileRestoreSnapshot(device: device)?.metadata.identifier == onboardIdentifier }
         let selectedIdentifier = currentSelectedOnboardProfileSnapshot(device: device)?.metadata.identifier ?? onboardProfileInventoryByDeviceID[device.id]?.summary(for: selected)?.metadata?.identifier
         return selectedIdentifier == onboardIdentifier
     }
@@ -373,12 +374,12 @@ import OpenSnekCore
         let mutation = onboardProfileMutation(from: localProfile, device: device, metadata: metadata)
         let snapshot: OnboardProfileSnapshot
         if selected == 1 {
-            snapshot = try await environment.backend.updateOnboardProfile(device: device, profileID: selected, mutation: mutation)
+            snapshot = try await environment.backend.updateOnboardProfile(device: device, profileID: selected, mutation: mutation.withoutMetadata)
             rememberBaseProfileEdit(snapshot, mutation: mutation, device: device)
         } else {
             snapshot = try await environment.backend.createOnboardProfile(device: device, mutation: mutation, targetProfileID: selected, replaceAssignedProfile: true)
         }
-        let storedSnapshot = storeCurrentOnboardProfileSnapshot(snapshot, device: device, source: "replaceOnboardProfileFromLocal", projectMetadataForRefresh: true, expectedDPIReadback: mutation.dpi)
+        let storedSnapshot = storeCurrentOnboardProfileSnapshot(snapshot, device: device, source: "replaceOnboardProfileFromLocal", projectMetadataForRefresh: selected != 1, expectedDPIReadback: mutation.dpi)
         let state = try await environment.backend.activateOnboardProfile(device: device, profileID: snapshot.profileID)
         let active = storeActiveOnboardProfileState(state, for: device, fallbackActiveProfileID: snapshot.profileID)
         selectedOnboardProfileIDByDeviceID[device.id] = active

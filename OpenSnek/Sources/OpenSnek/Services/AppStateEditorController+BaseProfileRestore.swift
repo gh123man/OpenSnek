@@ -21,12 +21,13 @@ import OpenSnekCore
             } catch { if deviceStore.selectedDeviceID == device.id { deviceStore.errorMessage = "Failed to save the base profile: \(error.localizedDescription)" } }
         }
         bumpConnectBehaviorRevision()
+        bumpOnboardProfilesRevision()
     }
 
     func rememberBaseProfileEdit(_ snapshot: OnboardProfileSnapshot, mutation: OnboardProfileMutation, device: MouseDevice) {
         guard snapshot.profileID == 1, let saved = preferenceStore.baseProfileRestoreSnapshot(device: device) else { return }
         let updated = OnboardProfileSnapshot(
-            profileID: 1, metadata: mutation.metadata == nil ? saved.metadata : snapshot.metadata, dpi: mutation.dpi ?? saved.dpi, buttonBindings: saved.buttonBindings.merging(mutation.buttonBindings ?? [:]) { _, new in new },
+            profileID: 1, metadata: mutation.metadata ?? saved.metadata, dpi: mutation.dpi ?? saved.dpi, buttonBindings: saved.buttonBindings.merging(mutation.buttonBindings ?? [:]) { _, new in new },
             brightnessByLEDID: saved.brightnessByLEDID.merging(mutation.brightnessByLEDID ?? [:]) { _, new in new }, staticColorByLEDID: saved.staticColorByLEDID.merging(mutation.staticColorByLEDID ?? [:]) { _, new in new }, scrollMode: mutation.scrollMode ?? saved.scrollMode,
             scrollAcceleration: mutation.scrollAcceleration ?? saved.scrollAcceleration, scrollSmartReel: mutation.scrollSmartReel ?? saved.scrollSmartReel)
         preferenceStore.setBaseProfileRestoreSnapshot(updated, device: device)
@@ -56,10 +57,9 @@ private extension OnboardProfileSnapshot {
         let ledIDs = Set((profile?.lightingLEDIDs() ?? []).map(Int.init))
         let brightness = brightnessByLEDID.filter { ledIDs.contains($0.key) && current.brightnessByLEDID[$0.key] != $0.value }
         let colors = staticColorByLEDID.filter { ledIDs.contains($0.key) && current.staticColorByLEDID[$0.key] != $0.value }
-        let placeholder = OnboardProfileMetadata.placeholderIdentifier(deviceKey: DevicePersistenceKeys.key(for: device), profileID: 1)
         return OnboardProfileMutation(
-            metadata: metadata.identifier == placeholder || metadata == current.metadata ? nil : metadata, dpi: restoreDPI(comparedTo: current.dpi, liveStage: liveStage), buttonBindings: bindings.isEmpty ? nil : bindings, brightnessByLEDID: brightness.isEmpty ? nil : brightness,
-            staticColorByLEDID: colors.isEmpty ? nil : colors, scrollMode: device.supportsScrollModeControls && scrollMode != current.scrollMode ? scrollMode : nil, scrollAcceleration: device.supportsScrollModeControls && scrollAcceleration != current.scrollAcceleration ? scrollAcceleration : nil,
+            dpi: restoreDPI(comparedTo: current.dpi, liveStage: liveStage), buttonBindings: bindings.isEmpty ? nil : bindings, brightnessByLEDID: brightness.isEmpty ? nil : brightness, staticColorByLEDID: colors.isEmpty ? nil : colors,
+            scrollMode: device.supportsScrollModeControls && scrollMode != current.scrollMode ? scrollMode : nil, scrollAcceleration: device.supportsScrollModeControls && scrollAcceleration != current.scrollAcceleration ? scrollAcceleration : nil,
             scrollSmartReel: device.supportsScrollModeControls && scrollSmartReel != current.scrollSmartReel ? scrollSmartReel : nil)
     }
 
