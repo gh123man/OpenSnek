@@ -275,8 +275,9 @@ Direct USB cable `1532:00EB` (`basilisk_v4_hyperspeed_wired`) is contributor val
 (Jack Adamson, [evidence](../../captures/usb/2026-10-18-basilisk-v4-hyperspeed/README.md)) for
 extended `00:C0/40` polling (`125/250/500/1000 Hz`),
 sleep, low-battery threshold, LED `0x0A` brightness and all seven lighting effects
-(including Wave), and the nine standard and wheel-tilt button slots; extra slots `14`,
-`57`, and `128`, independent X/Y DPI, and persistence remain untested over cable.
+(including Wave), and the nine standard and wheel-tilt button slots. The wired profile also
+exposes slots `14`, `57` and `128` using the receiver's native Default bindings. These three
+slots, independent X/Y DPI and persistence remain untested over cable.
 [Report and evidence](../research/BASILISK_V4_HYPERSPEED_USB.md).
 
 Wired DPI editing requires five complete stages observed on the current handle. The contributor’s two-stage cable capture does not validate that app path.

@@ -22,6 +22,10 @@ For deeper routing use `docs/development/REPO_MAP.md`. SourceKit-LSP setup lives
 
 ## Safety and behavior
 
+- For the same model and edition with identified wired USB and receiver interfaces, ship established
+  device controls on both by default. Share the mapping and narrow exceptions to the operation for
+  which a capture or reproducible observation shows a difference. Record inherited mappings as
+  `Mapped` on the untested connection. Bluetooth requires its own protocol evidence.
 - For a shared protocol or support fix, check the full device catalog across wired USB, receiver,
   and Bluetooth. Apply the fix to every compatible profile through a shared capability. Cover
   eligible profiles and known exceptions in tests and record which transports were hardware-validated.

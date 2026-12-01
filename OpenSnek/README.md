@@ -103,6 +103,23 @@ To launch the current app bundle without rebuilding:
 ./run.sh --no-build
 ```
 
+### Build and test the Swift package
+
+Run these commands from the repository root with Swift 6.2 or newer.
+
+```bash
+swift build --package-path OpenSnek
+swift test --package-path OpenSnek
+```
+
+If you installed Swift through Homebrew, add its bin directory to `PATH` for direct SwiftPM
+commands. On Apple silicon you can also invoke `/opt/homebrew/opt/swift/bin/swift` directly.
+
+The test command uses XCTest from full Xcode. A Command Line Tools-only setup requires a
+separate copy of XCTest from an Xcode release matching the installed tools.
+
+### App and Xcode workflows
+
 Direct app-package workflows:
 
 ```bash
@@ -208,10 +225,6 @@ Output:
 
 ```text
 OpenSnek/.dist/OpenSnek.app
-```
-
-```bash
-swift test --package-path OpenSnek
 ```
 
 ## Logs
