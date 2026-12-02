@@ -38,7 +38,7 @@ OpenSnek is an open source native macOS app for configuring supported Razer devi
 | Device | Protocol&nbsp;support | Limitations |
 |---|:---:|---|
 | Basilisk V4 HyperSpeed | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth has no lighting effects or polling rate adjustment. |
-| Basilisk V3 X HyperSpeed | ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth lighting is limited to static colors. |
+| Basilisk V3 X HyperSpeed | ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | |
 | Basilisk V3 | ![Wired USB][usb]† | |
 | Basilisk V3 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | Bluetooth lighting is limited to static colors. |
 | Basilisk V3 35K | ![Wired USB][usb] | |
