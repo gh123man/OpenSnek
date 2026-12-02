@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- USB software lighting waits for the mouse to reconnect and answer a control read before sending frames. If a mouse reconnects three times within 15 seconds, OpenSnek pauses control reports to that device for 30 seconds to let it recover.
 - Static lighting now has an Apply button for the displayed color or zone. Applying static lighting to the active profile stops advanced lighting and turns off its Apply on connect setting so the animation stays off after a replug.
 
 ## [1.6.0]

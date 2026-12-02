@@ -91,6 +91,24 @@ actor BridgeClient {
     var deviceSessionCandidates: [String: [USBHIDControlSession]] = [:]
     var lastStateByDeviceID: [String: MouseState] = [:]
     var rechargeableBluetoothBatteryByDeviceID: [String: BluetoothBatterySample] = [:]
+    /// Tracks successive USB appearances without affecting other connected devices.
+    struct USBReconnectHistory {
+        private var recentConnections: [Date] = []
+        private var backoffUntil: Date?
+
+        mutating func settleDeadline(connectedAt date: Date, normalDeadline: Date) -> Date {
+            recentConnections = Array(recentConnections.filter { date.timeIntervalSince($0) <= 15 }.suffix(2)) + [date]
+            if recentConnections.count == 3 || (backoffUntil.map { $0 > date } ?? false) {
+                let deadline = date.addingTimeInterval(30)
+                backoffUntil = deadline
+                return deadline
+            }
+            return normalDeadline
+        }
+    }
+
+    private var usbReconnectHistoryByDeviceID: [String: USBReconnectHistory] = [:]
+    var verifiedLightingInterfaceByDeviceID: [String: String] = [:]
     var usbReconnectSettleUntilByDeviceID: [String: Date] = [:]
     let devicePresenceEvents = BroadcastStream<HIDDevicePresenceEvent>()
     let passiveDpiEvents = BroadcastStream<PassiveDPIEvent>()
@@ -143,7 +161,7 @@ actor BridgeClient {
 
     func devicePresenceEventStream() -> AsyncStream<HIDDevicePresenceEvent> { devicePresenceEvents.makeStream() }
 
-    private func handleHIDDevicePresenceEvent(_ event: HIDDevicePresenceEvent) {
+    func handleHIDDevicePresenceEvent(_ event: HIDDevicePresenceEvent) {
         updateUSBReconnectSettleDeadline(for: event)
         AppLog.event("Bridge", "hidPresence change=\(event.change.rawValue) device=\(event.deviceID)")
         invalidateDiscoveryState(for: event.deviceID, reason: "hid-\(event.change.rawValue)")
@@ -151,6 +169,7 @@ actor BridgeClient {
     }
 
     private func invalidateDiscoveryState(for deviceID: String, reason: String) {
+        verifiedLightingInterfaceByDeviceID.removeValue(forKey: deviceID)
         deviceSessions.removeValue(forKey: deviceID)
         deviceSessionCandidates.removeValue(forKey: deviceID)
         lastStateByDeviceID.removeValue(forKey: deviceID)
@@ -447,7 +466,13 @@ actor BridgeClient {
 
     private func updateUSBReconnectSettleDeadline(for event: HIDDevicePresenceEvent) {
         guard event.transport == .usb else { return }
-        if let settleDeadline = Self.usbReconnectSettleDeadline(for: event) { usbReconnectSettleUntilByDeviceID[event.deviceID] = settleDeadline } else { usbReconnectSettleUntilByDeviceID.removeValue(forKey: event.deviceID) }
+        guard let normalDeadline = Self.usbReconnectSettleDeadline(for: event) else {
+            usbReconnectSettleUntilByDeviceID.removeValue(forKey: event.deviceID)
+            return
+        }
+        let deadline = usbReconnectHistoryByDeviceID[event.deviceID, default: USBReconnectHistory()].settleDeadline(connectedAt: event.observedAt, normalDeadline: normalDeadline)
+        usbReconnectSettleUntilByDeviceID[event.deviceID] = deadline
+        if deadline > normalDeadline { AppLog.warning("Bridge", "repeated USB reconnects; pausing control reports for 30s device=\(event.deviceID)") }
     }
 
     func deferUSBReconnectReadIfNeeded(deviceID: String, operation: String) async throws {
@@ -455,6 +480,8 @@ actor BridgeClient {
             let now = Date()
             if Self.shouldDeferUSBReconnectRead(until: settleDeadline, now: now) {
                 let remaining = settleDeadline.timeIntervalSince(now)
+                // Let polling retry later instead of queuing operations through a reconnect loop.
+                guard remaining <= Self.usbReconnectSettleInterval else { throw BridgeError.usbMouseUnavailable }
                 AppLog.debug("Bridge", "usb reconnect settle device=\(deviceID) operation=\(operation) " + "remaining=\(String(format: "%.3f", remaining))s")
                 try await Task.sleep(nanoseconds: UInt64(max(0, remaining) * 1_000_000_000))
                 continue
@@ -462,8 +489,7 @@ actor BridgeClient {
 
             guard usbReconnectSettleUntilByDeviceID[deviceID] == settleDeadline else { continue }
             usbReconnectSettleUntilByDeviceID.removeValue(forKey: deviceID)
-            await refreshUSBDiscoveryAfterReconnectSettle(deviceID: deviceID, operation: operation)
-            return
+            await refreshUSBDiscoveryAfterReconnectSettle(deviceID: deviceID, operation: operation)  // Discovery can yield while the mouse disconnects and begins a new settle interval.
         }
     }
 

@@ -189,7 +189,9 @@ extension BridgeClient {
     }
 
     func perform(_ session: USBHIDControlSession, _ device: MouseDevice, classID: UInt8, cmdID: UInt8, size: UInt8, args: [UInt8] = [], responseAttempts: Int = 6, responseDelayUs: useconds_t = 30_000) throws -> [UInt8]? {
-        try performHIDOperation {
+        guard usbReconnectSettleUntilByDeviceID[device.id] == nil else { throw BridgeError.usbMouseUnavailable }
+        guard session.supportsControlReports else { return nil }
+        return try performHIDOperation {
             #if DEBUG
                 OpenSnekUITestSupport.recordUSBCommand(device: device, classID: classID, cmdID: cmdID, size: size, args: args)
             #endif
@@ -586,11 +588,29 @@ extension BridgeClient {
         return r[0] == 0x02
     }
 
+    // All frame sources pass here, including auto-start, wake recovery and an already running animation.
+    func writeReachableUSBLightingFrame(deviceID: String, interfaceID: String, probe: () throws -> Bool, write: () throws -> Bool) throws -> Bool {
+        guard usbReconnectSettleUntilByDeviceID[deviceID] == nil else { throw BridgeError.usbMouseUnavailable }
+        do {
+            let needsVerification = verifiedLightingInterfaceByDeviceID[deviceID] != interfaceID
+            if needsVerification { guard try probe() else { throw BridgeError.usbMouseUnavailable } }
+            let accepted = try write()
+            if accepted && needsVerification { AppLog.debug("Bridge", "software lighting first frame accepted device=\(deviceID) interface=\(interfaceID)") }
+            verifiedLightingInterfaceByDeviceID[deviceID] = accepted ? interfaceID : nil
+            return accepted
+        } catch {
+            verifiedLightingInterfaceByDeviceID.removeValue(forKey: deviceID)
+            throw error
+        }
+    }
+
     func writeSoftwareLightingFrame(device: MouseDevice, frame: USBLightingFramePatch) async throws {
         guard device.transport == .usb, let layout = device.softwareLightingFrameLayout else { throw BridgeError.commandFailed("Software lighting frames are not supported for this device") }
         guard !frame.colors.isEmpty, frame.colors.count <= layout.cellCount else { throw BridgeError.commandFailed("Software lighting frame must contain 1...\(layout.cellCount) cells") }
 
-        let orderedSessions = sessionsFor(device: device)
+        try requireHIDAccess()
+        guard usbReconnectSettleUntilByDeviceID[device.id] == nil else { throw BridgeError.usbMouseUnavailable }
+        let orderedSessions = sessionsFor(device: device).filter(\.supportsControlReports)
         guard !orderedSessions.isEmpty else {
             if managerAccessDenied { throw BridgeError.commandFailed("USB HID access denied by macOS. Enable Input Monitoring for OpenSnek " + "(or Terminal/Xcode when running via swift run/Xcode), then relaunch.") }
             throw BridgeError.commandFailed("Device not available")
@@ -600,7 +620,9 @@ extension BridgeClient {
         var sawRejectedWrite = false
         for (index, session) in orderedSessions.enumerated() {
             do {
-                let succeeded = try session.withExclusiveDeviceAccess { try setUSBLightingCustomFrame(session, device, frame: frame) }
+                let succeeded = try session.withExclusiveDeviceAccess {
+                    try writeReachableUSBLightingFrame(deviceID: device.id, interfaceID: USBHIDSupport.deviceIdentityToken(session.device), probe: { try usbTelemetryIsReachable(session, device) }, write: { try setUSBLightingCustomFrame(session, device, frame: frame) })
+                }
                 guard succeeded else {
                     sawRejectedWrite = true
                     session.invalidateCachedTransaction()

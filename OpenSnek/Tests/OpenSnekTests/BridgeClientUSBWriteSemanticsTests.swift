@@ -1,9 +1,15 @@
 import XCTest
 @testable import OpenSnek
 import OpenSnekCore
+import OpenSnekHardware
 
 /// Exercises bridge client USB write semantics behavior.
 final class BridgeClientUSBWriteSemanticsTests: XCTestCase {
+    func test35KReconnectLoopWithActiveLightingBacksOffControlTraffic() async throws {
+        let client = BridgeClient(startHIDMonitoring: false)
+        try await client.exerciseLightingReconnectLoop()
+    }
+
     func testReceiverRestoreSendsLightingAfterVerifiedSingleStageDPI() async throws {
         let client = BridgeClient(startHIDMonitoring: false)
         let state = try await client.exerciseReceiverLightingRestore(lightingAccepted: true)
@@ -140,6 +146,58 @@ final class BridgeClientUSBWriteSemanticsTests: XCTestCase {
 
 /// Replays the combined receiver restore against simulated USB write acknowledgements.
 private extension BridgeClient {
+    func exerciseLightingReconnectLoop() async throws {
+        let mouse = makeRefactorTestDevice(id: "wired-35k", transport: .usb, serial: "replug", onboardProfileCount: 5, profileID: .basiliskV335K)
+        let now = Date()
+        func presence(_ change: HIDDevicePresenceChangeKind, _ offset: TimeInterval) {
+            handleHIDDevicePresenceEvent(HIDDevicePresenceEvent(deviceID: mouse.id, vendorID: mouse.vendor_id, productID: mouse.product_id, locationID: 1, transport: .usb, change: change, observedAt: now.addingTimeInterval(offset)))
+        }
+        func frame(_ interface: String, online: Bool, mayProbe: Bool = true, mayWrite: Bool = true) throws -> Bool {
+            try writeReachableUSBLightingFrame(
+                deviceID: mouse.id, interfaceID: interface,
+                probe: {
+                    XCTAssertTrue(mayProbe, "Unexpected control read")
+                    return online
+                },
+                write: {
+                    XCTAssertTrue(mayWrite, "Unexpected lighting write")
+                    return true
+                })
+        }
+        XCTAssertThrowsError(try frame("original", online: false, mayWrite: false))
+        XCTAssertTrue(try frame("original", online: true))
+        XCTAssertTrue(try frame("original", online: true, mayProbe: false))
+
+        for offset in [-10.0, -5.0, 0.0] {
+            presence(.disconnected, offset - 1)
+            presence(.connected, offset)
+        }
+        XCTAssertEqual(usbReconnectSettleUntilByDeviceID[mouse.id], now.addingTimeInterval(30))
+        do {
+            try await writeSoftwareLightingFrame(device: mouse, frame: USBLightingFramePatch(colors: [RGBPatch(r: 1, g: 2, b: 3)]))
+            XCTFail("Reconnect must suspend the frame writer")
+        } catch BridgeError.usbMouseUnavailable {}
+        do {
+            _ = try await usbControlAvailability(device: mouse)
+            XCTFail("Polling must back off during the reconnect loop")
+        } catch BridgeError.usbMouseUnavailable {}
+        XCTAssertThrowsError(try frame("original", online: true, mayProbe: false, mayWrite: false))
+        XCTAssertTrue(try writeReachableUSBLightingFrame(deviceID: "second-mouse", interfaceID: "other-control", probe: { true }, write: { true }))
+        presence(.disconnected, 9)
+        presence(.connected, 10)
+        XCTAssertEqual(usbReconnectSettleUntilByDeviceID[mouse.id], now.addingTimeInterval(40))
+
+        // Model the completed discovery refresh. Even the same interface must answer again.
+        usbReconnectSettleUntilByDeviceID.removeValue(forKey: mouse.id)
+        XCTAssertThrowsError(try frame("original", online: false, mayWrite: false))
+        XCTAssertTrue(try frame("replacement", online: true))
+        XCTAssertThrowsError(try frame("another-interface", online: false, mayWrite: false))
+
+        presence(.disconnected, 80)
+        presence(.connected, 81)
+        XCTAssertEqual(usbReconnectSettleUntilByDeviceID[mouse.id], now.addingTimeInterval(83))
+    }
+
     func exerciseReceiverLightingRestore(lightingAccepted: Bool) async throws -> MouseState {
         let device = makeRefactorUSBLightingRestoreDevice(id: "receiver-lighting", serial: "TEST")
         lastStateByDeviceID[device.id] = makeRefactorTestState(device: device, telemetry: .init(connection: "usb", batteryPercent: 100, dpiValues: [800], activeStage: 0))
