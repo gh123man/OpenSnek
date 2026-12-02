@@ -283,26 +283,15 @@ struct LightingCard: View {
         return colors[index]
     }
 
-    private func scheduleStaticColorApply(allZones: Bool) { if allZones { editorStore.scheduleAutoApplyCurrentStaticColorToAllZones() } else if selected.supports_advanced_lighting_effects { editorStore.scheduleAutoApplyLightingEffect() } else { editorStore.scheduleAutoApplyLedColor() } }
-
-    private func allZonesColorBinding() -> Binding<RGBColor> {
-        Binding(
-            get: { editorStore.editableColor },
-            set: { color in
-                editorStore.editableUSBLightingZoneID = "all"
-                editorStore.editableColor = color
-                scheduleStaticColorApply(allZones: true)
-            })
-    }
-
-    private func zoneColorBinding(_ zone: USBLightingZoneDescriptor) -> Binding<RGBColor> {
-        Binding(
-            get: { colorForZone(zone) },
-            set: { color in
-                editorStore.editableUSBLightingZoneID = zone.id
-                editorStore.editableColor = color
-                scheduleStaticColorApply(allZones: false)
-            })
+    private func staticColorRow(for zone: USBLightingZoneDescriptor? = nil) -> some View {
+        let zoneID = zone?.id ?? "all"
+        let title = zone?.label ?? (showsStaticLightingZoneControls ? "All Zones" : "Color")
+        let identifier = zone.map { "lighting-zone-\($0.id)" } ?? "lighting-all-zones"
+        let binding = Binding<RGBColor>(get: { zone.map(colorForZone) ?? editorStore.editableColor }, set: { editorStore.applyStaticColor($0, zoneID: zoneID) })
+        return HStack(spacing: 12) {
+            LightingColorOrbRow(title: title, identifierPrefix: identifier, color: binding, swatches: swatches)
+            Button("Apply") { editorStore.applyStaticColor(binding.wrappedValue, zoneID: zoneID) }.accessibilityLabel("Apply \(title) color").accessibilityIdentifier("\(identifier)-apply")
+        }
     }
 
     private func primaryColorBinding(title _: String = "Primary Color") -> Binding<RGBColor> {
@@ -338,11 +327,7 @@ struct LightingCard: View {
                     }
                 }
 
-                if showsStaticLightingZoneControls && onboardZoneMode == .individualZones {
-                    VStack(alignment: .leading, spacing: 8) { ForEach(editorStore.visibleUSBLightingZones) { zone in LightingColorOrbRow(title: zone.label, identifierPrefix: "lighting-zone-\(zone.id)", color: zoneColorBinding(zone), swatches: swatches) } }
-                } else {
-                    LightingColorOrbRow(title: showsStaticLightingZoneControls ? "All Zones" : "Color", identifierPrefix: "lighting-all-zones", color: allZonesColorBinding(), swatches: swatches)
-                }
+                if showsStaticLightingZoneControls && onboardZoneMode == .individualZones { VStack(alignment: .leading, spacing: 8) { ForEach(editorStore.visibleUSBLightingZones) { zone in staticColorRow(for: zone) } } } else { staticColorRow() }
             }
         } else {
             if editorStore.editableLightingEffect.usesPrimaryColor { LightingColorOrbRow(title: "Primary Color", identifierPrefix: "lighting-primary-color", color: primaryColorBinding(), swatches: swatches) }

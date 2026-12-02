@@ -105,6 +105,39 @@ final class AppStateOnboardContentTests: XCTestCase {
         XCTAssertEqual(updates.last?.mutation.brightnessByLEDID?[1], 220)
     }
 
+    @MainActor func testApplyingDisplayedStaticColorStopsAuroraAcross35KReconnect() async throws {
+        let device = makeRefactorTestDevice(id: "wired-35k", transport: .usb, serial: UUID().uuidString, onboardProfileCount: 5, profileID: .basiliskV335K)
+        defer { clearRefactorPreferences(for: device) }
+        let preferences = DevicePreferenceStore()
+        preferences.persistSoftwareLightingApplyOnConnect(true, device: device)
+        preferences.persistSoftwareLightingRequest(SoftwareLightingEffectRequest(presetID: .aurora), device: device)
+        let state = makeRefactorTestState(device: device, telemetry: RefactorTestStateTelemetry(connection: "usb", batteryPercent: 100, dpiValues: [800, 1200], activeStage: 1), options: RefactorTestStateOptions(activeOnboardProfile: 1, onboardProfileCount: 5))
+        let backend = AppStateRefactorStubBackend(devices: [device], stateByDeviceID: [device.id: state])
+        let color = RGBPatch(r: 32, g: 64, b: 128)
+        let colors = [1: color, 4: color, 10: color]
+        await backend.setOnboardSnapshot(makeRefactorOnboardProfileSnapshot(profileID: 1, name: "work", staticColorByLEDID: colors), forDeviceID: device.id)
+        let app = AppState(launchRole: .app, backend: backend, autoStart: false)
+        await app.deviceStore.refreshDevices()
+        await app.editorStore.refreshOnboardProfiles()
+        try await waitForRefactorCondition { await backend.softwareLightingStartCount(for: device.id) == 1 }
+
+        let displayedColor = app.editorStore.editableColor
+        XCTAssertEqual(displayedColor, RGBColor(r: color.r, g: color.g, b: color.b))
+        app.editorStore.applyStaticColor(displayedColor, zoneID: "all")
+        try await waitForRefactorCondition { await backend.recordedOnboardUpdates().contains { $0.profileID == 1 && $0.mutation.staticColorByLEDID == colors } }
+        XCTAssertFalse(preferences.loadSoftwareLightingApplyOnConnect(device: device))
+        XCTAssertFalse(app.editorStore.editableSoftwareLightingApplyOnConnect)
+        let status = await backend.softwareLightingStatus(deviceID: device.id)
+        XCTAssertEqual(status?.state, .stopped)
+
+        _ = app.deviceController.applyDeviceList([], source: "subscription")
+        await app.deviceStore.refreshDevices()
+        let restarted = await app.editorController.startPersistedSoftwareLightingOnConnectIfNeeded(for: device)
+        XCTAssertFalse(restarted)
+        let starts = await backend.softwareLightingStartCount(for: device.id)
+        XCTAssertEqual(starts, 1)
+    }
+
     func testIndividualUSBLightingZoneEditUpdatesOnlySelectedOnboardLED() async throws {
         let device = makeRefactorTestDevice(id: "onboard-usb-individual-lighting-device", transport: .usb, serial: "ONBOARD-USB-INDIVIDUAL-LIGHTING-\(UUID().uuidString)", onboardProfileCount: 5, profileID: .basiliskV3Pro)
         let backend = AppStateRefactorStubBackend(

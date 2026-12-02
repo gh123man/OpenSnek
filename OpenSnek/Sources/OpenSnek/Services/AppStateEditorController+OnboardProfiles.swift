@@ -564,6 +564,13 @@ import OpenSnekCore
 
     func applyOnboardProfileMutationForCurrentSelection(_ mutation: OnboardProfileMutation) async -> Bool {
         guard !isTearingDown, let device = deviceStore.selectedDevice, supportsOnboardProfileCRUD(device: device), let selected = selectedOnboardProfileID(), !mutation.isEmpty else { return false }
+        if mutation.staticColorByLEDID != nil, device.supportsSoftwareLightingEffects, isOnboardProfileActive(deviceID: device.id, profileID: selected) {
+            updateSoftwareLightingApplyOnConnect(false)
+            // The profile write restores onboard lighting, so only stop the frame stream here.
+            let status = await environment.backend.stopSoftwareLighting(deviceID: device.id)
+            guard !isTearingDown, !Task.isCancelled, deviceStore.selectedDeviceID == device.id, selectedOnboardProfileID() == selected else { return false }
+            deviceStore.softwareLightingStatusByDeviceID[device.id] = status
+        }
         cancelSelectedMouseSlotHydration(deviceID: device.id)
         let startedAt = Date()
         let mutationStartedEditRevision = buttonWorkspaceEditRevision

@@ -558,6 +558,12 @@ import OpenSnekCore
 
     func scheduleAutoApplyLightingEffect() { applyController.scheduleAutoApplyLightingEffect() }
 
+    func applyStaticColor(_ color: RGBColor, zoneID: String) {
+        editableUSBLightingZoneID = zoneID
+        editableColor = color
+        if zoneID == "all" { scheduleAutoApplyCurrentStaticColorToAllZones() } else if deviceStore.selectedDevice?.supports_advanced_lighting_effects == true { scheduleAutoApplyLightingEffect() } else { scheduleAutoApplyLedColor() }
+    }
+
     func applyCurrentStaticColorToAllZones() async { await applyController.applyCurrentStaticColorToAllZones() }
 
     func scheduleAutoApplyCurrentStaticColorToAllZones() { applyController.scheduleAutoApplyCurrentStaticColorToAllZones() }

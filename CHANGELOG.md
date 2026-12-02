@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Static lighting now has an Apply button for the displayed color or zone. Applying static lighting to the active profile stops advanced lighting and turns off its Apply on connect setting so the animation stays off after a replug.
+
 ## [1.6.0]
 
 ### Added

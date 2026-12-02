@@ -283,6 +283,7 @@ final class AppStateLightingCharacterizationTests: XCTestCase {
 
         await appState.deviceStore.refreshDevices()
         await MainActor.run {
+            appState.editorStore.updateSoftwareLightingApplyOnConnect(true)
             appState.deviceStore.softwareLightingStatusByDeviceID[device.id] = runningStatus
             appState.editorStore.updateUSBLightingZoneID("logo")
             appState.editorStore.editableColor = RGBColor(r: 111, g: 122, b: 133)
@@ -299,6 +300,7 @@ final class AppStateLightingCharacterizationTests: XCTestCase {
 
         let storedStatus = await MainActor.run { appState.deviceStore.softwareLightingStatusByDeviceID[device.id] }
         XCTAssertEqual(storedStatus?.state, .stopped)
+        XCTAssertFalse(DevicePreferenceStore().loadSoftwareLightingApplyOnConnect(device: device))
     }
 
     func testNonLightingApplyDoesNotStopSoftwareLighting() async throws {

@@ -103,9 +103,9 @@ import OpenSnekCore
 
         do {
             let status = try await environment.backend.startSoftwareLighting(device: device, request: request)
+            guard preferenceStore.loadSoftwareLightingApplyOnConnect(device: device) else { return false }
             deviceStore.softwareLightingStatusByDeviceID[device.id] = status
             if deviceStore.selectedDeviceID == device.id {
-                editorStore.editableSoftwareLightingApplyOnConnect = true
                 editorStore.applySoftwareLightingEffectRequest(request)
                 deviceStore.errorMessage = nil
             }

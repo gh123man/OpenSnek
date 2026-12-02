@@ -308,23 +308,26 @@ import OpenSnekCore
     func scheduleAutoApplyCurrentStaticColorToAllZones() {
         scheduleAutoApply(key: .lightingEffect, delay: 200_000_000) { [weak self] in
             guard let self else { return }
-            await self.applyCurrentStaticColorToAllZones()
+            await self.applyCurrentStaticColorToAllZones(cancelPendingEffect: false)
         }
     }
 
-    func applyCurrentStaticColorToAllZones() async {
+    func applyCurrentStaticColorToAllZones(cancelPendingEffect: Bool = true) async {
         guard editorStore.editableLightingEffect == .staticColor else { return }
-        guard deviceStore.selectedDevice != nil else {
+        guard let selectedDevice = deviceStore.selectedDevice else {
             deviceStore.errorMessage = "No device selected"
             return
         }
 
         cancelScheduledApply(for: .ledColor)
-        cancelScheduledApply(for: .lightingEffect)
+        if cancelPendingEffect { cancelScheduledApply(for: .lightingEffect) }
 
-        if let selectedDevice = deviceStore.selectedDevice, await applyCurrentStaticOnboardProfileColorsIfSupported(for: selectedDevice, allZones: true) { return }
+        if supportsOnboardProfileLightingEditorWrites(device: selectedDevice) {
+            _ = await applyCurrentStaticOnboardProfileColorsIfSupported(for: selectedDevice, allZones: true)
+            return
+        }
 
-        if deviceStore.selectedDevice?.supports_advanced_lighting_effects == true {
+        if selectedDevice.supports_advanced_lighting_effects {
             enqueueApply(DevicePatch(lightingEffect: editorController.currentLightingEffectPatch()))
         } else {
             enqueueApply(DevicePatch(ledRGB: RGBPatch(r: editorStore.editableColor.r, g: editorStore.editableColor.g, b: editorStore.editableColor.b)))
@@ -480,6 +483,7 @@ import OpenSnekCore
             deviceStore.errorMessage = "No device selected"
             return
         }
+        if patch.ledRGB != nil || patch.lightingEffect?.kind == .staticColor { editorController.updateSoftwareLightingApplyOnConnect(false) }
         _ = await apply(
             device: selectedDevice, patch: patch,
             behavior: ApplyBehavior(markApplyingState: true, shouldFocusOnActivity: true, shouldSurfaceApplyFailure: true, persistLightingZoneID: editorStore.editableUSBLightingZoneID, clearLocalEditsOnSuccess: true, backendApplyOptions: ApplyOptions(), validLocalEditGeneration: generation))
