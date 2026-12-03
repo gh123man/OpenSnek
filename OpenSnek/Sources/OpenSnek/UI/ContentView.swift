@@ -20,7 +20,7 @@ struct ContentView: View {
                 LinearGradient(colors: [Color(hex: 0x0E1218), Color(hex: 0x121D15)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
                 if showsSettings { SettingsView(deviceStore: deviceStore, runtimeStore: runtimeStore) } else { detail }
             }
-        }.navigationSplitViewStyle(.automatic).onChange(of: runtimeStore.settingsRequested && controlActiveState == .key, initial: true) { _, requested in
+        }.navigationSplitViewStyle(.automatic).toolbarBackground(.hidden, for: .windowToolbar).onChange(of: runtimeStore.settingsRequested && controlActiveState == .key, initial: true) { _, requested in
             if requested {
                 showsSettings = true
                 runtimeStore.settingsRequested = false
