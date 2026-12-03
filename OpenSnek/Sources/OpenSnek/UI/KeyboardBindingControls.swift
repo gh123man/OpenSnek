@@ -47,6 +47,20 @@ struct KeyboardBindingSelection: Equatable {
     let hidModifiers: Int
 }
 
+/// Tracks modifiers chosen before the action key in the manual picker.
+struct KeyboardBindingPickerChord {
+    private(set) var modifiers: [KeyboardBindingOption] = []
+
+    var hidModifiers: Int { modifiers.reduce(0) { $0 | (AppStateKeyboardSupport.hidModifierBit(forHidKey: $1.hidKey) ?? 0) } }
+
+    mutating func select(_ option: KeyboardBindingOption, supportsModifierChords: Bool) -> KeyboardBindingSelection? {
+        guard supportsModifierChords else { return KeyboardBindingSelection(hidKey: option.hidKey, hidModifiers: 0) }
+        guard AppStateKeyboardSupport.isModifierKey(option.hidKey) else { return KeyboardBindingSelection(hidKey: option.hidKey, hidModifiers: hidModifiers) }
+        if let index = modifiers.firstIndex(of: option) { modifiers.remove(at: index) } else { modifiers.append(option) }
+        return nil
+    }
+}
+
 /// Renders the keyboard binding recorder popover UI.
 private struct KeyboardBindingRecorderPopover: View {
     let currentHidKey: Int
@@ -97,9 +111,10 @@ private struct KeyboardBindingRecorderPopover: View {
 
     private var captureInstructions: some View {
         VStack(spacing: 6) {
-            Text("Press one supported key").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.86))
+            Text(supportsModifierChords ? "Press a key or shortcut" : "Press one supported key").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.86))
 
-            Text(supportsModifierChords ? "Shortcuts can include modifiers." : "Modifiers can be captured on their own.").font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.58))
+            Text(supportsModifierChords ? "For shortcuts macOS handles, such as ⌘⇧4, select the modifiers and key in the list below." : "Modifiers can be captured on their own.").multilineTextAlignment(.center).padding(.horizontal, 12).font(.system(size: 11, weight: .medium, design: .rounded))
+                .foregroundStyle(.white.opacity(0.58))
         }
     }
 
@@ -113,15 +128,13 @@ private struct KeyboardBindingSearchableKeyPicker: View {
     let onCapture: (KeyboardBindingSelection) -> Void
 
     @State private var searchText = ""
-    @State private var pendingModifier: KeyboardBindingOption?
+    @State private var chord = KeyboardBindingPickerChord()
     @State private var hoveredOptionHidKey: Int?
 
     private let pickerWidth: CGFloat = 328
     private let optionListHeight: CGFloat = 218
 
-    private var isSelectingChordAction: Bool { pendingModifier != nil && supportsModifierChords }
-
-    private var filteredOptions: [KeyboardBindingOption] { AppStateKeyboardSupport.filteredKeyOptions(matching: searchText, excludingModifiers: isSelectingChordAction) }
+    private var filteredOptions: [KeyboardBindingOption] { AppStateKeyboardSupport.filteredKeyOptions(matching: searchText) }
 
     private var groupedOptions: [(group: KeyboardBindingGroup, options: [KeyboardBindingOption])] {
         KeyboardBindingGroup.allCases.compactMap { group in
@@ -131,23 +144,23 @@ private struct KeyboardBindingSearchableKeyPicker: View {
         }
     }
 
-    private var searchPrompt: String { isSelectingChordAction ? "Search action key" : "Search keys" }
+    private var searchPrompt: String { chord.modifiers.isEmpty ? "Search keys" : "Search keys or add a modifier" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             KeyboardBindingSearchField(searchText: $searchText, prompt: searchPrompt, width: pickerWidth)
 
-            if let pendingModifier, supportsModifierChords { pendingModifierRow(pendingModifier) }
+            if supportsModifierChords, !chord.modifiers.isEmpty { pendingModifierRow }
 
             optionList
         }
     }
 
-    private func pendingModifierRow(_ option: KeyboardBindingOption) -> some View {
+    private var pendingModifierRow: some View {
         KeyboardBindingPendingModifierRow(
-            option: option, width: pickerWidth, onUseAlone: { onCapture(KeyboardBindingSelection(hidKey: option.hidKey, hidModifiers: 0)) },
+            modifiers: chord.modifiers, width: pickerWidth, onUseAlone: { option in onCapture(KeyboardBindingSelection(hidKey: option.hidKey, hidModifiers: 0)) },
             onClear: {
-                pendingModifier = nil
+                chord = KeyboardBindingPickerChord()
                 searchText = ""
             })
     }
@@ -187,31 +200,16 @@ private struct KeyboardBindingSearchableKeyPicker: View {
     @ViewBuilder private func optionTrailingIcon(_ option: KeyboardBindingOption) -> some View {
         if optionIsSelected(option) {
             Image(systemName: "checkmark").font(.system(size: 11, weight: .black)).foregroundStyle(.white.opacity(0.76)).accessibilityHidden(true)
-        } else if supportsModifierChords && !isSelectingChordAction && AppStateKeyboardSupport.isModifierKey(option.hidKey) {
+        } else if supportsModifierChords && AppStateKeyboardSupport.isModifierKey(option.hidKey) {
             Image(systemName: "chevron.right").font(.system(size: 10, weight: .black)).foregroundStyle(.white.opacity(0.36)).accessibilityHidden(true)
         }
     }
 
-    private func select(_ option: KeyboardBindingOption) {
-        if isSelectingChordAction, let hidModifiers = pendingModifierBit {
-            onCapture(KeyboardBindingSelection(hidKey: option.hidKey, hidModifiers: hidModifiers))
-            return
-        }
-
-        if supportsModifierChords, AppStateKeyboardSupport.isModifierKey(option.hidKey) {
-            pendingModifier = option
-            searchText = ""
-            return
-        }
-
-        onCapture(KeyboardBindingSelection(hidKey: option.hidKey, hidModifiers: 0))
-    }
-
-    private var pendingModifierBit: Int? { pendingModifier.flatMap { AppStateKeyboardSupport.hidModifierBit(forHidKey: $0.hidKey) } }
+    private func select(_ option: KeyboardBindingOption) { if let selection = chord.select(option, supportsModifierChords: supportsModifierChords) { onCapture(selection) } else { searchText = "" } }
 
     private func optionIsSelected(_ option: KeyboardBindingOption) -> Bool {
-        if isSelectingChordAction, let pendingModifierBit { return currentHidKey == option.hidKey && currentHidModifiers == pendingModifierBit }
-        return currentHidKey == option.hidKey && currentHidModifiers == 0
+        if chord.modifiers.contains(option) { return true }
+        return currentHidKey == option.hidKey && currentHidModifiers == chord.hidModifiers
     }
 
     private func optionBackgroundOpacity(for option: KeyboardBindingOption) -> Double {
@@ -270,28 +268,23 @@ private struct KeyboardBindingSearchField: View {
 
 /// Renders the keyboard binding pending modifier row UI.
 private struct KeyboardBindingPendingModifierRow: View {
-    let option: KeyboardBindingOption
+    let modifiers: [KeyboardBindingOption]
     let width: CGFloat
-    let onUseAlone: () -> Void
+    let onUseAlone: (KeyboardBindingOption) -> Void
     let onClear: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
-            modifierIcon
             modifierLabel
             Spacer(minLength: 8)
-            useAloneButton
+            if modifiers.count == 1, let option = modifiers.first { Button("Use Alone") { onUseAlone(option) }.buttonStyle(.plain).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.72)) }
             clearButton
         }.padding(.horizontal, 10).padding(.vertical, 7).frame(width: width).background(rowBackground)
     }
 
-    private var modifierIcon: some View { Image(systemName: KeyboardBindingPickerIcons.modifierSystemImageName(for: option.hidKey)).font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.70)).frame(width: 16).accessibilityHidden(true) }
+    private var modifierLabel: some View { Text(modifiers.map(\.label).joined(separator: " + ") + " +").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.86)) }
 
-    private var modifierLabel: some View { Text("\(option.label) +").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.86)).lineLimit(1) }
-
-    private var useAloneButton: some View { Button("Use Alone", action: onUseAlone).buttonStyle(.plain).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.72)) }
-
-    private var clearButton: some View { Button(action: onClear) { Image(systemName: "xmark").font(.system(size: 10, weight: .black)).frame(width: 20, height: 20) }.buttonStyle(.plain).foregroundStyle(.white.opacity(0.52)).help("Clear modifier") }
+    private var clearButton: some View { Button(action: onClear) { Image(systemName: "xmark").font(.system(size: 10, weight: .black)).frame(width: 20, height: 20) }.buttonStyle(.plain).foregroundStyle(.white.opacity(0.52)).help("Clear modifiers") }
 
     private var rowBackground: some View { RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.06)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.12), lineWidth: 1)) }
 }
@@ -328,7 +321,7 @@ private struct KeyboardBindingCaptureField: NSViewRepresentable {
 }
 
 /// Coordinates keyboard binding capture view behavior.
-private final class KeyboardBindingCaptureView: NSView {
+final class KeyboardBindingCaptureView: NSView {
     var supportsModifierChords = false
     var onCapture: ((KeyboardBindingSelection) -> Void)?
     private var pendingModifierCapture: DispatchWorkItem?
@@ -382,7 +375,20 @@ private final class KeyboardBindingCaptureView: NSView {
 
 /// Groups keyboard binding capture support helpers.
 private enum KeyboardBindingCaptureSupport {
-    // macOS keyCode values are hardware key positions, so special/modifier keys need an explicit translation table.
+    // charactersIgnoringModifiers still applies Shift. Use the number-row positions for digit bindings.
+    private static let hidKeyByNumberRowKeyCode: [UInt16: Int] = [
+        18: 30,  // 1
+        19: 31,  // 2
+        20: 32,  // 3
+        21: 33,  // 4
+        23: 34,  // 5
+        22: 35,  // 6
+        26: 36,  // 7
+        28: 37,  // 8
+        25: 38,  // 9
+        29: 39  // 0
+    ]
+
     private static let hidKeyByModifierKeyCode: [UInt16: Int] = [
         54: 231,  // Right Command
         55: 227,  // Left Command
@@ -455,6 +461,7 @@ private enum KeyboardBindingCaptureSupport {
 
     static func hidKey(from event: NSEvent) -> Int? {
         if event.type == .flagsChanged { return hidKeyByModifierKeyCode[event.keyCode] }
+        if let numberHidKey = hidKeyByNumberRowKeyCode[event.keyCode] { return numberHidKey }
         if let keypadHidKey = hidKeyByKeypadKeyCode[event.keyCode] { return keypadHidKey }
         if let specialHidKey = hidKeyBySpecialKeyCode[event.keyCode] { return specialHidKey }
         guard let characters = event.charactersIgnoringModifiers else { return nil }

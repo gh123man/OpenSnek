@@ -106,12 +106,11 @@ enum AppStateKeyboardSupport {
         }
     }
 
-    static func filteredKeyOptions(matching query: String, excludingModifiers: Bool = false) -> [KeyboardBindingOption] {
-        let baseOptions = keyOptions.enumerated().filter { _, option in !excludingModifiers || !isModifierKey(option.hidKey) }
+    static func filteredKeyOptions(matching query: String) -> [KeyboardBindingOption] {
         let normalizedQuery = normalizedToken(query)
-        guard !normalizedQuery.isEmpty else { return baseOptions.map(\.element) }
+        guard !normalizedQuery.isEmpty else { return keyOptions }
 
-        return baseOptions.compactMap { entry -> SearchMatch? in
+        return keyOptions.enumerated().compactMap { entry -> SearchMatch? in
             let index = entry.offset
             let option = entry.element
             guard let score = fuzzyScore(option: option, normalizedQuery: normalizedQuery) else { return nil }
