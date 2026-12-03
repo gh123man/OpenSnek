@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- README and release screenshots now use high-quality WebP for smaller downloads at the same resolution.
+
 ### Fixed
 
 - The keyboard shortcut recorder now recognizes Shift with any number-row key. For shortcuts macOS handles before they reach the recorder, such as Command + Shift + 4, you can now select multiple modifiers and the key in the manual picker.

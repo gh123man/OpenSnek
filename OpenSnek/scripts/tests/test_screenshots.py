@@ -22,27 +22,35 @@ class ScreenshotGateTests(unittest.TestCase):
             binary.write_text('#!/bin/sh\nmkdir -p "$2"\nprintf release-render > "$2/desktop.png"\n')
             binary.chmod(0o755)
             output = root / 'screenshots'
+            def encode(command, check):
+                self.assertEqual(command[0], 'cwebp')
+                self.assertEqual(Path(command[-3]).read_text(), 'release-render')
+                self.assertEqual(command[-2], '-o')
+                Path(command[-1]).write_bytes(b'encoded screenshot')
+
             with patch.object(sys, 'argv', ['screenshots.py', '--app', str(app), '--output', str(output)]), \
                     patch.object(screenshots, 'sources', return_value={}), \
-                    patch.object(screenshots.subprocess, 'run') as build:
+                    patch.object(screenshots.shutil, 'which', return_value='cwebp'), \
+                    patch.object(screenshots.subprocess, 'run', side_effect=encode) as encoder:
                 screenshots.main()
-                build.assert_not_called()
+                encoder.assert_called_once()
                 screenshots.verify(output)
-            self.assertEqual((output / 'desktop.png').read_text(), 'release-render')
+            self.assertEqual((output / 'desktop.webp').read_bytes(), b'encoded screenshot')
+            self.assertFalse((output / 'desktop.png').exists())
 
     def test_source_change_and_image_tampering_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             for name in screenshots.NAMES:
-                (output / (name + '.png')).write_bytes(b'test-image')
-            images = {p.name: screenshots.digest(p) for p in output.glob('*.png')}
+                (output / (name + '.webp')).write_bytes(b'test-image')
+            images = {p.name: screenshots.digest(p) for p in output.glob('*.webp')}
             (output / 'screenshots.json').write_text(json.dumps({'sources': {'View.swift': 'current'}, 'images': images}))
             with patch.object(screenshots, 'sources', return_value={'View.swift': 'current'}):
                 screenshots.verify(output)
-                (output / 'desktop.png').write_bytes(b'changed')
+                (output / 'desktop.webp').write_bytes(b'changed')
                 with self.assertRaises(SystemExit):
                     screenshots.verify(output)
-                (output / 'desktop.png').unlink()
+                (output / 'desktop.webp').unlink()
                 with self.assertRaises(SystemExit):
                     screenshots.verify(output)
             with patch.object(screenshots, 'sources', return_value={'View.swift': 'changed'}):

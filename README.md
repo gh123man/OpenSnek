@@ -10,7 +10,7 @@
 
 <h2 align="center"><a href="https://github.com/gh123man/OpenSnek/releases">Download</a></h2>
 
-![OpenSnek window and menu bar DPI controls on a macOS desktop](docs/media/screenshots/desktop.png)
+![OpenSnek window and menu bar DPI controls on a macOS desktop](docs/media/screenshots/desktop.webp)
 
 OpenSnek is an open source native macOS app for configuring supported Razer devices over USB or Bluetooth. It supports a range of mice and offers early lighting-only support for select keyboards, keypads, and charging accessories.
 
