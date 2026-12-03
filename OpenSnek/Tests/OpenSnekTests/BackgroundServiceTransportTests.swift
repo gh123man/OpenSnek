@@ -85,7 +85,7 @@ final class BackgroundServiceTransportTests: XCTestCase {
         let stream = await serviceBackend.stateUpdates()
         var updates = stream.makeAsyncIterator()
 
-        try await waitUntil { await recorder.hasPresence(for: Int32(ProcessInfo.processInfo.processIdentifier)) }
+        try await Self.waitUntil { await recorder.hasPresence(for: Int32(ProcessInfo.processInfo.processIdentifier)) }
 
         let acknowledgments = [Int32(ProcessInfo.processInfo.processIdentifier): UUID()]
         let snapshot = await backend.snapshot(updatedAt: Date(timeIntervalSince1970: 1_774_000_000), acknowledgedSelections: acknowledgments)
@@ -126,7 +126,7 @@ final class BackgroundServiceTransportTests: XCTestCase {
         let subscribe = BackgroundServiceRequestEnvelope(method: .subscribeStateUpdates, payload: legacyRequest)
         try await BackgroundServiceTransport.sendFrame(BackendCodec.encode(subscribe), over: connection)
         _ = try await BackgroundServiceTransport.receiveFrame(from: connection)
-        try await waitUntil { await recorder.hasPresence(for: 157) }
+        try await Self.waitUntil { await recorder.hasPresence(for: 157) }
         await backend.emit(.hidAccessStatus(.unknown()))
         await backend.emit(.snapshot(await backend.snapshot(updatedAt: Date())))
         let frame = try await BackgroundServiceTransport.receiveFrame(from: connection)
@@ -155,19 +155,19 @@ final class BackgroundServiceTransportTests: XCTestCase {
         defer { consumer.cancel() }
 
         let expectedProcessID = Int32(ProcessInfo.processInfo.processIdentifier)
-        try await waitUntil { await recorder.hasPresence(for: expectedProcessID) }
+        try await Self.waitUntil { await recorder.hasPresence(for: expectedProcessID) }
 
         let requestID = UUID()
         await serviceBackend.updateRemoteClientPresence(CrossProcessClientPresence(sourceProcessID: expectedProcessID, selectedDeviceID: backend.device.id, isExplicitSelection: true, selectionRequestID: requestID))
 
-        try await waitUntil { await recorder.selectedDeviceID(for: expectedProcessID) == backend.device.id }
+        try await Self.waitUntil { await recorder.selectedDeviceID(for: expectedProcessID) == backend.device.id }
         let receivedRequestID = await recorder.selectionRequestID(for: expectedProcessID)
         XCTAssertEqual(receivedRequestID, requestID)
 
         consumer.cancel()
         _ = await consumer.result
 
-        try await waitUntil { await recorder.didDisconnect(processID: expectedProcessID) }
+        try await Self.waitUntil { await recorder.didDisconnect(processID: expectedProcessID) }
     }
 
     func testHostDeliversOpenSettingsControlEventOverTCPStream() async throws {
@@ -188,7 +188,7 @@ final class BackgroundServiceTransportTests: XCTestCase {
         let stream = await serviceBackend.stateUpdates()
         async let receivedUpdate = Self.firstUpdate(from: stream)
 
-        try await waitUntil { await recorder.hasPresence(for: Int32(ProcessInfo.processInfo.processIdentifier)) }
+        try await Self.waitUntil { await recorder.hasPresence(for: Int32(ProcessInfo.processInfo.processIdentifier)) }
 
         let delivered = await host.requestOpenSettingsForConnectedClients()
         XCTAssertTrue(delivered)
@@ -228,11 +228,62 @@ final class BackgroundServiceTransportTests: XCTestCase {
         let stream = await backend.stateUpdates()
         let supported = await backend.supportsWindowReopen
         XCTAssertTrue(supported)
-        try await waitUntil { await recorder.hasPresence(for: Int32(ProcessInfo.processInfo.processIdentifier)) }
+        try await Self.waitUntil { await recorder.hasPresence(for: Int32(ProcessInfo.processInfo.processIdentifier)) }
         let delivered = await host.requestOpenMainWindow()
         XCTAssertTrue(delivered)
         guard delivered else { return }
         guard case .openMainWindowRequested = await Self.firstUpdate(from: stream) else { return XCTFail("Expected a main window reopen request") }
+    }
+
+    @MainActor func testResidentEditorRetriesFailedReopenAndKeepsPollingWhileWindowIsOrderedOut() async throws {
+        let suite = "BackgroundServiceTransportTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let recorder = RemotePresenceRecorder()
+        let host = try BackgroundServiceHost(backend: StubServiceBackend(), defaults: defaults, remoteClientPresenceHandler: { await recorder.record($0) })
+        try await host.start()
+        defer { host.stop() }
+        let service = BackgroundServiceCoordinator(defaults: defaults)
+        let connected = try await service.connectToRunningService()
+        let state = AppState(launchRole: .app, backend: try XCTUnwrap(connected), shouldCheckForReleaseUpdates: false, serviceCoordinator: service, autoStart: false)
+        let controller = state.runtimeController
+        await controller.ensureBackendStateUpdatesStarted()
+
+        let app = NSApplication.shared
+        let policy = app.activationPolicy()
+        defer { app.setActivationPolicy(policy) }
+        let chrome = WindowChromeConfigurator.Coordinator(runtimeController: controller)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer {
+            state.runtimeController.tearDown()
+            window.close()
+        }
+        var attempts = 0
+        controller.openEditorWindow = {
+            attempts += 1
+            if attempts == 2 {
+                chrome.attach(to: window)
+                window.orderFront(nil)
+            }
+        }
+
+        XCTAssertTrue(controller.keepEditorForReopen())
+        XCTAssertTrue(controller.reopenEditorIfClosed())
+        controller.requestSettingsInEditor()
+        XCTAssertEqual(attempts, 1)
+        try await Task.sleep(for: .milliseconds(350))
+        XCTAssertEqual(app.activationPolicy(), .accessory)
+
+        XCTAssertTrue(controller.reopenEditorIfClosed())
+        window.orderOut(nil)
+        XCTAssertFalse(window.isVisible)
+        try await Task.sleep(for: .milliseconds(350))
+        XCTAssertFalse(controller.reopenEditorIfClosed())
+        XCTAssertEqual(app.activationPolicy(), .regular)
+        XCTAssertEqual(attempts, 2)
+        let countAfterHide = await recorder.presenceCount
+        try await Self.waitUntil(timeout: 3) { await recorder.presenceCount > countAfterHide }
     }
 
     func testRemoteHIDAccessStatusCanReuseServiceHIDManager() async throws {
@@ -262,7 +313,7 @@ final class BackgroundServiceTransportTests: XCTestCase {
         return nil
     }
 
-    private func waitUntil(timeout: TimeInterval = 2.0, pollInterval: UInt64 = 20_000_000, condition: @escaping @Sendable () async -> Bool) async throws {
+    private static func waitUntil(timeout: TimeInterval = 2.0, pollInterval: UInt64 = 20_000_000, condition: @escaping @Sendable () async -> Bool) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if await condition() { return }
@@ -366,7 +417,12 @@ private actor RemotePresenceRecorder {
     private var latestPresenceByProcessID: [Int32: CrossProcessClientPresence] = [:]
     private var disconnectedProcessIDs: Set<Int32> = []
 
-    func record(_ presence: CrossProcessClientPresence) { latestPresenceByProcessID[presence.sourceProcessID] = presence }
+    private(set) var presenceCount = 0
+
+    func record(_ presence: CrossProcessClientPresence) {
+        presenceCount += 1
+        latestPresenceByProcessID[presence.sourceProcessID] = presence
+    }
 
     func disconnect(_ processID: Int32) {
         disconnectedProcessIDs.insert(processID)

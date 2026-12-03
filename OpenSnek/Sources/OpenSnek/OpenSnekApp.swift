@@ -49,7 +49,7 @@ struct OpenSnekApp: App {
                     ServiceWindowSuppressorView()
                 } else {
                     let content = ContentView(deviceStore: appState.deviceStore, editorStore: appState.editorStore, runtimeStore: appState.runtimeStore)
-                    content.frame(minWidth: Self.minimumMainWindowWidth, minHeight: Self.minimumMainWindowHeight).background(WindowChromeConfigurator().frame(width: 0, height: 0)).onAppear {
+                    content.frame(minWidth: Self.minimumMainWindowWidth, minHeight: Self.minimumMainWindowHeight).background(WindowChromeConfigurator(runtimeController: appState.runtimeController).frame(width: 0, height: 0)).onAppear {
                         appLifecycle.runtimeController = appState.runtimeController
                         appState.runtimeController.openEditorWindow = { [openWindow] in openWindow(id: Self.mainWindowID) }
                     }

@@ -22,6 +22,8 @@ import OpenSnekCore
     private var runtimeWaitTask: Task<Void, Never>?
     private var runtimeWaitInterrupted = false
     var openEditorWindow: (() -> Void)?
+    private let editorWindows = NSHashTable<NSWindow>.weakObjects()
+    private var editorReopenTimeout: Task<Void, Never>?
     private var canReopenViaService = false
     private var editorWindowClosed = false
     private var didStartRuntime = false
@@ -66,6 +68,7 @@ import OpenSnekCore
 
     func tearDown() {
         isTearingDown = true
+        editorReopenTimeout?.cancel()
         wakePermissionTask?.cancel()
         runtimeTask?.cancel()
         runtimeWaitTask?.cancel()
@@ -599,6 +602,8 @@ import OpenSnekCore
 
     func keepEditorForReopen() -> Bool {
         guard canReopenViaService, openEditorWindow != nil, environment.usesRemoteServiceTransport, runtimeStore.backgroundServiceEnabled, !isInstallingUpdate else { return false }
+        editorReopenTimeout?.cancel()
+        editorReopenTimeout = nil
         editorWindowClosed = true
         runtimeTask?.cancel()
         runtimeTask = nil
@@ -610,47 +615,51 @@ import OpenSnekCore
         return true
     }
 
+    func editorWindowDidAttach(_ window: NSWindow) {
+        editorWindows.add(window)
+        guard editorWindowClosed, !isTearingDown else { return }
+        editorReopenTimeout?.cancel()
+        editorReopenTimeout = nil
+        editorWindowClosed = false
+        NSApp?.setActivationPolicy(.regular)
+        startRuntimePolling()
+        sendRemoteClientPresence()
+    }
+
+    func editorWindowDidDetach(_ window: NSWindow) { editorWindows.remove(window) }
+
     @discardableResult func reopenEditorIfClosed() -> Bool {
         guard editorWindowClosed, let openEditorWindow else { return false }
-        editorWindowClosed = false
+        guard editorReopenTimeout == nil else { return true }
         AppLog.debug("App", "Reopening resident editor window")
-        startRuntimePolling()
         NSApp?.setActivationPolicy(.regular)
-        if let existing = NSApp?.windows.first(where: { $0.canBecomeMain }) {
-            if existing.isMiniaturized { existing.deminiaturize(nil) }
-            WindowChromeConfigurator.configure(existing)
-            existing.makeKeyAndOrderFront(nil)
-        } else {
-            openEditorWindow()
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 250_000_000)
-                guard let self, !self.isTearingDown, !self.editorWindowClosed else { return }
-                let hasMainWindow = NSApp?.windows.contains { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized) } ?? false
-                if !hasMainWindow {
-                    AppLog.warning("App", "Reopened editor window did not appear; restoring closed state for retry")
-                    self.editorWindowClosed = true
-                    self.runtimeTask?.cancel()
-                    self.runtimeTask = nil
-                    NSApp?.setActivationPolicy(.accessory)
-                }
-            }
+        // SwiftUI can attach the new window during openWindow or on a later turn.
+        editorReopenTimeout = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            guard !Task.isCancelled, let self else { return }
+            editorReopenTimeout = nil
+            AppLog.warning("App", "Reopened editor window did not attach; allowing retry")
+            NSApp?.setActivationPolicy(.accessory)
         }
+        openEditorWindow()
         NSApp?.activate(ignoringOtherApps: true)
-        sendRemoteClientPresence()
         return true
     }
 
     func requestSettingsInEditor() {
         runtimeStore.settingsRequested = true
         if reopenEditorIfClosed() { return }
-        if let window = NSApp?.orderedWindows.first(where: { $0.canBecomeMain }) {
+        if let window = NSApp?.orderedWindows.first(where: editorWindows.contains) ?? editorWindows.anyObject {
+            NSApp?.unhide(nil)
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
         } else if let openEditorWindow {
             NSApp?.setActivationPolicy(.regular)
             openEditorWindow()
-            NSApp?.activate(ignoringOtherApps: true)
+        } else {
+            return
         }
+        NSApp?.activate(ignoringOtherApps: true)
     }
 
     func openFullAppFromService() async { await environment.serviceCoordinator.launchFullAppProcess() }
