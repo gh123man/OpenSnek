@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- README and release screenshots now use high-quality WebP for smaller downloads at the same resolution.
+
 ### Fixed
 
 - Closing the OpenSnek window in background service mode no longer leaves a hidden window in WindowServer or third-party window switchers. Settings restores a minimized editor, and hiding a reopened editor keeps foreground polling active. The editor’s title bar stays transparent when the sidebar collapses.

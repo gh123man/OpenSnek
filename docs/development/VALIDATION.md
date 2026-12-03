@@ -348,7 +348,8 @@ Byte 0 is the status: `0x02` success (value in byte 10), `0x03` failure, `0x04` 
 ## README screenshots
 
 Following qeq's native screenshot workflow, render the real SwiftUI views at 2×
-with fixed illustrative device/profile data:
+with fixed illustrative device/profile data. Install the WebP encoder once with
+`brew install webp`, then run:
 
 ```bash
 ./run.sh --screenshots
@@ -365,7 +366,7 @@ rounded sidebar with its window controls, continuous detail background, and no
 separate full-width title bar. Compare against the live window when updating the
 macOS design; offscreen bitmap rendering cannot capture WindowServer materials.
 It illustrates supported controls, not hardware-validation
-evidence. Review `docs/media/screenshots/desktop.png` after regeneration.
+evidence. Review `docs/media/screenshots/desktop.webp` after regeneration.
 
 `--output <directory>` writes a separate review set. `--skip-build` intentionally
 uses the staged bundle and should only follow a build of the current source.
@@ -373,6 +374,6 @@ uses the staged bundle and should only follow a build of the current source.
 release workflow uses the notarized export.
 `cut_release.sh --prepare` regenerates the committed README screenshot before
 release changes are committed, and tag preflight rejects a stale manifest.
-`--check` compares source and PNG SHA-256 hashes with `screenshots.json` without
+`--check` compares source and WebP SHA-256 hashes with `screenshots.json` without
 launching the app. Fonts and native controls can vary with the macOS/SDK version;
 this is provenance checking, not a cross-machine pixel-equality test.

@@ -103,13 +103,13 @@ CI and release builds use OpenSnek’s persistent, repository-scoped macOS runne
 settings require approval for all external contributors’ fork workflows before their CI runs.
 
 Before committing the release changes, refresh the README screenshot from the
-current UI and review `docs/media/screenshots/desktop.png`:
+current UI and review `docs/media/screenshots/desktop.webp`:
 
 ```bash
 ./OpenSnek/scripts/cut_release.sh --prepare
 ```
 
-Commit the generated PNG and `screenshots.json` with the release changes. This
+Commit the generated WebP and `screenshots.json` with the release changes. This
 preparation mode does not switch branches, create tags, or push commits.
 
 Preferred release entrypoint (after those changes are merged to `main`):
@@ -175,7 +175,7 @@ The workflow will:
 7. create a styled drag-install DMG, then sign, notarize, and staple it
 8. render a fresh desktop screenshot from the notarized release app, then generate a signed `appcast.xml` that points at the GitHub Release ZIP asset
 9. publish the latest top section from `CHANGELOG.md` as the GitHub Release notes
-10. upload `OpenSnek-<version>.dmg`, `OpenSnek-<version>.zip`, `appcast.xml`, `desktop.png`, and `screenshots.json` to the matching GitHub Release
+10. upload `OpenSnek-<version>.dmg`, `OpenSnek-<version>.zip`, `appcast.xml`, `desktop.webp`, and `screenshots.json` to the matching GitHub Release
 11. mark prerelease-suffix tags as GitHub prereleases instead of latest full releases
 
 OpenSnek uses GitHub Releases as the Sparkle backend. The app feed URL is:

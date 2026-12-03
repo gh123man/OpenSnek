@@ -4,7 +4,9 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = ('desktop',)
@@ -34,7 +36,7 @@ def verify(output):
     saved = json.loads(manifest.read_text())
     if saved.get('sources') != sources():
         raise SystemExit('Screenshots are stale. Run ./run.sh --screenshots, then commit the updated images.')
-    expected = {name + '.png' for name in NAMES}
+    expected = {name + '.webp' for name in NAMES}
     if set(saved.get('images', {})) != expected:
         raise SystemExit('Screenshot set is incomplete.')
     for name, sha in saved['images'].items():
@@ -56,28 +58,39 @@ def main():
     if args.check:
         verify(output)
         return
+    encoder = shutil.which('cwebp')
+    if encoder is None:
+        raise SystemExit('Rendering screenshots requires cwebp. Install it with brew install webp.')
     before = sources()
     if not args.skip_build and args.app is None:
         subprocess.run([str(ROOT / 'OpenSnek/scripts/build_macos_app.sh'), '--configuration', 'debug', '--build-channel', 'release'], check=True)
     app = args.app.resolve() if args.app else ROOT / 'OpenSnek/.dist/OpenSnek.app'
-    command = [str(app / 'Contents/MacOS/OpenSnek'), '--render-screenshots', str(output)]
-    with subprocess.Popen(command) as renderer:
-        try:
-            status = renderer.wait(timeout=90)
-        except subprocess.TimeoutExpired:
-            sample = ROOT / 'OpenSnek/.release/screenshot-render.sample.txt'
-            sample.parent.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output) as directory:
+        staging = Path(directory)
+        command = [str(app / 'Contents/MacOS/OpenSnek'), '--render-screenshots', str(staging)]
+        with subprocess.Popen(command) as renderer:
             try:
-                subprocess.run(['sample', str(renderer.pid), '2', '-file', str(sample)], timeout=15)
-            finally:
-                renderer.kill()
-                renderer.wait()
-            raise SystemExit(f'Screenshot renderer timed out; process sample: {sample}')
-        if status:
-            raise SystemExit(f'Screenshot renderer exited with status {status}')
-    if sources() != before:
-        raise SystemExit('Sources changed while rendering. Run ./run.sh --screenshots again.')
-    record = {'sources': before, 'images': {name + '.png': digest(output / (name + '.png')) for name in NAMES}}
+                status = renderer.wait(timeout=90)
+            except subprocess.TimeoutExpired:
+                sample = ROOT / 'OpenSnek/.release/screenshot-render.sample.txt'
+                sample.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    subprocess.run(['sample', str(renderer.pid), '2', '-file', str(sample)], timeout=15)
+                finally:
+                    renderer.kill()
+                    renderer.wait()
+                raise SystemExit(f'Screenshot renderer timed out; process sample: {sample}')
+            if status:
+                raise SystemExit(f'Screenshot renderer exited with status {status}')
+        for name in NAMES:
+            subprocess.run([encoder, '-quiet', '-q', '93', '-m', '6', '-sharp_yuv',
+                            str(staging / (name + '.png')), '-o', str(staging / (name + '.webp'))], check=True)
+        if sources() != before:
+            raise SystemExit('Sources changed while rendering. Run ./run.sh --screenshots again.')
+        for name in NAMES:
+            (staging / (name + '.webp')).replace(output / (name + '.webp'))
+    record = {'sources': before, 'images': {name + '.webp': digest(output / (name + '.webp')) for name in NAMES}}
     (output / 'screenshots.json').write_text(json.dumps(record, indent=2) + '\n')
     verify(output)
 
