@@ -75,7 +75,7 @@ import AppKit
             Task { await BackgroundServiceCoordinator.shared.launchFullAppProcess() }
             return false
         case .reopenWindows:
-            sender.windows.forEach {
+            sender.windows.filter(\.canBecomeMain).forEach {
                 WindowChromeConfigurator.configure($0)
                 $0.makeKeyAndOrderFront(nil)
             }

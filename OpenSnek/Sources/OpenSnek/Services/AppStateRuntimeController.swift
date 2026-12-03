@@ -22,8 +22,9 @@ import OpenSnekCore
     private var runtimeWaitTask: Task<Void, Never>?
     private var runtimeWaitInterrupted = false
     var openEditorWindow: (() -> Void)?
+    private let editorWindows = NSHashTable<NSWindow>.weakObjects()
+    private var editorReopenTimeout: Task<Void, Never>?
     private var canReopenViaService = false
-    private weak var retainedEditorWindow: NSWindow?
     private var editorWindowClosed = false
     private var didStartRuntime = false
     private var compactMenuPresented = false
@@ -67,6 +68,7 @@ import OpenSnekCore
 
     func tearDown() {
         isTearingDown = true
+        editorReopenTimeout?.cancel()
         wakePermissionTask?.cancel()
         runtimeTask?.cancel()
         runtimeWaitTask?.cancel()
@@ -514,6 +516,7 @@ import OpenSnekCore
         runtimeTask = Task { [weak self] in
             while let self, !Task.isCancelled {
                 await self.pollRuntimeOnce()
+                guard !Task.isCancelled else { break }
                 let sleepInterval = self.runtimeSleepInterval(after: Date())
                 await self.waitForNextRuntimePoll(interval: sleepInterval)
             }
@@ -597,14 +600,10 @@ import OpenSnekCore
         await backend.prepareLaunchProfile(device: device, profileID: active, retryFailed: retryFailed)
     }
 
-    func keepLastWindowForReopen(_ window: NSWindow) -> Bool {
-        guard !NSApp.windows.contains(where: { $0 !== window && $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized) }), keepEditorForReopen() else { return false }
-        retainedEditorWindow = window
-        return true
-    }
-
     func keepEditorForReopen() -> Bool {
         guard canReopenViaService, openEditorWindow != nil, environment.usesRemoteServiceTransport, runtimeStore.backgroundServiceEnabled, !isInstallingUpdate else { return false }
+        editorReopenTimeout?.cancel()
+        editorReopenTimeout = nil
         editorWindowClosed = true
         runtimeTask?.cancel()
         runtimeTask = nil
@@ -612,36 +611,55 @@ import OpenSnekCore
         runtimeWaitTask = nil
         runtimeWaitInterrupted = false
         AppLog.debug("App", "Closed editor window, keeping live service subscription")
-        NSApp.hide(nil)
-        NSApp.setActivationPolicy(.accessory)
+        NSApp?.setActivationPolicy(.accessory)
         return true
     }
 
+    func editorWindowDidAttach(_ window: NSWindow) {
+        editorWindows.add(window)
+        guard editorWindowClosed, !isTearingDown else { return }
+        editorReopenTimeout?.cancel()
+        editorReopenTimeout = nil
+        editorWindowClosed = false
+        NSApp?.setActivationPolicy(.regular)
+        startRuntimePolling()
+        sendRemoteClientPresence()
+    }
+
+    func editorWindowDidDetach(_ window: NSWindow) { editorWindows.remove(window) }
+
     @discardableResult func reopenEditorIfClosed() -> Bool {
         guard editorWindowClosed, let openEditorWindow else { return false }
-        editorWindowClosed = false
+        guard editorReopenTimeout == nil else { return true }
         AppLog.debug("App", "Reopening resident editor window")
-        startRuntimePolling()
-        NSApp.setActivationPolicy(.regular)
-        NSApp.unhide(nil)
-        if let window = retainedEditorWindow {
-            window.makeKeyAndOrderFront(nil)
-            retainedEditorWindow = nil
-        } else {
-            openEditorWindow()
+        NSApp?.setActivationPolicy(.regular)
+        // SwiftUI can attach the new window during openWindow or on a later turn.
+        editorReopenTimeout = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            guard !Task.isCancelled, let self else { return }
+            editorReopenTimeout = nil
+            AppLog.warning("App", "Reopened editor window did not attach; allowing retry")
+            NSApp?.setActivationPolicy(.accessory)
         }
-        NSApp.activate(ignoringOtherApps: true)
-        sendRemoteClientPresence()
+        openEditorWindow()
+        NSApp?.activate(ignoringOtherApps: true)
         return true
     }
 
     func requestSettingsInEditor() {
         runtimeStore.settingsRequested = true
         if reopenEditorIfClosed() { return }
-        if let window = NSApp.orderedWindows.first(where: { $0.canBecomeMain }) {
+        if let window = NSApp?.orderedWindows.first(where: editorWindows.contains) ?? editorWindows.anyObject {
+            NSApp?.unhide(nil)
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
+        } else if let openEditorWindow {
+            NSApp?.setActivationPolicy(.regular)
+            openEditorWindow()
+        } else {
+            return
         }
+        NSApp?.activate(ignoringOtherApps: true)
     }
 
     func openFullAppFromService() async { await environment.serviceCoordinator.launchFullAppProcess() }
@@ -841,7 +859,7 @@ import OpenSnekCore
     }
 
     func waitForNextRuntimePoll(interval: TimeInterval) async {
-        guard !isTearingDown else { return }
+        guard !isTearingDown, !Task.isCancelled else { return }
         if runtimeWaitInterrupted {
             runtimeWaitInterrupted = false
             return
@@ -851,7 +869,7 @@ import OpenSnekCore
         guard sleepNanos > 0 else { return }
         let sleeper = Task<Void, Never> { try? await Task.sleep(nanoseconds: sleepNanos) }
         runtimeWaitTask = sleeper
-        defer { runtimeWaitTask = nil }
+        defer { if runtimeWaitTask == sleeper { runtimeWaitTask = nil } }
         await sleeper.value
     }
 

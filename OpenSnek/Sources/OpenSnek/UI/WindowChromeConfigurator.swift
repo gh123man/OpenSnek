@@ -7,27 +7,17 @@ struct WindowChromeConfigurator: NSViewRepresentable {
     nonisolated static let mainWindowFrameAutosaveName = "OpenSnekMainWindow"
     nonisolated static let framePersistenceKeyPrefix = "windowFrame."
 
-    var keepWindowForReopen: (@MainActor (NSWindow) -> Bool)?
+    let runtimeController: AppStateRuntimeController
 
-    func makeCoordinator() -> Coordinator { Coordinator(keepWindowForReopen: keepWindowForReopen) }
+    func makeCoordinator() -> Coordinator { Coordinator(runtimeController: runtimeController) }
 
     func makeNSView(context: Context) -> TrackingView {
         let view = TrackingView(frame: .zero)
         view.coordinator = context.coordinator
-        DispatchQueue.main.async { [weak view] in
-            guard let window = view?.window else { return }
-            MainActor.assumeIsolated { context.coordinator.attach(to: window) }
-        }
         return view
     }
 
-    func updateNSView(_ nsView: TrackingView, context: Context) {
-        nsView.coordinator = context.coordinator
-        DispatchQueue.main.async { [weak nsView] in
-            guard let window = nsView?.window else { return }
-            MainActor.assumeIsolated { context.coordinator.attach(to: window) }
-        }
-    }
+    func updateNSView(_ nsView: TrackingView, context: Context) {}
 
     @MainActor static func configure(_ window: NSWindow, autosaveName: String = mainWindowFrameAutosaveName, defaults: UserDefaults = .standard) {
         if DeveloperRuntimeOptions.rememberWindowSizeEnabled(defaults: defaults) {
@@ -96,36 +86,16 @@ struct WindowChromeConfigurator: NSViewRepresentable {
 
     nonisolated static func currentVisibleScreenFrames() -> [NSRect] { NSScreen.screens.map(\.visibleFrame) }
 
-    /// Keep SwiftUI's delegate in charge of all window behavior except closing the last live editor.
-    nonisolated final class CloseDelegate: NSObject, NSWindowDelegate {
-        weak var original: (any NSWindowDelegate)?
-        let keepWindow: @MainActor (NSWindow) -> Bool
-
-        init(original: (any NSWindowDelegate)?, keepWindow: @escaping @MainActor (NSWindow) -> Bool) {
-            self.original = original
-            self.keepWindow = keepWindow
-        }
-
-        @MainActor func windowShouldClose(_ sender: NSWindow) -> Bool {
-            guard original?.windowShouldClose?(sender) != false else { return false }
-            return !keepWindow(sender)
-        }
-
-        override nonisolated func responds(to selector: Selector!) -> Bool { super.responds(to: selector) || original?.responds(to: selector) == true }
-
-        override nonisolated func forwardingTarget(for selector: Selector!) -> Any? { original }
-    }
-
     /// Coordinates window chrome and frame persistence.
     final class Coordinator: @unchecked Sendable {
-        private let keepWindowForReopen: (@MainActor (NSWindow) -> Bool)?
-        private var closeDelegate: CloseDelegate?
+        private weak var runtimeController: AppStateRuntimeController?
         private weak var window: NSWindow?
 
-        init(keepWindowForReopen: (@MainActor (NSWindow) -> Bool)? = nil) { self.keepWindowForReopen = keepWindowForReopen }
         private var observerTokens: [NSObjectProtocol] = []
         private var hasShownWindow = false
         private var lastStableFrame: NSRect?
+
+        init(runtimeController: AppStateRuntimeController? = nil) { self.runtimeController = runtimeController }
 
         deinit { observerTokens.forEach(NotificationCenter.default.removeObserver) }
 
@@ -134,11 +104,7 @@ struct WindowChromeConfigurator: NSViewRepresentable {
 
             detach()
             self.window = window
-            if let keepWindowForReopen {
-                let delegate = CloseDelegate(original: window.delegate, keepWindow: keepWindowForReopen)
-                closeDelegate = delegate
-                window.delegate = delegate
-            }
+            runtimeController?.editorWindowDidAttach(window)
             hasShownWindow = window.isVisible
             lastStableFrame = nil
             MainActor.assumeIsolated { WindowChromeConfigurator.configure(window) }
@@ -160,8 +126,7 @@ struct WindowChromeConfigurator: NSViewRepresentable {
         }
 
         @MainActor func detach() {
-            if let closeDelegate, window?.delegate === closeDelegate { window?.delegate = closeDelegate.original }
-            closeDelegate = nil
+            if let window { runtimeController?.editorWindowDidDetach(window) }
             observerTokens.forEach(NotificationCenter.default.removeObserver)
             observerTokens.removeAll()
             hasShownWindow = false

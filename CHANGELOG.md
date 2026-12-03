@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Closing the OpenSnek window in background service mode no longer leaves a hidden window in WindowServer or third-party window switchers. Settings restores a minimized editor, and hiding a reopened editor keeps foreground polling active. The editor’s title bar stays transparent when the sidebar collapses.
 - The keyboard shortcut recorder now recognizes Shift with any number-row key. For shortcuts macOS handles before they reach the recorder, such as Command + Shift + 4, you can now select multiple modifiers and the key in the manual picker.
 - USB software lighting waits for the mouse to reconnect and answer a control read before sending frames. If a mouse reconnects three times within 15 seconds, OpenSnek pauses control reports to that device for 30 seconds to let it recover.
 - Static lighting now has an Apply button for the displayed color or zone. Applying static lighting to the active profile stops advanced lighting and turns off its Apply on connect setting so the animation stays off after a replug.
