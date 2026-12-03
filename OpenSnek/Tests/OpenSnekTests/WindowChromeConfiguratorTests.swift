@@ -153,4 +153,19 @@ import OpenSnekAppSupport
         XCTAssertEqual(defaults.string(forKey: key), NSStringFromRect(window.frame))
         XCTAssertNil(UserDefaults.standard.string(forKey: appKitKey))
     }
+
+    func testAttachPreservesWindowDelegateAndAllowsClosing() {
+        /// Stub delegate.
+        final class StubDelegate: NSObject, NSWindowDelegate {}
+
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        let originalDelegate = StubDelegate()
+        window.delegate = originalDelegate
+
+        let coordinator = WindowChromeConfigurator.Coordinator()
+        coordinator.attach(to: window)
+        defer { coordinator.detach() }
+
+        XCTAssertTrue(window.delegate === originalDelegate)
+    }
 }
