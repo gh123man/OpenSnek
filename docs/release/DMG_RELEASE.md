@@ -98,9 +98,9 @@ OpenSnek/.release/logs/
 ## GitHub Actions release flow
 
 The workflow lives at `.github/workflows/release-dmg.yml`.
-CI and release builds use OpenSnek’s persistent, repository-scoped macOS runner, labeled
-`opensnek-macbook`. Owner-triggered releases start automatically. The repository’s Actions
-settings require approval for all external contributors’ fork workflows before their CI runs.
+CI and release builds use the `opensnek-ci` runner label. Owner-triggered releases use the
+`release` environment and start automatically. Other release runs require approval in
+`release-reviewed`. External contributors’ fork workflows require approval before CI runs.
 
 Before committing the release changes, refresh the README screenshot from the
 current UI and review `docs/media/screenshots/desktop.webp`:

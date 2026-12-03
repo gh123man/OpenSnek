@@ -45,8 +45,8 @@ jobs:
     if: >-
       !cancelled() && (needs.plan-nightly.outputs.sha != '' ||
       (needs.plan-nightly.result == 'skipped' && (github.event_name == 'push' || inputs.tag != '')))
-    environment: ${{ github.actor_id == github.repository_owner_id && github.triggering_actor == github.repository_owner && 'macbook-ci-owner' || 'macbook-ci' }}
-    runs-on: opensnek-macbook
+    environment: ${{ github.actor_id == github.repository_owner_id && github.triggering_actor == github.repository_owner && 'release' || 'release-reviewed' }}
+    runs-on: opensnek-ci
     env:
       NIGHTLY_SHA: ${{ needs.plan-nightly.outputs.sha }}
       SPARKLE_VERSION: 2.9.3
