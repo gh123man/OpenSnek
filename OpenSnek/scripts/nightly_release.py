@@ -1,4 +1,5 @@
 """Plan a nightly against the last published nightly and the checked-out main commit."""
+from datetime import datetime, timezone
 import os
 import re
 import subprocess
@@ -8,13 +9,13 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
-def last_published_tag():
+def last_published_nightly():
     # A failed upload may leave a draft. Only a public release advances the baseline.
     records = subprocess.check_output([
         "gh", "api", "--paginate", "repos/{owner}/{repo}/releases?per_page=100",
         "--jq", '.[] | select((.draft | not) and .prerelease and (.tag_name | startswith("nightly-"))) | [.published_at, .tag_name] | @tsv',
     ], text=True).splitlines()
-    return max(records).split("\t")[1] if records else None
+    return max(records).split("\t", 1) if records else (None, None)
 
 
 def ahead_of_nightly(last_tag):
@@ -46,8 +47,11 @@ def nightly_version_prefix(tags):
 
 
 if __name__ == "__main__":
-    previous = last_published_tag()
-    if ahead_of_nightly(previous):
+    published_at, previous = last_published_nightly()
+    today = datetime.now(timezone.utc).date().isoformat()
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and published_at and published_at[:10] == today:
+        print(f"Skipping scheduled nightly: {previous} already published on {today} UTC.")
+    elif ahead_of_nightly(previous):
         tags = git("tag", "--merged", "HEAD", "--list", "v*").splitlines()
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             print(f"sha={git('rev-parse', 'HEAD')}", file=output)

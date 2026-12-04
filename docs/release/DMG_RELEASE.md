@@ -139,7 +139,7 @@ source or pushes an automatic README commit.
 
 ### Nightly builds
 
-At 07:17 UTC each day, a read-only job compares the checked-out `main` commit with the tag of the most recently published nightly. The first run builds the current commit. Subsequent runs start the macOS signing job only when the previous nightly is a strict ancestor. Failed builds and draft releases leave the last published baseline available for the next run. To run the same check manually, dispatch **Release DMG** on `main` with the tag field empty.
+At 07:17 UTC each day, with recovery checks at 09:17 and 11:17 UTC, a read-only job compares the checked-out `main` commit with the tag of the most recently published nightly. The first run builds the current commit. Subsequent runs start the macOS signing job only when the previous nightly is a strict ancestor. Failed builds and draft releases leave the last published baseline available for the next run. After a nightly is published, the remaining scheduled checks skip that UTC day, even if more commits land. To build a newer commit manually on the same day, dispatch **Release DMG** on `main` with the tag field empty.
 
 Nightlies go through the Swift tests, Developer ID signing, Apple notarization, stapling, and Sparkle signing used for tagged releases. Each GitHub prerelease has its own `nightly-<version>` tag at the tested commit, a DMG, a ZIP, and an appcast. GitHub’s Latest release continues to point to stable. The workflow run number supplies the Sparkle build number across all three channels.
 
