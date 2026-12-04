@@ -5,7 +5,8 @@ on:
     tags:
       - 'v*'
   schedule:
-    - cron: '17 7 * * *'
+    # Later checks recover a missed trigger or a failed build.
+    - cron: '17 7,9,11 * * *'
   workflow_dispatch:
     inputs:
       tag:

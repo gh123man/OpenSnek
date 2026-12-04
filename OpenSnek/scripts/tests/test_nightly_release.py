@@ -1,4 +1,5 @@
 """Check nightly planning against real commit graphs without publishing a release."""
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import subprocess
@@ -34,10 +35,10 @@ class NightlyPlanTests(unittest.TestCase):
     def commit(self, message):
         self.git("commit", "-q", "--allow-empty", "-m", message)
 
-    def publish(self):
+    def publish(self, published_at="2026-11-29T07:17:00Z"):
         tag = "nightly-1.5.2-nightly.10.1"
         self.git("tag", tag)
-        (self.root / "published").write_text(f"2026-11-29T07:17:00Z\t{tag}\n")
+        (self.root / "published").write_text(f"{published_at}\t{tag}\n")
 
     def plan(self):
         self.output.write_text("")
@@ -58,6 +59,22 @@ class NightlyPlanTests(unittest.TestCase):
                                            previous="nightly-1.5.2-nightly.10.1"))
         self.git("tag", "v1.5.2")
         self.assertEqual(self.plan()["version_prefix"], "1.5.3-nightly")
+
+    def test_scheduled_check_recovers_until_published_then_preserves_manual_dispatch(self):
+        self.env["GITHUB_EVENT_NAME"] = "schedule"
+        self.publish("2000-01-01T07:17:00Z")
+        self.commit("missed nightly")
+        self.assertEqual(self.plan()["sha"], self.git("rev-parse", "HEAD"))
+        # A missed trigger or failed build leaves the same public baseline for a retry.
+        self.assertEqual(self.plan()["sha"], self.git("rev-parse", "HEAD"))
+        self.git("tag", "nightly-recovery")
+        today = datetime.now(timezone.utc).date()
+        with (self.root / "published").open("a") as records:
+            records.write(f"{today}T00:00:00Z\tnightly-recovery\n")
+        self.commit("later change")
+        self.assertEqual(self.plan(), {})
+        self.env["GITHUB_EVENT_NAME"] = "workflow_dispatch"
+        self.assertEqual(self.plan()["sha"], self.git("rev-parse", "HEAD"))
 
     def test_skip_behind_and_diverged_history(self):
         self.commit("published")
