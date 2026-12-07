@@ -1,0 +1,73 @@
+== write native-form keypad 8 on slot 64
+usb 1532:00b4:02132000:usb pid=0x00b4
+readback profile=1 slot=64 block=02010060000000 class=0x02 len=1 data=00
+readback profile=0 slot=64 block=02010060000000 class=0x02 len=1 data=00
+== readback
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=64 hypershift=0 block=02010060000000 class=0x02 len=1 data=00
+profile=0 slot=64 hypershift=0 block=02010060000000 class=0x02 len=1 data=00
+>>> PRESIONA EL BOTON LATERAL 1 VARIAS VECES (12 s) <<<
+candidate[1] 1532:00b4:02132000:usb pid=0x00b4 loc=0x02132000 usage=0x01:0x06 input=16 feature=1 score=1 name=Razer Naga V2 HyperSpeed
+candidate[2] 1532:00b4:02132000:usb pid=0x00b4 loc=0x02132000 usage=0x01:0x06 input=8 feature=0 score=0 name=Razer Naga V2 HyperSpeed
+[+6.681s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+6.815s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+6.884s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+6.994s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+7.059s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+7.152s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+7.222s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+7.317s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+7.403s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+7.459s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+7.562s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+7.626s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+7.714s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+7.802s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+7.886s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+7.983s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+8.064s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+8.159s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+8.237s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+8.318s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+8.417s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+8.492s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+8.587s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+8.658s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+8.740s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+8.837s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+8.911s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+9.012s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+9.092s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+9.167s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+9.255s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+9.345s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+9.426s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+9.515s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+9.593s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+9.688s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+9.754s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+9.852s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+9.946s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+10.042s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+10.127s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+10.228s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+10.315s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+10.395s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+10.479s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+10.582s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+10.681s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+10.733s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+10.849s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+10.941s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+11.022s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+11.127s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+11.202s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+11.309s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+11.373s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+11.467s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+11.559s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+11.632s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+11.720s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+11.828s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00
+[+11.888s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 1e 00 00 00 00 00
+[+12.012s] candidate[2] usage=0x01:0x06 input=8 feature=0 report[8]=00 00 00 00 00 00 00 00

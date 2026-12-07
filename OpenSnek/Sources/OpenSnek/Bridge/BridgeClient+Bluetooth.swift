@@ -78,6 +78,9 @@ extension BridgeClient {
             charging = false
         } else if device.transport == .bluetooth, device.profile_id == .orochiV2 || device.product_id == 0x0095 {
             charging = false
+        } else if device.transport == .bluetooth, profileID == .nagaV2Hyperspeed {
+            // AA cell: the status key reads 01 although nothing charges.
+            charging = false
         } else if device.hasRechargeableBattery {
             // The legacy status key also returns 1 on battery power. A separate charging read takes precedence at the call site.
             charging = usbFallback?.1

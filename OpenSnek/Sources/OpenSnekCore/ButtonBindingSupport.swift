@@ -114,7 +114,9 @@ public enum ButtonBindingSupport {
     // the same turbo-capable form as the Basilisk family, which the attached device round-trips.
     private static func supportsTurboHorizontalScrollBlocks(_ profileID: DeviceProfileID?) -> Bool { isBasiliskV3Family(profileID) || isNagaFamily(profileID) || profileID?.usesBasiliskV4BluetoothButtonProtocol == true || profileID?.isBasiliskV4HyperspeedFamily == true }
 
-    private static func usesNativeNagaHorizontalScrollDefaults(_ profileID: DeviceProfileID?) -> Bool { profileID == .nagaV2Pro || profileID == .nagaV3Pro || profileID?.usesBasiliskV4BluetoothButtonProtocol == true || profileID?.isBasiliskV4HyperspeedFamily == true }
+    private static func usesNativeNagaHorizontalScrollDefaults(_ profileID: DeviceProfileID?) -> Bool {
+        profileID == .nagaV2Pro || profileID == .nagaV2Hyperspeed || profileID == .nagaV3Pro || profileID?.usesBasiliskV4BluetoothButtonProtocol == true || profileID?.isBasiliskV4HyperspeedFamily == true
+    }
 
     private static func isNagaFamily(_ profileID: DeviceProfileID?) -> Bool { profileID?.isNagaFamily == true }
 
@@ -122,7 +124,7 @@ public enum ButtonBindingSupport {
     public static func isBasiliskV3Family(_ profileID: DeviceProfileID?) -> Bool {
         switch profileID {
         case .basiliskV3, .basiliskV3Pro, .basiliskV335K, .basiliskV3Pro35K: return true
-        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, .none: return false
+        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, .none: return false
         }
     }
 
@@ -160,7 +162,7 @@ public enum ButtonBindingSupport {
         case 96:
             switch profileID {
             case .basiliskV3, .basiliskV3Pro, .basiliskV335K, .basiliskV3Pro35K, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .basilisk, .lanceheadTournamentEdition, .none: return ButtonBindingDraft(kind: .dpiCycle, hidKey: 4, turboEnabled: false, turboRate: defaultTurboRate)
-            case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaV3Pro, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return nil
+            case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaV2Hyperspeed, .nagaV3Pro, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return nil
             }
         default: return nil
         }
@@ -380,14 +382,14 @@ public enum ButtonBindingSupport {
         case 14 where isNagaFamily(profileID): return [0x07, 0x01, 0x04, 0x00, 0x00, 0x00, 0x00]
         // The Naga Pro's DPI buttons share the V3 Pro's factory blocks; both were read from the
         // device's unassigned banks, and both slots round-trip writes on the receiver.
-        case 11 where profileID == .nagaPro: return [0x06, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00]
-        case 12 where profileID == .nagaPro: return [0x06, 0x01, 0x02, 0x00, 0x00, 0x00, 0x00]
+        case 11 where profileID == .nagaPro || profileID == .nagaV2Hyperspeed: return [0x06, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00]
+        case 12 where profileID == .nagaPro || profileID == .nagaV2Hyperspeed: return [0x06, 0x01, 0x02, 0x00, 0x00, 0x00, 0x00]
         case 96:
             switch profileID {
             case .basiliskV3, .basiliskV335K: return [0x04, 0x02, 0x0F, 0x7B, 0x00, 0x00, 0x00]
             case .basiliskV3Pro, .basiliskV3Pro35K: return [0x06, 0x01, 0x06, 0x00, 0x00, 0x00, 0x00]
             case .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .basilisk, .lanceheadTournamentEdition, .none: return [0x06, 0x01, 0x06, 0x00, 0x00, 0x00, 0x00]
-            case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaV3Pro, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return nil
+            case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaV2Hyperspeed, .nagaV3Pro, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return nil
             }
         default: break
         }
@@ -436,6 +438,7 @@ public enum ButtonBindingSupport {
         case .orochiV2: return DeviceProfiles.orochiV2BluetoothButtonSlots
         case .nagaPro: return DeviceProfiles.nagaProUSBButtonSlots
         case .nagaV2Pro: return DeviceProfiles.nagaV2ProUSBButtonSlots
+        case .nagaV2Hyperspeed: return DeviceProfiles.nagaV2HyperspeedUSBButtonSlots
         case .basiliskV4Hyperspeed: return DeviceProfiles.basiliskV4ButtonSlots
         case .basiliskV4HyperspeedWired: return DeviceProfiles.basiliskV4WiredButtonSlots
         case .basiliskMobile: return DeviceProfiles.basiliskMobileButtonSlots
@@ -454,7 +457,7 @@ public enum ButtonBindingSupport {
     private static func usesCompactBasiliskDPIClutchDefault(_ profileID: DeviceProfileID?) -> Bool {
         switch profileID {
         case .basiliskV3, .basiliskV335K, .basiliskV3Pro35K: return true
-        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3Pro, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, .none: return false
+        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3Pro, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, .none: return false
         }
     }
 }

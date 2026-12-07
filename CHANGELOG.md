@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Configure the Naga V2 HyperSpeed over its 2.4 GHz receiver: DPI stages, polling rate, sleep timer, battery level, and remapping of the 12-button side panel, both top DPI buttons, and the body buttons. Side-panel changes take effect immediately. Bluetooth detection, battery level, and the same button layout are also available; Bluetooth changes have not been checked individually yet.
+
 ### Changed
 
 - README and release screenshots now use high-quality WebP for smaller downloads at the same resolution.

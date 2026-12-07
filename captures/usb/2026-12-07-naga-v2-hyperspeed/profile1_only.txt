@@ -1,0 +1,12 @@
+== write PROFILE 1 ONLY slot 64 -> F13 (02 02 00 68)
+response[90]: 02 1f 00 00 00 0a 02 0c 01 40 00 02 02 00 68 00 00 0
+>>> PRESIONA EL BOTON LATERAL 1 (8 s) <<<
+--- suelta ---
+== restore PROFILE 1 ONLY slot 64 -> 1 (02 01 00 1e)
+response[90]: 02 1f 00 00 00 0a 02 0c 01 40 00 02 01 00 1e 00 00 0
+>>> PRESIONA EL BOTON LATERAL 1 (8 s) <<<
+   5 key 60
+--- suelta ---
+== readback p1 / p0
+response[90]: 02 1f 00 00 00 0a 02 8c 01 40 00 02 01 00 1e 00 00 0
+response[90]: 02 1f 00 00 00 0a 02 8c 00 40 00 02 01 00 1e 00 00 0

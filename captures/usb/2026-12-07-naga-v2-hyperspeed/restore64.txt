@@ -1,0 +1,16 @@
+== restore profile 01 slot 64 layer 01 -> 02 01 00 1e
+response[90]: 02 1f 00 00 00 0a 02 0c 01 40 01 02 01 00 1e 00 00 00 00
+== restore profile 01 slot 64 layer 00 -> 02 01 00 1e
+response[90]: 02 1f 00 00 00 0a 02 0c 01 40 00 02 01 00 1e 00 00 00 00
+== restore profile 00 slot 64 layer 01 -> 02 01 00 1e
+response[90]: 02 1f 00 00 00 0a 02 0c 00 40 01 02 01 00 1e 00 00 00 00
+== restore profile 00 slot 64 layer 00 -> 02 01 00 1e
+response[90]: 02 1f 00 00 00 0a 02 0c 00 40 00 02 01 00 1e 00 00 00 00
+== read profile 00 layer 00
+response[90]: 02 1f 00 00 00 0a 02 8c 00 40 00 02 01 00 1e 00 00 00 00
+== read profile 00 layer 01
+response[90]: 02 1f 00 00 00 0a 02 8c 00 40 00 02 01 00 1e 00 00 00 00
+== read profile 01 layer 00
+response[90]: 02 1f 00 00 00 0a 02 8c 01 40 00 02 01 00 1e 00 00 00 00
+== read profile 01 layer 01
+response[90]: 02 1f 00 00 00 0a 02 8c 01 40 00 02 01 00 1e 00 00 00 00

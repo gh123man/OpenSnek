@@ -41,6 +41,7 @@ public enum DeviceProfileID: String, Codable, Hashable, Sendable {
     case orochiV2 = "orochi_v2"
     case nagaPro = "naga_pro"
     case nagaV2Pro = "naga_v2_pro"
+    case nagaV2Hyperspeed = "naga_v2_hyperspeed"
     case nagaV3Pro = "naga_v3_pro"
     case basilisk = "basilisk"
     case lanceheadTournamentEdition = "lancehead_tournament_edition"
@@ -55,7 +56,7 @@ extension DeviceProfileID {
     public var hasRechargeableBattery: Bool {
         switch self {
         case .basiliskV3Pro, .basiliskV3Pro35K, .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaPro, .nagaV2Pro, .nagaV3Pro: return true
-        case .basiliskV3XHyperspeed, .orochiV2, .basiliskV3, .basiliskV335K, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return false
+        case .basiliskV3XHyperspeed, .nagaV2Hyperspeed, .orochiV2, .basiliskV3, .basiliskV335K, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return false
         }
     }
 
@@ -71,7 +72,7 @@ extension DeviceProfileID {
     /// Naga button writes preserve the firmware's raw USB-style function blocks over BLE.
     public var isNagaFamily: Bool {
         switch self {
-        case .nagaPro, .nagaV2Pro, .nagaV3Pro: return true
+        case .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro: return true
         default: return false
         }
     }
@@ -104,7 +105,7 @@ extension DeviceProfileID {
     /// These Naga models expose a byte-scaled battery level and an unreliable charging status.
     public var usesNagaBluetoothBatteryTelemetry: Bool {
         switch self {
-        case .nagaV2Pro, .nagaV3Pro: return true
+        case .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro: return true
         default: return false
         }
     }
@@ -114,7 +115,8 @@ extension DeviceProfileID {
     public var isBasiliskV3ProFamily: Bool {
         switch self {
         case .basiliskV3Pro, .basiliskV3Pro35K: return true
-        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3XHyperspeed, .basiliskV3, .basiliskV335K, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return false
+        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3XHyperspeed, .basiliskV3, .basiliskV335K, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro:
+            return false
         }
     }
 }

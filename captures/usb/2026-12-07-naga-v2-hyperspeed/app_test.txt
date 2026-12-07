@@ -1,0 +1,9 @@
+== stored slot 64
+profile=1 slot=64 hypershift=0 block=02020004000000 class=0x02 len=2 data=0004
+profile=0 slot=64 hypershift=0 block=02020004000000 class=0x02 len=2 data=0004
+== stored slot 68
+profile=1 slot=68 hypershift=0 block=0202001a000000 class=0x02 len=2 data=001a
+profile=0 slot=68 hypershift=0 block=0202001a000000 class=0x02 len=2 data=001a
+>>> PRESIONA LOS BOTONES LATERALES 1 Y 5 (12 s) <<<
+  22 candidate[2] report[8]=00 00 04 00 00 00 00 00
+  24 candidate[2] report[8]=00 00 1a 00 00 00 00 00

@@ -188,14 +188,14 @@ extension BridgeClient {
         return deviceSessionCandidates[device.id] ?? []
     }
 
-    func perform(_ session: USBHIDControlSession, _ device: MouseDevice, classID: UInt8, cmdID: UInt8, size: UInt8, args: [UInt8] = [], responseAttempts: Int = 6, responseDelayUs: useconds_t = 30_000) throws -> [UInt8]? {
+    func perform(_ session: USBHIDControlSession, _ device: MouseDevice, classID: UInt8, cmdID: UInt8, size: UInt8, args: [UInt8] = [], transactionID: UInt8? = nil, responseAttempts: Int = 6, responseDelayUs: useconds_t = 30_000) throws -> [UInt8]? {
         guard usbReconnectSettleUntilByDeviceID[device.id] == nil else { throw BridgeError.usbMouseUnavailable }
         guard session.supportsControlReports else { return nil }
         return try performHIDOperation {
             #if DEBUG
                 OpenSnekUITestSupport.recordUSBCommand(device: device, classID: classID, cmdID: cmdID, size: size, args: args)
             #endif
-            return try session.perform(classID: classID, cmdID: cmdID, size: size, args: args, transactionID: usbDeviceProfile(for: device)?.usbTransactionID, responseAttempts: responseAttempts, responseDelayUs: responseDelayUs)
+            return try session.perform(classID: classID, cmdID: cmdID, size: size, args: args, transactionID: transactionID ?? usbDeviceProfile(for: device)?.usbTransactionID, responseAttempts: responseAttempts, responseDelayUs: responseDelayUs)
         }
     }
 
@@ -702,7 +702,8 @@ extension BridgeClient {
     func setButtonBindingUSBRaw(_ session: USBHIDControlSession, _ device: MouseDevice, request: USBRawButtonBindingWrite) throws -> Bool {
         guard request.functionBlock.count == 7 else { return false }
         let args = [request.profile, request.slot, request.hypershift] + request.functionBlock
-        guard let r = try perform(session, device, classID: 0x02, cmdID: 0x0C, size: UInt8(args.count), args: args, responseAttempts: 12, responseDelayUs: 40_000) else { return false }
+        let transactionID = usbDeviceProfile(for: device)?.usbButtonWriteTransactionID(forSlot: Int(request.slot))
+        guard let r = try perform(session, device, classID: 0x02, cmdID: 0x0C, size: UInt8(args.count), args: args, transactionID: transactionID, responseAttempts: 12, responseDelayUs: 40_000) else { return false }
         guard r[0] == 2 else { return false }
         if device.profile_id?.isBasiliskV4HyperspeedFamily == true { return try getButtonBindingUSBRaw(session, device, profile: request.profile, slot: request.slot, hypershift: request.hypershift) == request.functionBlock }
         return true

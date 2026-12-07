@@ -14,6 +14,7 @@ Target device baseline:
 - Orochi V2 Bluetooth (`BT PID 0x0095`)
 - Naga V2 Pro (`USB PIDs 0x00A7, 0x00A8`, `BT PID 0x00A9`)
 - Naga Pro (`USB PIDs 0x008F, 0x0090`, `BT PID 0x0092`, contributor validated)
+- Naga V2 HyperSpeed (`USB PID 0x00B4` receiver, `BT PID 0x00B5`, contributor validated on the receiver)
 - Naga V3 Pro (`USB PIDs 0x00E7, 0x00E8` wired/2.4 GHz receiver; `BT PID 0x00E9`, contributor validated)
 - Basilisk 2017 (`USB PID 0x0064`, OpenRazer-backed USB profile only)
 - Lancehead Tournament Edition (`USB PID 0x0060`, OpenRazer-backed USB profile only)

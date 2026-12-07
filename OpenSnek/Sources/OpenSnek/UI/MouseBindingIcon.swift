@@ -31,6 +31,8 @@ enum MouseBindingIcon {
         case (.basiliskV3XHyperspeed, 6), (.basiliskV3XHyperspeed, 57): return "thumb-trigger"
         case (.nagaPro, 11), (.nagaV2Pro, 96), (.nagaV3Pro, 128): return "center-rear"
         case (.nagaPro, 12), (.nagaV2Pro, 109), (.nagaV3Pro, 106): return "center-front"
+        case (.nagaV2Hyperspeed, 11): return "center-front"
+        case (.nagaV2Hyperspeed, 12): return "center-rear"
         case (.nagaV3Pro, 11): return "index-front"
         case (.nagaV3Pro, 12): return "index-rear"
         case (.nagaV3Pro, 57): return "pinky"

@@ -1,0 +1,14 @@
+== mode
+response[90]: 02 1f 00 00 00 02 00 84 00 00 00 00 
+== write slot 64 -> keypad 8 (02 01 00 60)
+response[90]: 02 1f 00 00 00 0a 02 0c 01 40 00 02 01 00 60 0
+response[90]: 02 1f 00 00 00 0a 02 0c 00 40 00 02 01 00 60 0
+>>> ESCUCHA 1: PRESIONA EL BOTON LATERAL 1 (10 s) <<<
+  36 60
+== restore slot 64 -> 1 (02 01 00 1e)
+response[90]: 02 1f 00 00 00 0a 02 0c 01 40 00 02 01 00 1e 0
+response[90]: 02 1f 00 00 00 0a 02 0c 00 40 00 02 01 00 1e 0
+>>> ESCUCHA 2: PRESIONA EL BOTON LATERAL 1 OTRA VEZ (10 s) <<<
+  81 60
+== mode
+response[90]: 02 1f 00 00 00 02 00 84 00 00 00 00 

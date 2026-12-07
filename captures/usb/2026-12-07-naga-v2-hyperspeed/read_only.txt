@@ -1,0 +1,161 @@
+== usb-info
+usb 1532:00b4:02132000:usb pid=0x00b4
+
+== usb-raw --class 0x00 --cmd 0x81 --size 0x02
+usb 1532:00b4:02132000:usb pid=0x00b4
+response[90]: 02 1f 00 00 00 02 00 81 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 83 00
+
+== usb-raw --class 0x00 --cmd 0x84 --size 0x01
+usb 1532:00b4:02132000:usb pid=0x00b4
+response[90]: 02 1f 00 00 00 01 00 84 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 86 00
+
+== usb-raw --class 0x07 --cmd 0x80 --size 0x02
+usb 1532:00b4:02132000:usb pid=0x00b4
+response[90]: 02 1f 00 00 00 02 07 80 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 7a 00
+
+== usb-raw --class 0x07 --cmd 0x84 --size 0x02
+usb 1532:00b4:02132000:usb pid=0x00b4
+response[90]: 05 1f 00 00 00 02 07 84 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 81 00
+
+== usb-raw --class 0x07 --cmd 0x83 --size 0x02
+usb 1532:00b4:02132000:usb pid=0x00b4
+response[90]: 02 1f 00 00 00 02 07 83 01 2c 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ab 00
+
+== usb-raw --class 0x00 --cmd 0x85 --size 0x01
+usb 1532:00b4:02132000:usb pid=0x00b4
+response[90]: 02 1f 00 00 00 01 00 85 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 85 00
+
+== usb-raw --class 0x00 --cmd 0xC0 --size 0x01
+usb 1532:00b4:02132000:usb pid=0x00b4
+response[90]: 05 1f 00 00 00 01 00 c0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 c1 00
+
+== usb-raw --class 0x04 --cmd 0x85 --size 0x07 --args 01
+usb 1532:00b4:02132000:usb pid=0x00b4
+response[90]: 02 1f 00 00 00 07 04 85 01 03 e8 03 e8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 87 00
+
+== usb-raw --class 0x04 --cmd 0x86 --size 0x26 --args 01
+usb 1532:00b4:02132000:usb pid=0x00b4
+response[90]: 02 1f 00 00 00 26 04 86 01 02 05 01 01 90 01 90 00 00 02 03 e8 03 e8 00 00 03 06 40 06 40 00 00 04 0c 80 0c 80 00 00 05 19 00 19 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 a3 00
+
+== usb-raw --class 0x0F --cmd 0x84 --size 0x03 --args 01,00,00
+usb 1532:00b4:02132000:usb pid=0x00b4
+response[90]: 05 1f 00 00 00 03 0f 84 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 89 00
+
+== usb-button-inventory
+usb 1532:00b4:02132000:usb pid=0x00b4
+button-inventory class=02 cmd=84 count=21 slots=[1,2,3,52,53,11,12,64,67,70,73,65,68,71,74,66,69,72,75,9,10]
+
+== usb-profile-active-read
+usb-profile-active-read 1532:00b4:02132000:usb pid=0x00b4
+active-profile class=05 cmd=84 read_failed
+
+== usb-button-read --slot 1 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=1 hypershift=0 block=01010100000000 class=0x01 len=1 data=01
+profile=0 slot=1 hypershift=0 block=01010100000000 class=0x01 len=1 data=01
+
+== usb-button-read --slot 2 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=2 hypershift=0 block=01010200000000 class=0x01 len=1 data=02
+profile=0 slot=2 hypershift=0 block=01010200000000 class=0x01 len=1 data=02
+
+== usb-button-read --slot 3 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=3 hypershift=0 block=01010300000000 class=0x01 len=1 data=03
+profile=0 slot=3 hypershift=0 block=01010300000000 class=0x01 len=1 data=03
+
+== usb-button-read --slot 4 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=4 hypershift=0 read_failed
+profile=0 slot=4 hypershift=0 read_failed
+
+== usb-button-read --slot 5 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=5 hypershift=0 read_failed
+profile=0 slot=5 hypershift=0 read_failed
+
+== usb-button-read --slot 9 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=9 hypershift=0 block=01010900000000 class=0x01 len=1 data=09
+profile=0 slot=9 hypershift=0 block=01010900000000 class=0x01 len=1 data=09
+
+== usb-button-read --slot 10 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=10 hypershift=0 block=01010a00000000 class=0x01 len=1 data=0a
+profile=0 slot=10 hypershift=0 block=01010a00000000 class=0x01 len=1 data=0a
+
+== usb-button-read --slot 14 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=14 hypershift=0 read_failed
+profile=0 slot=14 hypershift=0 read_failed
+
+== usb-button-read --slot 52 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=52 hypershift=0 block=0e016800140000 class=0x0e len=1 data=68
+profile=0 slot=52 hypershift=0 block=0e016800140000 class=0x0e len=1 data=68
+
+== usb-button-read --slot 53 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=53 hypershift=0 block=0e016900140000 class=0x0e len=1 data=69
+profile=0 slot=53 hypershift=0 block=0e016900140000 class=0x0e len=1 data=69
+
+== usb-button-read --slot 64 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=64 hypershift=0 block=0201001e000000 class=0x02 len=1 data=00
+profile=0 slot=64 hypershift=0 block=0201001e000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 65 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=65 hypershift=0 block=0201001f000000 class=0x02 len=1 data=00
+profile=0 slot=65 hypershift=0 block=0201001f000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 66 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=66 hypershift=0 block=02010020000000 class=0x02 len=1 data=00
+profile=0 slot=66 hypershift=0 block=02010020000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 67 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=67 hypershift=0 block=02010021000000 class=0x02 len=1 data=00
+profile=0 slot=67 hypershift=0 block=02010021000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 68 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=68 hypershift=0 block=02010022000000 class=0x02 len=1 data=00
+profile=0 slot=68 hypershift=0 block=02010022000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 69 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=69 hypershift=0 block=02010023000000 class=0x02 len=1 data=00
+profile=0 slot=69 hypershift=0 block=02010023000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 70 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=70 hypershift=0 block=02010024000000 class=0x02 len=1 data=00
+profile=0 slot=70 hypershift=0 block=02010024000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 71 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=71 hypershift=0 block=02010025000000 class=0x02 len=1 data=00
+profile=0 slot=71 hypershift=0 block=02010025000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 72 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=72 hypershift=0 block=02010026000000 class=0x02 len=1 data=00
+profile=0 slot=72 hypershift=0 block=02010026000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 73 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=73 hypershift=0 block=02010027000000 class=0x02 len=1 data=00
+profile=0 slot=73 hypershift=0 block=02010027000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 74 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=74 hypershift=0 block=0201002d000000 class=0x02 len=1 data=00
+profile=0 slot=74 hypershift=0 block=0201002d000000 class=0x02 len=1 data=00
+
+== usb-button-read --slot 75 --profile both
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=75 hypershift=0 block=0201002e000000 class=0x02 len=1 data=00
+profile=0 slot=75 hypershift=0 block=0201002e000000 class=0x02 len=1 data=00
+

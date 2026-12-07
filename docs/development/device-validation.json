@@ -294,6 +294,109 @@
         "Current app DPI writes require a five-stage baseline from the current HID handle. The archived cable run started with two stages and does not validate that path; independent X/Y editing, high-DPI ceiling writes, power-cycle persistence, and charging transitions remain untested on cable.",
         "Seven built-in lighting effects (off, static, spectrum, wave, pulse random/single/dual) validated via LED 0x0A; Reactive failed physical validation and stays hidden."
       ]
+    },
+    {
+      "profile_id": "naga_v2_hyperspeed",
+      "transport": "usb",
+      "product_ids": [
+        "0x00B4"
+      ],
+      "features": {
+        "dpi_stages": {
+          "status": "contributor_validated",
+          "source": "https://github.com/Xeeroh",
+          "evidence": [
+            "captures/usb/2026-12-07-naga-v2-hyperspeed/README.md"
+          ]
+        },
+        "poll_rate": {
+          "status": "contributor_validated",
+          "source": "https://github.com/Xeeroh",
+          "evidence": [
+            "captures/usb/2026-12-07-naga-v2-hyperspeed/README.md"
+          ]
+        },
+        "power_management": {
+          "status": "contributor_validated",
+          "source": "https://github.com/Xeeroh",
+          "evidence": [
+            "captures/usb/2026-12-07-naga-v2-hyperspeed/README.md"
+          ]
+        },
+        "button_remap": {
+          "status": "contributor_validated",
+          "source": "https://github.com/Xeeroh",
+          "evidence": [
+            "captures/usb/2026-12-07-naga-v2-hyperspeed/README.md"
+          ]
+        },
+        "independent_xy": {
+          "status": "unsupported"
+        },
+        "lighting_brightness": {
+          "status": "unsupported"
+        },
+        "advanced_lighting_effects": {
+          "status": "unsupported"
+        },
+        "software_lighting": {
+          "status": "unsupported"
+        },
+        "scroll_controls": {
+          "status": "unsupported"
+        },
+        "onboard_profiles": {
+          "status": "unsupported"
+        }
+      },
+      "limitations": [
+        "Validated on the 2.4 GHz receiver only; the mouse has no wired data mode.",
+        "Side-panel writes apply live only with each slot's own transaction ID; 0x1F writes are stored until a power cycle.",
+        "Wheel and click remaps and power-cycle persistence of DPI, poll rate and idle time were not checked."
+      ]
+    },
+    {
+      "profile_id": "naga_v2_hyperspeed",
+      "transport": "bluetooth",
+      "product_ids": [
+        "0x00B5"
+      ],
+      "features": {
+        "dpi_stages": {
+          "status": "mapped"
+        },
+        "power_management": {
+          "status": "mapped"
+        },
+        "button_remap": {
+          "status": "mapped"
+        },
+        "independent_xy": {
+          "status": "unsupported"
+        },
+        "poll_rate": {
+          "status": "unsupported"
+        },
+        "lighting_brightness": {
+          "status": "unsupported"
+        },
+        "advanced_lighting_effects": {
+          "status": "unsupported"
+        },
+        "software_lighting": {
+          "status": "unsupported"
+        },
+        "scroll_controls": {
+          "status": "unsupported"
+        },
+        "onboard_profiles": {
+          "status": "unsupported"
+        }
+      },
+      "limitations": [
+        "Bluetooth identity, battery, DPI and button reads were captured read-only; app writes were not checked one by one.",
+        "Button bindings are shared with the receiver; DPI stage tables are separate per connection."
+      ]
     }
   ]
 }
