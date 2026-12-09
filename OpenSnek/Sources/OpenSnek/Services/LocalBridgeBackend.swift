@@ -405,7 +405,7 @@ final actor LocalBridgeBackend: HIDAccessRefreshControllingBackend, ApplyOptions
 
     func readOnboardProfileMetadata(device: MouseDevice, profileID: Int) async throws -> OnboardProfileMetadata { try await client.readOnboardProfileMetadata(device: device, profileID: profileID) }
 
-    func readOnboardProfileButtonBindings(device: MouseDevice, profileID: Int) async throws -> [Int: ButtonBindingDraft] { try await client.readOnboardProfileButtonBindings(device: device, profileID: profileID) }
+    func readOnboardProfileButtonBindings(device: MouseDevice, profileID: Int) async throws -> [Int: ButtonBindingDraft] { try await client.readOnboardProfileButtonBindings(device: device, profileID: profileID, displaySleepState: displaySleepState) }
 
     func createOnboardProfile(device: MouseDevice, mutation: OnboardProfileMutation, targetProfileID: Int?, replaceAssignedProfile: Bool) async throws -> OnboardProfileSnapshot {
         return try await withProfileMutation(device) { try await client.createOnboardProfile(device: device, mutation: mutation, targetProfileID: targetProfileID, replaceAssignedProfile: replaceAssignedProfile) }

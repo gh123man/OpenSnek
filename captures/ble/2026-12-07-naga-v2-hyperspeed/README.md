@@ -4,7 +4,7 @@ Device: Razer Naga V2 HyperSpeed over Bluetooth Low Energy.
 macOS HID identity: vendor `0x068E`, product `0x00B5`, name "Naga V2 HS", usage `0x01:0x02`.
 Receiver identity and USB findings: `captures/usb/2026-12-07-naga-v2-hyperspeed/`.
 
-Collected with `read_only.command` and `read_only_2.command` (reads only, no writes). OpenSnek
+Collected with `read_only.commands.txt` and `read_only_2.commands.txt` (reads only, no writes). OpenSnek
 was not running. Raw output: `read_only.txt`, `read_only_2.txt`.
 
 | Key | Result |

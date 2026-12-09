@@ -482,7 +482,7 @@ final class DeviceProfilesTests: XCTestCase {
         XCTAssertFalse(profile.supportsMappedOnboardProfileCRUD)
         XCTAssertFalse(DeviceProfileID.nagaV2Hyperspeed.hasRechargeableBattery)
         XCTAssertEqual(DeviceProfiles.maximumDPI(for: .nagaV2Hyperspeed), 30_000)
-        XCTAssertNil(DeviceProfiles.resolve(vendorID: 0x068E, productID: 0x00B5, transport: .bluetooth))
+        XCTAssertNil(DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x00B4, transport: .bluetooth))
         // Side-button writes carry the slot's own transaction ID so they apply live.
         XCTAssertEqual(profile.usbButtonWriteTransactionID(forSlot: 64), 0x07)
         XCTAssertEqual(profile.usbButtonWriteTransactionID(forSlot: 75), 0x06)

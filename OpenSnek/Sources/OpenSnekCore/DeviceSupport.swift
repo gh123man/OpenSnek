@@ -380,6 +380,9 @@ public struct DeviceProfile: Hashable, Sendable {
     /// Transaction ID for a `02:0C` write to `slot`: the slot's own ID when the profile has one.
     public func usbButtonWriteTransactionID(forSlot slot: Int) -> UInt8? { usbButtonWriteTransactionIDs[slot] ?? usbTransactionID }
 
+    /// Hardware-active button bank captured independently of onboard profile management.
+    public var bluetoothActiveButtonReadTarget: Int? { transport == .bluetooth && id == .nagaV2Hyperspeed ? 0 : nil }
+
     /// Changed-write/readback and raw-original restore are validated on Basilisk V4 BLE (`05 82/02`).
     public var supportsBluetoothLowBatteryThresholdControls: Bool { transport == .bluetooth && id == .basiliskV4Hyperspeed }
 }
@@ -387,6 +390,8 @@ public struct DeviceProfile: Hashable, Sendable {
 /// Adds scoped helpers for `MouseDevice`.
 public extension MouseDevice {
     private var resolvedProfile: DeviceProfile? { DeviceProfiles.resolve(vendorID: vendor_id, productID: product_id, transport: transport) }
+
+    var bluetoothActiveButtonReadTarget: Int? { resolvedProfile?.bluetoothActiveButtonReadTarget }
 
     var hasRechargeableBattery: Bool { resolvedProfile?.id.hasRechargeableBattery == true }
 

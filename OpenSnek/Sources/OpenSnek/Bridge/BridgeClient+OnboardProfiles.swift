@@ -40,7 +40,10 @@ extension BridgeClient {
         }
     }
 
-    func readOnboardProfileButtonBindings(device: MouseDevice, profileID: Int) async throws -> [Int: ButtonBindingDraft] {
+    func readOnboardProfileButtonBindings(device: MouseDevice, profileID: Int, displaySleepState: DisplaySleepState? = nil) async throws -> [Int: ButtonBindingDraft] {
+        if let profile = DeviceProfiles.resolve(vendorID: device.vendor_id, productID: device.product_id, transport: device.transport), profile.bluetoothActiveButtonReadTarget == profileID {
+            return try await btReadOnboardProfileButtons(device: device, profile: profile, target: profileID, displaySleepState: displaySleepState)
+        }
         let profile = try mappedOnboardProfileSupport(for: device)
         let clampedProfileID = max(0, min(profile.onboardProfileCount, profileID))
         switch device.transport {

@@ -4,7 +4,7 @@ Device: Razer Naga V2 HyperSpeed, 2.4 GHz HyperSpeed receiver, USB `1532:00B4`.
 Bluetooth identity (not covered here): vendor `0x068E`, product `0x00B5`, name "Naga V2 HS".
 Firmware: `1.1` (`00:81` → `01 01`). Transaction ID `0x1F`.
 
-Collected with `read_only_probe.sh` (reads only, no writes). Raw output: `read_only.txt`.
+Collected with `read_only_probe.commands.txt` (reads only, no writes). Raw output: `read_only.txt`.
 
 | Read | Result |
 |---|---|
@@ -23,8 +23,10 @@ Button reads (both persistent and live layers agree):
 - 1/2/3/9/10: standard mouse blocks `01 01 <id>`.
 - 52/53 wheel tilt: `0e 01 68/69 00 14` (Naga family native form).
 - 64–75 side buttons: `02 01 00 <key>` with keys 1–9, 0, `-`, `=` (`1e`–`27`, `2d`, `2e`).
-- 11/12 (top DPI buttons) were not read; they stay read-only in the profile.
+- 11/12 (top DPI buttons) were first read and mapped in the later [top DPI button check](#top-dpi-buttons-dpi_buttonstxt).
 - 4, 5 and 14 fail to read and do not exist on this model.
+
+The `*.commands.txt` files preserve the original session commands as text. Their restore values belong to the contributor’s mouse at the time of the capture.
 
 ## Button write test (slot 64, side button 1)
 
@@ -39,8 +41,7 @@ the keyboard interface (`usb-input-listen`, usage `0x01:0x06`).
 | Native form, third arg `01` | `02 01 00 60` | `1e`: change not applied |
 | After power cycling the mouse | `02 01 00 60` | `60` (keypad 8): change applied |
 
-Result: the receiver stores button writes in a persistent layer, but the mouse loads them only
-at power-on. OpenSnek does not yet know a command that makes it apply a change live.
+With transaction ID `0x1F`, the receiver stored the side-button change and the mouse loaded it at power-on. The later [slot transaction ID check](#live-apply-command-slot-transaction-ids) found how to apply the change immediately.
 The third argument of `02:8C` reads did not act as a stable hypershift selector: right after
 a write, its echo and payload alternated between the new and the previous block.
 
@@ -116,5 +117,4 @@ Done in the rebuilt app over the receiver:
 - side button 3 was set to Keyboard Key K with turbo
 
 The owner reported that both worked in TextEdit: the Cmd+C chord copied and turbo repeated K.
-The stored blocks and HID reports were not captured: `chord_turbo.command` (read slots
-65/66, listen 12 s) is ready but has not been run.
+The stored blocks and HID reports were not captured. The planned read of slots 65/66 and the 12-second input trace are archived in `chord_turbo.commands.txt`.
