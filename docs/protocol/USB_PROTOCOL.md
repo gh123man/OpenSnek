@@ -66,6 +66,10 @@ transaction ID, use one deterministic fallback candidate. A command-level
 `0x03` response is a firmware rejection for that command and state; do not
 treat it as a signal to retry the same command with another transaction ID.
 
+On the Naga V2 HyperSpeed receiver, side-panel writes (`02:0C`, slots 64–75) use the per-slot
+transaction IDs for immediate application. Other button slots and reads use `0x1F`.
+See the [receiver capture](../../captures/usb/2026-12-07-naga-v2-hyperspeed/README.md#live-apply-command-slot-transaction-ids).
+
 Multi-command flows must also be serialized per physical device, not merely per
 HID handle or process. This includes full state sweeps, read-modify-write
 helpers, and onboard profile create/rename/update/delete/select transactions.

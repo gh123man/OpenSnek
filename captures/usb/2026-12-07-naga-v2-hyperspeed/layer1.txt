@@ -1,0 +1,15 @@
+== write profile 01 slot 64 layer 01 -> 02 01 00 60
+response[90]: 02 1f 00 00 00 0a 02 0c 01 40 01 02 01 00 60 00 00 00 00 00 00 00 00 00 00 0
+== write profile 00 slot 64 layer 01 -> 02 01 00 60
+response[90]: 02 1f 00 00 00 0a 02 0c 00 40 01 02 01 00 60 00 00 00 00 00 00 00 00 00 00 0
+== read profile 00 layer 00
+response[90]: 02 1f 00 00 00 0a 02 8c 00 40 01 02 01 00 60 00 00 00 00 00 00 00 00 00 00 0
+== read profile 00 layer 01
+response[90]: 02 1f 00 00 00 0a 02 8c 00 40 01 02 01 00 60 00 00 00 00 00 00 00 00 00 00 0
+== read profile 01 layer 00
+response[90]: 02 1f 00 00 00 0a 02 8c 01 40 01 02 01 00 60 00 00 00 00 00 00 00 00 00 00 0
+== read profile 01 layer 01
+response[90]: 02 1f 00 00 00 0a 02 8c 01 40 01 02 01 00 60 00 00 00 00 00 00 00 00 00 00 0
+>>> PRESIONA EL BOTON LATERAL 1 VARIAS VECES (12 s) <<<
+candidate[1] 1532:00b4:02132000:usb pid=0x00b4 loc=0x02132000 usage=0x01:0x06 input=16 fea
+candidate[2] 1532:00b4:02132000:usb pid=0x00b4 loc=0x02132000 usage=0x01:0x06 input=8 feat

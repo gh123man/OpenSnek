@@ -51,6 +51,7 @@ Button remap keyboard actions support modifier chords on shipped USB and Bluetoo
 | Orochi V2 | `Not shipped` | `Contributor validated` | Contributor validated Bluetooth DPI stages, battery, and no-RGB behavior; button remap is profile-mapped pending hardware readback validation |
 | Naga Pro | `Contributor validated` | `Contributor validated` | Core controls and known-safe side-panel slots ship with captured native defaults; all three side panels have been physically press-validated (12- and 6-button in PR #121, 2-button in the 2026-10-17 capture addendum), and the shipped slot table was cross-checked against the device's own mappable-button inventory |
 | Naga V2 Pro | `Contributor validated` | `Contributor validated` | Wired `0x00A7`, 2.4 GHz receiver `0x00A8`, and Bluetooth `0x00A9` share DPI stages, battery, side-panel remapping, and logo + 12-button side-panel lighting; side-panel label order is press-validated, the bottom button is remappable, and the two top DPI buttons stay preserved read-only |
+| Naga V2 HyperSpeed | `Contributor validated` (receiver) | `Mapped` | 2.4 GHz receiver `0x00B4` and Bluetooth `0x00B5` (AA battery, no lighting). Receiver checks covered DPI stages, poll rate, sleep, all 12 side-panel remaps, and both top buttons’ stage actions. The front top button also passed a remap and restore check. Side-panel writes need each slot's own transaction ID to apply live. Bluetooth reads were captured; app writes there are mapped |
 | Naga V3 Pro | `Contributor validated` | `Contributor validated` | Wired USB `0x00E7`, 2.4 GHz receiver `0x00E8`, and Bluetooth `0x00E9`; ships DPI up to the published `50,000` ceiling with independent X/Y, three lighting zones (scroll wheel, logo, side panel), the full 2/6/12-button plate slot table, and press-validated body buttons including both scroll-wheel buttons. Onboard profile CRUD stays hidden because the device rejects metadata reads, and the wheel's tactile/free-spin/smart-reel mode has no readout, so it is only changeable with the front scroll button's factory action |
 | Basilisk (2017) | `Contributor validated` | `No transport` | Contributor validated DPI (scalar, independent X/Y, live 5-stage table), poll-rate reads, and logo/scroll lighting with restore-verified writes; button remap and onboard profiles are not mapped |
 | Lancehead Tournament Edition | `Contributor validated` | `No transport` | Contributor validated DPI (scalar, independent X/Y, live 5-stage table read without OpenRazer's `0xFF` stage transaction), poll-rate reads, and all four lighting zones; button remap is not mapped |
@@ -360,6 +361,26 @@ USB PIDs `0x00A7` (wired) / `0x00A8` (2.4 GHz receiver), Bluetooth vendor `0x068
 | Onboard hardware profiles | `Limited` | `Not exposed` | Five-slot mapped core profile workflows ship over USB; the full-reset path covers every writable slot. Bluetooth profile CRUD stays hidden because create/delete writes are not validated yet |
 | Scroll controls (wheel mode / acceleration / smart reel) | `Not shipped` | `Not shipped` | `supportsScrollModeControls` is false, so OpenSnek never reads or writes wheel mode, scroll acceleration, or smart reel on this device and hides those controls. The device rejects the scroll-mode pair (`02:94` returns `0x05`), and the mouse has no free-spin wheel, so there is nothing for the app to adjust |
 | Side-panel physical labels | `Contributor validated` | `Contributor validated` | Press validation confirmed 12-button labels `1-12` → slots `64-75` and 6-button labels `1-6` → slots `80-85` on the receiver and Bluetooth |
+## Naga V2 HyperSpeed
+
+USB receiver PID `0x00B4`, Bluetooth vendor `0x068E` / PID `0x00B5`. Support is based on hardware validation by [Xeeroh](https://github.com/Xeeroh) on the receiver and Bluetooth. The mouse runs on one AA cell and
+has no lighting. Evidence: `captures/usb/2026-12-07-naga-v2-hyperspeed/` and
+`captures/ble/2026-12-07-naga-v2-hyperspeed/`.
+
+| Feature Area | USB | BT | Notes |
+|---|---|---|---|
+| Overall transport status | `Contributor validated` (receiver) | `Mapped` | Receiver writes were checked on hardware. Bluetooth was checked with read-only probes and an app smoke test |
+| DPI stages + active stage | `Contributor validated` | `Mapped` | Scalar, `30,000` ceiling. The receiver and Bluetooth keep separate stage tables |
+| Independent X/Y DPI | `Scalar only` | `Scalar only` | |
+| Poll rate | `Contributor validated` | `Not exposed` | `00:05` write, readback and restore |
+| Battery + power | `Contributor validated` | `Mapped` | Battery reads `0xFF` = 100% on both. Charging is never reported: USB rejects `07:84` and Bluetooth's status key reads `01` on an AA cell. Idle time write, readback and restore over USB |
+| Lighting | `Not exposed` | `Not exposed` | No lighting hardware; the lighting reads return nothing |
+| Button remap: side panel | `Contributor validated` | `Mapped` | Labels `1-12` → slots `64-75`, press-validated live. Each slot only applies live when written with its own transaction ID (`0x07, 0x1C, 0x1D, 0x1E, 0x00, 0x01, 0x02, 0x03, 0x08, 0x04, 0x05, 0x06`); `0x1F` writes are stored and take effect only after a power cycle. Keyboard chords and turbo were checked in the app |
+| Button remap: top DPI buttons | `Contributor validated` (front), `Mapped` (rear) | `Mapped` | Both factory stage actions were press-checked. Remap and restore were checked on slot `11` (front, `06 01 01` stage up). Slot `12` (rear, `06 01 02` stage down) uses its captured factory block and awaits a remap check |
+| Button remap: body and wheel | `Mapped` | `Mapped` | Slots `1-3`, `9`, `10`, `52`, `53` read back the shared Naga defaults; remaps were not press-checked |
+| Shared button memory | `Contributor validated` | `Contributor validated` | A side-panel binding written over the receiver reads back on Bluetooth target `0` (`08 84 00 <slot>`); target `1` returns nothing. The Bluetooth editor reads target `0` on connection and keeps cached bindings for unanswered slots |
+| Onboard hardware profiles | `Not exposed` | `Not exposed` | |
+
 ## Naga V3 Pro
 
 USB PIDs `0x00E7` (wired) and `0x00E8` (2.4 GHz receiver); Bluetooth `068E:00E9`.

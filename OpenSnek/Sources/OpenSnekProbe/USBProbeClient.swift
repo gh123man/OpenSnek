@@ -389,7 +389,8 @@ final class USBProbeClient: @unchecked Sendable {
     func writeButtonFunction(profile: UInt8, slot: UInt8, hypershift: UInt8 = 0x00, functionBlock: [UInt8]) throws -> Bool {
         guard functionBlock.count == 7 else { throw ProbeError.usage("Function block must be exactly 7 bytes") }
         let args = [profile, slot, hypershift] + functionBlock
-        guard let response = try perform(classID: 0x02, cmdID: 0x0C, size: UInt8(args.count), args: args, responseAttempts: 12, responseDelayUs: 40_000) else { return false }
+        let transactionID = self.profile?.usbButtonWriteTransactionID(forSlot: Int(slot)) ?? preferredTransactionID
+        guard let response = try session.perform(classID: 0x02, cmdID: 0x0C, size: UInt8(args.count), args: args, transactionID: transactionID, responseAttempts: 12, responseDelayUs: 40_000) else { return false }
         return response[0] == 0x02
     }
 

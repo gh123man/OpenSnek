@@ -641,6 +641,8 @@ Contributor-validated Naga V2 Pro Bluetooth (vendor `0x068E`, PID `0x00A9`):
 - stored-bank writes accept the 10-byte `01 <slot> 00 <block>` payload form and restore byte-for-byte (validated on target 3, slot `0x40`)
 - see `captures/ble/2026-10-07-naga-v2-pro-buttons/`
 
+Naga V2 HyperSpeed Bluetooth (vendor `0x068E`, PID `0x00B5`) exposes the receiver's active button bindings through `08 84 00 <slot>`. The captured response starts with the slot and a zero byte, followed by seven pairs of current and previous bytes. For slot 64, the current bytes decode to key A while the previous bytes decode to the factory key 1. The editor uses the current bytes and keeps the cached binding when it cannot decode a slot. Bluetooth writes still await individual hardware checks. See [the contributor's capture](../../captures/ble/2026-12-07-naga-v2-hyperspeed/read_only_2.txt).
+
 Contributor-validated Basilisk V3 Pro 35K Phantom Green Edition Bluetooth (vendor `0x068E`, PID `0x00D8`, advertised as `BSKV3P 35K`):
 - the device uses the Basilisk V3 Pro Bluetooth key catalog and 8-byte notify header; each fresh connection first emits an unsolicited `01 00 00 00 00 00 00 03` notify that request-ID matching ignores
 - metadata reads `03 84 <target> 00` return status `0x03` on targets `0`, `1`, and `2` (with or without the `offset,length` read request), so the mapped profile CRUD transaction is unavailable and OpenSnek edits through the live keys (`0B 04 01 00`, `08 04 01 <slot>`, `10 03 00 <led>`, `10 05 01 <led>`)

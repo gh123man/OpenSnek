@@ -1,0 +1,25 @@
+== start
+active_stage=01
+dpi=0x0320
+>>> PRESIONA UNA VEZ EL BOTON DE DPI DE ADELANTE (tienes 6 s) <<<
+active_stage=02
+dpi=0x03e8
+>>> PRESIONA UNA VEZ EL BOTON DE DPI DE ATRAS (tienes 6 s) <<<
+active_stage=01
+dpi=0x0320
+== write slot 11 -> F13 (02 02 00 68), txn 0x1f, profiles 1 and 0
+response[90]: 02 1f 00 00 00 0a 02 0c 01 0b 00 02 02 00 68 00 00 00 00
+response[90]: 02 1f 00 00 00 0a 02 0c 00 0b 00 02 02 00 68 00 00 00 00
+>>> PRESIONA VARIAS VECES EL DE ADELANTE Y LUEGO EL DE ATRAS (12 s) <<<
+   5 key 68
+== restore slot 11 -> 06 01 01
+response[90]: 02 1f 00 00 00 0a 02 0c 01 0b 00 06 01 01 00 00 00 00 00
+response[90]: 02 1f 00 00 00 0a 02 0c 00 0b 00 06 01 01 00 00 00 00 00
+response[90]: 02 1f 00 00 00 0a 02 8c 01 0b 00 06 01 01 00 00 00 00 00
+response[90]: 02 1f 00 00 00 0a 02 8c 00 0b 00 06 01 01 00 00 00 00 00
+== stage after button presses
+active_stage=01
+dpi=0x0320
+== restore stage 1 / 800
+active_stage=01
+dpi=0x0320

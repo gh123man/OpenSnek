@@ -53,6 +53,10 @@ import OpenSnekCore
 
         if buttonProfileLiveBindingsByDeviceID[device.id] == nil, liveButtonProfileSource(for: device) == .mouseSlot(profile) { setLiveButtonProfileSource(.mouseSlot(profile), bindings: cached, for: device) }
 
+        if let target = device.bluetoothActiveButtonReadTarget {
+            await refreshActiveBluetoothButtonBindings(device: device, profile: profile, target: target)
+            return
+        }
         if device.transport != .usb {
             AppLog.debug("AppState", "hydrated button bindings from persisted cache id=\(device.id) profile=\(profile) slots=\(cached.keys.sorted())")
             return
@@ -62,6 +66,26 @@ import OpenSnekCore
             AppLog.debug("AppState", "usb button hydration has no device snapshot id=\(device.id) profile=\(profile)")
             return
         }
+    }
+
+    private func refreshActiveBluetoothButtonBindings(device: MouseDevice, profile: Int, target: Int) async {
+        guard deviceStore.selectedDeviceID == device.id, bluetoothActiveButtonReadTokens[device.id] == nil, !shouldPreserveLocalButtonWorkspace(device: device) else { return }
+        let token = UUID()
+        bluetoothActiveButtonReadTokens[device.id] = token
+        let revision = buttonWorkspaceEditRevision
+        do {
+            try checkButtonReadAllowed()
+            let readback = try await environment.backend.readOnboardProfileButtonBindings(device: device, profileID: target)
+            try checkButtonReadAllowed()
+            guard bluetoothActiveButtonReadTokens[device.id] == token else { return }
+            guard !readback.isEmpty, deviceStore.selectedDeviceID == device.id, buttonProfileSource(for: device) == .mouseSlot(profile), buttonWorkspaceEditRevision == revision, !shouldPreserveLocalButtonWorkspace(device: device) else {
+                bluetoothActiveButtonReadTokens.removeValue(forKey: device.id)
+                return
+            }
+            var bindings = cachedButtonBindings(device: device, profile: profile)
+            bindings.merge(readback) { _, current in current }
+            saveCachedButtonBindings(device: device, bindings: bindings, profile: profile)
+        } catch { if bluetoothActiveButtonReadTokens[device.id] == token { bluetoothActiveButtonReadTokens.removeValue(forKey: device.id) } }
     }
 
     private func refreshUSBButtonBindingsIfNeeded(device: MouseDevice, hydrationKey: String, profile: Int) async {

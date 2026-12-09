@@ -1,0 +1,108 @@
+== bt-info
+bt connected-peripherals: none
+== hid ids
+error: No Bluetooth Razer HID interface found for pid 0x00ac
+== key 00810000 (firmware)
+error: BT vendor timeout
+== key 00820000 (serial)
+bt-raw-read req=0x30 key=00 82 00 00 name="Naga V2 HS"
+payload: nil
+== key 05800001 (battery-status)
+bt-raw-read req=0x30 key=05 80 00 01 name="Naga V2 HS"
+payload[1]: 01
+== key 05810001 (battery-raw)
+bt-raw-read req=0x30 key=05 81 00 01 name="Naga V2 HS"
+payload[1]: ff
+== key 07800000 (power-07-80)
+bt-raw-read req=0x30 key=07 80 00 00 name="Naga V2 HS"
+payload: nil
+== key 07810000 (power-07-81)
+bt-raw-read req=0x30 key=07 81 00 00 name="Naga V2 HS"
+payload: nil
+== key 03800000 (profile-inventory)
+bt-raw-read req=0x30 key=03 80 00 00 name="Naga V2 HS"
+payload[1]: 01
+== key 03820000 (active-target)
+bt-raw-read req=0x30 key=03 82 00 00 name="Naga V2 HS"
+payload[1]: 01
+== key 0b840100 (dpi-stages-live)
+bt-raw-read req=0x30 key=0b 84 01 00 name="Naga V2 HS"
+payload[36]: 02 05 01 90 01 90 01 00 00 02 e8 03 e8 03 00 00 03 40 06 40 06 00 00 04 d0 07 d0 07 00 00 05 00 19 00 19 00
+== key 0b820000 (dpi-stages-hw)
+bt-raw-read req=0x30 key=0b 82 00 00 name="Naga V2 HS"
+payload[30]: 90 01 90 01 00 00 e8 03 e8 03 00 00 40 06 40 06 00 00 d0 07 d0 07 00 00 00 19 00 19 00 00
+== key 0b830000 (dpi-token-hw)
+bt-raw-read req=0x30 key=0b 83 00 00 name="Naga V2 HS"
+payload[1]: 02
+== key 0b810000 (dpi-scalar-hw)
+bt-raw-read req=0x30 key=0b 81 00 00 name="Naga V2 HS"
+payload[6]: e8 03 e8 03 00 00
+== key 10850004 (brightness-logo)
+bt-raw-read req=0x30 key=10 85 00 04 name="Naga V2 HS"
+payload: nil
+== key 10830004 (lighting-logo)
+bt-raw-read req=0x30 key=10 83 00 04 name="Naga V2 HS"
+payload: nil
+== key 08840101 (button-01)
+bt-raw-read req=0x30 key=08 84 01 01 name="Naga V2 HS"
+payload: nil
+== key 08840102 (button-02)
+bt-raw-read req=0x30 key=08 84 01 02 name="Naga V2 HS"
+payload: nil
+== key 08840103 (button-03)
+bt-raw-read req=0x30 key=08 84 01 03 name="Naga V2 HS"
+payload: nil
+== key 08840109 (button-09)
+bt-raw-read req=0x30 key=08 84 01 09 name="Naga V2 HS"
+payload: nil
+== key 0884010a (button-0a)
+bt-raw-read req=0x30 key=08 84 01 0a name="Naga V2 HS"
+payload: nil
+== key 0884010b (button-0b)
+bt-raw-read req=0x30 key=08 84 01 0b name="Naga V2 HS"
+payload: nil
+== key 0884010c (button-0c)
+bt-raw-read req=0x30 key=08 84 01 0c name="Naga V2 HS"
+payload: nil
+== key 08840134 (button-34)
+bt-raw-read req=0x30 key=08 84 01 34 name="Naga V2 HS"
+payload: nil
+== key 08840135 (button-35)
+bt-raw-read req=0x30 key=08 84 01 35 name="Naga V2 HS"
+payload: nil
+== key 08840140 (button-40)
+bt-raw-read req=0x30 key=08 84 01 40 name="Naga V2 HS"
+payload: nil
+== key 08840141 (button-41)
+bt-raw-read req=0x30 key=08 84 01 41 name="Naga V2 HS"
+payload: nil
+== key 08840142 (button-42)
+bt-raw-read req=0x30 key=08 84 01 42 name="Naga V2 HS"
+payload: nil
+== key 08840143 (button-43)
+bt-raw-read req=0x30 key=08 84 01 43 name="Naga V2 HS"
+payload: nil
+== key 08840144 (button-44)
+bt-raw-read req=0x30 key=08 84 01 44 name="Naga V2 HS"
+payload: nil
+== key 08840145 (button-45)
+bt-raw-read req=0x30 key=08 84 01 45 name="Naga V2 HS"
+payload: nil
+== key 08840146 (button-46)
+bt-raw-read req=0x30 key=08 84 01 46 name="Naga V2 HS"
+payload: nil
+== key 08840147 (button-47)
+bt-raw-read req=0x30 key=08 84 01 47 name="Naga V2 HS"
+payload: nil
+== key 08840148 (button-48)
+bt-raw-read req=0x30 key=08 84 01 48 name="Naga V2 HS"
+payload: nil
+== key 08840149 (button-49)
+bt-raw-read req=0x30 key=08 84 01 49 name="Naga V2 HS"
+payload: nil
+== key 0884014a (button-4a)
+bt-raw-read req=0x30 key=08 84 01 4a name="Naga V2 HS"
+payload: nil
+== key 0884014b (button-4b)
+bt-raw-read req=0x30 key=08 84 01 4b name="Naga V2 HS"
+payload: nil

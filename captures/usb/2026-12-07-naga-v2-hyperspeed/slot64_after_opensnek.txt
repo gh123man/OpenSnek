@@ -1,0 +1,3 @@
+usb 1532:00b4:02132000:usb pid=0x00b4
+profile=1 slot=64 hypershift=0 block=02020060000000 class=0x02 len=2 data=0060
+profile=0 slot=64 hypershift=0 block=02020060000000 class=0x02 len=2 data=0060

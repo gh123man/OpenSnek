@@ -1,0 +1,21 @@
+== baseline (stored 1e, live expected 60)
+>>> PRESIONA EL BOTON LATERAL 1 (6 s) <<<
+  41 key 60
+--- suelta ---
+== candidate 1: device mode write 00:04 00,00 (same value)
+response[90]: 02 1f 00 00 00 02 00 04 00 00 00 00 00 00 00 0
+>>> PRESIONA EL BOTON LATERAL 1 (6 s) <<<
+   2 key 60
+--- suelta ---
+== candidate 2: poll rate write 00:05 01 (same value)
+response[90]: 02 1f 00 00 00 01 00 05 01 00 00 00 00 00 00 0
+>>> PRESIONA EL BOTON LATERAL 1 (6 s) <<<
+--- suelta ---
+== candidate 3: active profile write 05:04 01
+response[90]: 03 1f 00 00 00 01 05 04 01 00 00 00 00 00 00 0
+>>> PRESIONA EL BOTON LATERAL 1 (6 s) <<<
+   1 key 60
+--- suelta ---
+== final mode/poll
+response[90]: 02 1f 00 00 00 02 00 84 00 00 00 00 00 00 00 0
+response[90]: 02 1f 00 00 00 01 00 85 01 00 00 00 00 00 00 0

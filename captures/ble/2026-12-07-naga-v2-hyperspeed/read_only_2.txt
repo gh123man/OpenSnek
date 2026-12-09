@@ -1,0 +1,65 @@
+== hid ids
+bt-profile-hid-watch candidates=1 duration=1.0s maxReports=unlimited
+candidate[0] 068e:00b5:fa7d3942:bluetooth-hid vid=0x068e pid=0x00b5 loc=0xfa7d3942 usage=0x01:0x02 input=9 feature=1 score=9 transport="Bluetooth Low Energy" name=Naga V2 HS
+bt-profile-hid-watch complete reports=0
+== key 00810000 (firmware)
+bt-raw-read req=0x30 key=00 81 00 00 name="Naga V2 HS"
+payload[4]: 01 01 00 00
+== key 08840040 (button-40 target 00)
+bt-raw-read req=0x30 key=08 84 00 40 name="Naga V2 HS"
+payload[16]: 40 00 02 02 02 01 00 00 04 1e 00 00 00 00 00 00
+== key 08840140 (button-40 target 01)
+bt-raw-read req=0x30 key=08 84 01 40 name="Naga V2 HS"
+payload: nil
+== key 08840240 (button-40 target 02)
+bt-raw-read req=0x30 key=08 84 02 40 name="Naga V2 HS"
+payload: nil
+== key 08840001 (button-01 target 00)
+bt-raw-read req=0x30 key=08 84 00 01 name="Naga V2 HS"
+payload[16]: 01 00 01 01 01 01 01 01 00 00 00 00 00 00 00 00
+decoded-button-function[7]: 01 01 01 00 00 00 00
+== key 0884000b (button-0b target 00)
+bt-raw-read req=0x30 key=08 84 00 0b name="Naga V2 HS"
+payload[16]: 0b 00 06 06 01 01 01 01 00 00 00 00 00 00 00 00
+decoded-button-function[7]: 06 01 01 00 00 00 00
+== key 08840034 (button-34 target 00)
+bt-raw-read req=0x30 key=08 84 00 34 name="Naga V2 HS"
+payload[16]: 34 00 0e 0e 01 01 68 68 00 00 14 14 00 00 00 00
+decoded-button-function[7]: 0e 01 68 00 14 00 00
+== bt-profile-read (built-in decoder)
+bt-profile-read name="Naga V2 HS" targets=2 buttonSlots=1,11,52,64,75
+inventory key=03 80 00 00 payload=01
+active-target key=03 82 00 00 payload=01 target=live-projection(target=1)
+target hardware-active(target=0) scalar=1000x1000 stages=[400x400,1000x1000,1600x1600,2000x2000,6400x6400] token=0x02 rawScalar=e8 03 e8 03 00 00 rawStages=90 01 90 01 00 00 e8 03 e8 03 00 00 40 06 40 06 00 00 d0 07 d0 07 00 00 00 19 00 19 00 00 rawToken=02
+target stored-slot=1(target=2) scalar=0x0 stages=[0x0,0x0,0x0,0x0,0x0] token=nil rawScalar=00 00 00 00 00 00 rawStages=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 rawToken=nil
+fingerprint active=[400x400,1000x1000,1600x1600,2000x2000,6400x6400] match=none
+button hardware-active(target=0) slot=1 key=08 84 00 01
+payload[16]=01 00 01 01 01 01 01 01 00 00 00 00 00 00 00 00 decoded-function[7]=01 01 01 00 00 00 00 block=01010100000000 class=0x01 len=1 data=01
+button hardware-active(target=0) slot=11 key=08 84 00 0b
+payload[16]=0b 00 06 06 01 01 01 01 00 00 00 00 00 00 00 00 decoded-function[7]=06 01 01 00 00 00 00 block=06010100000000 class=0x06 len=1 data=01
+button hardware-active(target=0) slot=52 key=08 84 00 34
+payload[16]=34 00 0e 0e 01 01 68 68 00 00 14 14 00 00 00 00 decoded-function[7]=0e 01 68 00 14 00 00 block=0e016800140000 class=0x0e len=1 data=68
+button hardware-active(target=0) slot=64 key=08 84 00 40
+payload[16]=40 00 02 02 02 01 00 00 04 1e 00 00 00 00 00 00 decoded-even-lane[7]=02 02 00 04 00 00 00 block=02020004000000 class=0x02 len=2 data=0004 decoded-odd-lane[7]=02 01 00 1e 00 00 00 block=0201001e000000 class=0x02 len=1 data=00
+button hardware-active(target=0) slot=75 key=08 84 00 4b
+payload[16]=4b 00 02 02 01 01 00 00 2e 2e 00 00 00 00 00 00 decoded-function[7]=02 01 00 2e 00 00 00 block=0201002e000000 class=0x02 len=1 data=00
+button live-projection(target=1) slot=1 key=08 84 01 01
+payload=nil
+button live-projection(target=1) slot=11 key=08 84 01 0b
+payload=nil
+button live-projection(target=1) slot=52 key=08 84 01 34
+payload=nil
+button live-projection(target=1) slot=64 key=08 84 01 40
+payload=nil
+button live-projection(target=1) slot=75 key=08 84 01 4b
+payload=nil
+button stored-slot=1(target=2) slot=1 key=08 84 02 01
+payload=nil
+button stored-slot=1(target=2) slot=11 key=08 84 02 0b
+payload=nil
+button stored-slot=1(target=2) slot=52 key=08 84 02 34
+payload=nil
+button stored-slot=1(target=2) slot=64 key=08 84 02 40
+payload=nil
+button stored-slot=1(target=2) slot=75 key=08 84 02 4b
+payload=nil

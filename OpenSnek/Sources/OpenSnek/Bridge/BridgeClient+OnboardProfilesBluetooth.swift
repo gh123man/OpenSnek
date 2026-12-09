@@ -127,11 +127,13 @@ extension BridgeClient {
         return OnboardDPIProfileSnapshot(scalar: scalar, activeStage: active, pairs: pairs, stageIDs: Array((0..<pairs.count).map { UInt8($0 + 1) }), marker: 0x03)
     }
 
-    func btReadOnboardProfileButtons(device: MouseDevice, profile: DeviceProfile, target: Int) async throws -> [Int: ButtonBindingDraft] {
+    func btReadOnboardProfileButtons(device: MouseDevice, profile: DeviceProfile, target: Int, displaySleepState: DisplaySleepState? = nil) async throws -> [Int: ButtonBindingDraft] {
         var bindings: [Int: ButtonBindingDraft] = [:]
         for slot in profile.buttonLayout.writableSlots {
-            guard let payload = try await btReadPayload(device: device, key: .buttonBindGet(target: UInt8(target), slot: UInt8(slot))), let block = BLEVendorProtocol.extractBluetoothFunctionBlock(payload: payload, target: UInt8(target), slot: UInt8(slot), profileID: device.profile_id),
-                let draft = ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: slot, functionBlock: block, profileID: device.profile_id)
+            try Task.checkCancellation()
+            if displaySleepState?.snapshot().hardwareAccessPaused == true { throw CancellationError() }
+            guard let payload = try await btReadPayload(device: device, key: .buttonBindGet(target: UInt8(target), slot: UInt8(slot))), let block = BLEVendorProtocol.extractBluetoothFunctionBlock(payload: payload, target: UInt8(target), slot: UInt8(slot), profileID: profile.id),
+                let draft = ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: slot, functionBlock: block, profileID: profile.id)
             else { continue }
             bindings[slot] = draft
         }

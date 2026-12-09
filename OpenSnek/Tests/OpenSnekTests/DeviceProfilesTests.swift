@@ -471,6 +471,42 @@ final class DeviceProfilesTests: XCTestCase {
         XCTAssertEqual(DeviceProfiles.resolveBluetoothFallback(name: "Naga Pro")?.id, .nagaPro)
     }
 
+    func testResolveUSBProfileForNagaV2HyperspeedReceiver() throws {
+        let profile = try XCTUnwrap(DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x00B4, transport: .usb))
+        XCTAssertEqual(profile.id, .nagaV2Hyperspeed)
+        XCTAssertEqual(profile.usbTransactionID, 0x1F)
+        XCTAssertEqual(profile.buttonLayout.writableSlots, [1, 2, 3, 9, 10, 11, 12, 52, 53] + Array(64...75))
+        XCTAssertTrue(profile.buttonLayout.documentedSlots.allSatisfy { $0.access == .editable })
+        XCTAssertTrue(profile.supportedLightingEffects.isEmpty)
+        XCTAssertFalse(profile.supportsLightingBrightnessControls)
+        XCTAssertFalse(profile.supportsMappedOnboardProfileCRUD)
+        XCTAssertFalse(DeviceProfileID.nagaV2Hyperspeed.hasRechargeableBattery)
+        XCTAssertEqual(DeviceProfiles.maximumDPI(for: .nagaV2Hyperspeed), 30_000)
+        XCTAssertNil(DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x00B4, transport: .bluetooth))
+        // Side-button writes carry the slot's own transaction ID so they apply live.
+        XCTAssertEqual(profile.usbButtonWriteTransactionID(forSlot: 64), 0x07)
+        XCTAssertEqual(profile.usbButtonWriteTransactionID(forSlot: 75), 0x06)
+        XCTAssertEqual(Set(profile.usbButtonWriteTransactionIDs.keys), Set(64...75))
+        XCTAssertEqual(Set(profile.usbButtonWriteTransactionIDs.values).count, 12)
+        XCTAssertEqual(profile.usbButtonWriteTransactionID(forSlot: 1), 0x1F)
+        XCTAssertEqual(DeviceProfiles.nagaV2ProUSB.usbButtonWriteTransactionID(forSlot: 64), 0x1F)
+    }
+
+    // Factory blocks read back from the receiver (captures/usb/2026-12-07-naga-v2-hyperspeed/).
+    func testNagaV2HyperspeedFactoryButtonReadbackHydratesAsDefaults() {
+        let keys: [UInt8] = [0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x2D, 0x2E]
+        for (slot, key) in zip(64...75, keys) {
+            XCTAssertEqual(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: slot, functionBlock: [0x02, 0x01, 0x00, key, 0x00, 0x00, 0x00], profileID: .nagaV2Hyperspeed)?.kind, .default, "slot \(slot)")
+            XCTAssertTrue(ButtonBindingSupport.supportsDefaultRestore(for: slot, profileID: .nagaV2Hyperspeed))
+        }
+        XCTAssertEqual(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: 52, functionBlock: [0x0E, 0x01, 0x68, 0x00, 0x14, 0x00, 0x00], profileID: .nagaV2Hyperspeed)?.kind, .default)
+        XCTAssertEqual(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: 11, functionBlock: [0x06, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00], profileID: .nagaV2Hyperspeed)?.kind, .default)
+        XCTAssertEqual(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: 12, functionBlock: [0x06, 0x01, 0x02, 0x00, 0x00, 0x00, 0x00], profileID: .nagaV2Hyperspeed)?.kind, .default)
+        XCTAssertTrue(ButtonBindingSupport.supportsDefaultRestore(for: 11, profileID: .nagaV2Hyperspeed))
+        XCTAssertTrue(ButtonBindingSupport.supportsDefaultRestore(for: 12, profileID: .nagaV2Hyperspeed))
+        XCTAssertEqual(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: 53, functionBlock: [0x0E, 0x01, 0x69, 0x00, 0x14, 0x00, 0x00], profileID: .nagaV2Hyperspeed)?.kind, .default)
+    }
+
     func testDPIRangesMatchSupportedProfiles() {
         XCTAssertEqual(DeviceProfiles.dpiRange(for: .basiliskV3XHyperspeed), 100...18_000)
         XCTAssertEqual(DeviceProfiles.dpiRange(for: .basiliskV3), 100...26_000)

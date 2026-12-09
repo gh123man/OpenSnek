@@ -277,6 +277,11 @@ public enum BLEVendorProtocol {
 
     public static func extractBluetoothFunctionBlock(payload: Data, target: UInt8, slot: UInt8, profileID: DeviceProfileID? = nil) -> [UInt8]? {
         let bytes = Array(payload)
+        if profileID == .nagaV2Hyperspeed, target == 0 {
+            // Target 0 interleaves the current and previous blocks. Only the even lane describes the active binding.
+            guard bytes.count == 16, bytes[0] == slot, bytes[1] == 0 else { return nil }
+            return stride(from: 2, to: bytes.count, by: 2).map { bytes[$0] }
+        }
         if bytes.count >= 10, bytes[0] == target, bytes[1] == slot {
             let candidate = [bytes[3], bytes[4], bytes[5], bytes[6], bytes[7], bytes[8], bytes[9]]
             if ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: Int(slot), functionBlock: candidate, profileID: profileID) != nil { return candidate }

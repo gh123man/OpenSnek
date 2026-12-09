@@ -285,13 +285,18 @@ public struct DeviceProfile: Hashable, Sendable {
     /// Polling rates exposed in the UI and accepted by USB patch filtering/writes.
     public let supportedPollRates: [Int]
     public let isLocallyValidated: Bool
+    /// Per-slot transaction IDs for `02:0C` button writes. Some receivers (Naga V2 HyperSpeed)
+    /// store a write sent with the generic transaction ID but only apply it live when the
+    /// write carries the slot's own vendor ID, as Synapse sends it.
+    public let usbButtonWriteTransactionIDs: [Int: UInt8]
 
     public init(
         id: DeviceProfileID, productName: String, transport: DeviceTransportKind, supportedProducts: Set<Int>, usbTransactionID: UInt8? = nil, buttonLayout: ButtonSlotLayout, supportsAdvancedLightingEffects: Bool, supportedLightingEffects: [LightingEffectKind] = LightingEffectKind.allCases,
         usbLightingLEDIDs: [UInt8] = [], usbLightingZones: [USBLightingZoneDescriptor] = [], softwareLightingFrameLayout: SoftwareLightingFrameLayout? = nil, supportedSoftwareLightingPresets: [SoftwareLightingPresetID] = [], passiveDPIInput: PassiveDPIInputDescriptor? = nil,
         supportsIndependentXYDPI: Bool = false, supportsScrollModeControls: Bool = false, supportsLightingBrightnessControls: Bool = false, supportsLightingStateReads: Bool = true, usesProjectedDPIStageWriteReadback: Bool = false, onboardProfileSupport: OnboardProfileSupport = .unavailable,
         onboardProfileCount: Int = 1, formFactor: DeviceFormFactor = .mouse, supportsDPIControls: Bool = true, supportsPollRateControls: Bool = true, supportsPowerManagementControls: Bool = true, supportsButtonRemapControls: Bool = true, usbBrightnessLEDIDs: [UInt8]? = nil,
-        usbBrightnessReadLEDIDs: [UInt8]? = nil, bluetoothStoredLightingTarget: UInt8? = nil, minimumLightingBrightness: Int = 0, usbPollRateProtocol: USBPollRateProtocol = .standard, supportedPollRates: [Int] = [125, 500, 1000], isLocallyValidated: Bool = true
+        usbBrightnessReadLEDIDs: [UInt8]? = nil, bluetoothStoredLightingTarget: UInt8? = nil, minimumLightingBrightness: Int = 0, usbPollRateProtocol: USBPollRateProtocol = .standard, supportedPollRates: [Int] = [125, 500, 1000], isLocallyValidated: Bool = true,
+        usbButtonWriteTransactionIDs: [Int: UInt8] = [:]
     ) {
         self.id = id
         self.productName = productName
@@ -325,6 +330,7 @@ public struct DeviceProfile: Hashable, Sendable {
         self.usbPollRateProtocol = usbPollRateProtocol
         self.supportedPollRates = supportedPollRates
         self.isLocallyValidated = isLocallyValidated
+        self.usbButtonWriteTransactionIDs = usbButtonWriteTransactionIDs
     }
 
     public func matches(vendorID: Int, productID: Int, transport: DeviceTransportKind) -> Bool {
@@ -371,6 +377,12 @@ public struct DeviceProfile: Hashable, Sendable {
 
     public var supportsMappedOnboardProfileCRUD: Bool { onboardProfileSupport == .mappedCore }
 
+    /// Transaction ID for a `02:0C` write to `slot`: the slot's own ID when the profile has one.
+    public func usbButtonWriteTransactionID(forSlot slot: Int) -> UInt8? { usbButtonWriteTransactionIDs[slot] ?? usbTransactionID }
+
+    /// Hardware-active button bank captured independently of onboard profile management.
+    public var bluetoothActiveButtonReadTarget: Int? { transport == .bluetooth && id == .nagaV2Hyperspeed ? 0 : nil }
+
     /// Changed-write/readback and raw-original restore are validated on Basilisk V4 BLE (`05 82/02`).
     public var supportsBluetoothLowBatteryThresholdControls: Bool { transport == .bluetooth && id == .basiliskV4Hyperspeed }
 }
@@ -378,6 +390,8 @@ public struct DeviceProfile: Hashable, Sendable {
 /// Adds scoped helpers for `MouseDevice`.
 public extension MouseDevice {
     private var resolvedProfile: DeviceProfile? { DeviceProfiles.resolve(vendorID: vendor_id, productID: product_id, transport: transport) }
+
+    var bluetoothActiveButtonReadTarget: Int? { resolvedProfile?.bluetoothActiveButtonReadTarget }
 
     var hasRechargeableBattery: Bool { resolvedProfile?.id.hasRechargeableBattery == true }
 
@@ -767,6 +781,59 @@ public enum DeviceProfiles {
         id: .nagaV2Pro, productName: "Naga V2 Pro", transport: .bluetooth, supportedProducts: [0x00A9], buttonLayout: ButtonSlotLayout(visibleSlots: nagaV2ProUSBButtonSlots, writableSlots: nagaV2ProUSBWritableSlots, documentedSlots: nagaV2ProUSBDocumentedReadOnlySlots),
         supportsAdvancedLightingEffects: false, supportedLightingEffects: [.staticColor], usbLightingLEDIDs: [0x04, 0x05], usbLightingZones: nagaV2ProUSBLightingZones, supportsLightingBrightnessControls: true, isLocallyValidated: false)
 
+    // MARK: - Razer Naga V2 HyperSpeed (2.4 GHz receiver 0x00B4)
+
+    // Contributor-mapped USB profile for the Naga V2 HyperSpeed receiver. Unlike the Naga V2 Pro, the
+    // mouse has a fixed 12-button side panel, no lighting (class 0x0F reads are rejected), an AA
+    // battery (the 0x07:0x84 charging read is rejected), and no onboard profile metadata (0x05:0x84
+    // read fails). The firmware button inventory reports 21 slots: 1, 2, 3, 9, 10, 11, 12, 52, 53
+    // and 64-75. Every read-back factory block matches the Naga family native blocks: side buttons
+    // `02 01 00 <key>` (keyboard 1..9, 0, -, =), wheel tilt `0e 01 68/69 00 14`. Slots 11/12 are the
+    // top DPI buttons (factory `06 01 01` / `06 01 02`), writable with Default restore.
+    // Side-button writes sent with the generic transaction ID 0x1F are stored but only take
+    // effect after a power cycle. Sent with the slot's own transaction ID (the table Synapse
+    // uses), they apply live; this was physically confirmed on slot 64 (ID 0x07).
+    // See captures/usb/2026-12-07-naga-v2-hyperspeed/.
+    public static let nagaV2HyperspeedUSBButtonSlots: [ButtonSlotDescriptor] = [
+        ButtonSlotDescriptor(slot: 1, friendlyName: "Left Click", defaultKind: .leftClick, group: "Mouse"), ButtonSlotDescriptor(slot: 2, friendlyName: "Right Click", defaultKind: .rightClick, group: "Mouse"),
+        ButtonSlotDescriptor(slot: 3, friendlyName: "Middle Click", defaultKind: .middleClick, group: "Mouse"), ButtonSlotDescriptor(slot: 9, friendlyName: "Scroll Up", defaultKind: .scrollUp, group: "Mouse"),
+        ButtonSlotDescriptor(slot: 10, friendlyName: "Scroll Down", defaultKind: .scrollDown, group: "Mouse"), ButtonSlotDescriptor(slot: 52, friendlyName: "Wheel Tilt Left", defaultKind: .scrollLeft, group: "Mouse"),
+        ButtonSlotDescriptor(slot: 53, friendlyName: "Wheel Tilt Right", defaultKind: .scrollRight, group: "Mouse"),
+        // Top DPI buttons. Factory blocks read on the receiver: slot 11 `06 01 01`, slot 12 `06 01 02`.
+        // Pressing the front button raised the active stage and the rear button lowered it; a key
+        // bound to slot 11 typed from the front button, so slot 11 = front and slot 12 = rear.
+        // A key written to slot 11 with transaction ID 0x1F was emitted live.
+        ButtonSlotDescriptor(slot: 11, friendlyName: "DPI Up", defaultKind: .default, group: "Mouse", location: "Top"), ButtonSlotDescriptor(slot: 12, friendlyName: "DPI Down", defaultKind: .default, group: "Mouse", location: "Top"),
+        ButtonSlotDescriptor(slot: 64, friendlyName: "Side Button 1", defaultKind: .keyboardSimple, group: "Side Panel"), ButtonSlotDescriptor(slot: 65, friendlyName: "Side Button 2", defaultKind: .keyboardSimple, group: "Side Panel"),
+        ButtonSlotDescriptor(slot: 66, friendlyName: "Side Button 3", defaultKind: .keyboardSimple, group: "Side Panel"), ButtonSlotDescriptor(slot: 67, friendlyName: "Side Button 4", defaultKind: .keyboardSimple, group: "Side Panel"),
+        ButtonSlotDescriptor(slot: 68, friendlyName: "Side Button 5", defaultKind: .keyboardSimple, group: "Side Panel"), ButtonSlotDescriptor(slot: 69, friendlyName: "Side Button 6", defaultKind: .keyboardSimple, group: "Side Panel"),
+        ButtonSlotDescriptor(slot: 70, friendlyName: "Side Button 7", defaultKind: .keyboardSimple, group: "Side Panel"), ButtonSlotDescriptor(slot: 71, friendlyName: "Side Button 8", defaultKind: .keyboardSimple, group: "Side Panel"),
+        ButtonSlotDescriptor(slot: 72, friendlyName: "Side Button 9", defaultKind: .keyboardSimple, group: "Side Panel"), ButtonSlotDescriptor(slot: 73, friendlyName: "Side Button 10", defaultKind: .keyboardSimple, group: "Side Panel"),
+        ButtonSlotDescriptor(slot: 74, friendlyName: "Side Button 11", defaultKind: .keyboardSimple, group: "Side Panel"), ButtonSlotDescriptor(slot: 75, friendlyName: "Side Button 12", defaultKind: .keyboardSimple, group: "Side Panel")
+    ]
+
+    public static let nagaV2HyperspeedUSBWritableSlots: [Int] = [1, 2, 3, 9, 10, 11, 12, 52, 53, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]
+
+    public static let nagaV2HyperspeedUSBDocumentedReadOnlySlots: [DocumentedButtonSlot] = []
+
+    public static let nagaV2HyperspeedUSB = DeviceProfile(
+        id: .nagaV2Hyperspeed, productName: "Naga V2 HyperSpeed", transport: .usb, supportedProducts: [0x00B4], usbTransactionID: 0x1F,
+        buttonLayout: ButtonSlotLayout(visibleSlots: nagaV2HyperspeedUSBButtonSlots, writableSlots: nagaV2HyperspeedUSBWritableSlots, documentedSlots: nagaV2HyperspeedUSBDocumentedReadOnlySlots), supportsAdvancedLightingEffects: false, supportedLightingEffects: [], supportsLightingStateReads: false,
+        isLocallyValidated: false, usbButtonWriteTransactionIDs: nagaV2HyperspeedUSBSideButtonTransactionIDs)
+
+    // Bluetooth profile (vendor 0x068E, product 0x00B5, name "Naga V2 HS"). The vendor GATT service
+    // answers firmware 1.1, battery (05 80 / 05 81, byte-scaled; status reads 01 on an AA cell), DPI
+    // (0B 84 01 00 live table, kept separate from the receiver's table) and a single profile. Button
+    // reads answer only on the hardware-active target 0 (08 84 00 <slot>) and show the same button
+    // memory as the receiver. Lighting keys are rejected. See captures/ble/2026-12-07-naga-v2-hyperspeed/.
+    public static let nagaV2HyperspeedBluetooth = DeviceProfile(
+        id: .nagaV2Hyperspeed, productName: "Naga V2 HyperSpeed", transport: .bluetooth, supportedProducts: [0x00B5],
+        buttonLayout: ButtonSlotLayout(visibleSlots: nagaV2HyperspeedUSBButtonSlots, writableSlots: nagaV2HyperspeedUSBWritableSlots, documentedSlots: nagaV2HyperspeedUSBDocumentedReadOnlySlots), supportsAdvancedLightingEffects: false, supportedLightingEffects: [], supportsLightingStateReads: false,
+        isLocallyValidated: false)
+
+    /// Side-button transaction IDs, from Synapse's captured allocation (not arithmetic).
+    public static let nagaV2HyperspeedUSBSideButtonTransactionIDs: [Int: UInt8] = [64: 0x07, 65: 0x1C, 66: 0x1D, 67: 0x1E, 68: 0x00, 69: 0x01, 70: 0x02, 71: 0x03, 72: 0x08, 73: 0x04, 74: 0x05, 75: 0x06]
+
     // MARK: - Razer Naga V3 Pro (wired 0x00E7, 2.4 GHz receiver 0x00E8)
 
     // Contributor-validated USB profile for the Naga V3 Pro's wired and 2.4 GHz connections. The body carries
@@ -953,8 +1020,8 @@ public enum DeviceProfiles {
         usbBrightnessLEDIDs: [0x00], usbBrightnessReadLEDIDs: mouseDockProUSBBrightnessReadLEDIDs, isLocallyValidated: false)
 
     public static let all: [DeviceProfile] = [
-        basiliskV3XUSB, basiliskV3USB, basiliskV3ProUSB, basiliskV335KUSB, basiliskV3Pro35KPhantomGreenUSB, basiliskV3XBluetooth, basiliskV3ProBluetooth, basiliskV3Pro35KPhantomGreenBluetooth, orochiV2Bluetooth, nagaProUSB, nagaProBluetooth, nagaV2ProUSB, nagaV2ProBluetooth, nagaV3ProUSB,
-        nagaV3ProBluetooth, basiliskV4HyperspeedBluetooth, basiliskV4HyperspeedUSB, basiliskV4HyperspeedWiredUSB, basiliskMobileBluetooth, basiliskMobileUSB, basiliskUSB, lanceheadTEUSB, huntsmanMiniUSB, tartarusProUSB, mouseDockUSB, mouseDockProUSB
+        basiliskV3XUSB, basiliskV3USB, basiliskV3ProUSB, basiliskV335KUSB, basiliskV3Pro35KPhantomGreenUSB, basiliskV3XBluetooth, basiliskV3ProBluetooth, basiliskV3Pro35KPhantomGreenBluetooth, orochiV2Bluetooth, nagaProUSB, nagaProBluetooth, nagaV2ProUSB, nagaV2ProBluetooth, nagaV2HyperspeedUSB,
+        nagaV2HyperspeedBluetooth, nagaV3ProUSB, nagaV3ProBluetooth, basiliskV4HyperspeedBluetooth, basiliskV4HyperspeedUSB, basiliskV4HyperspeedWiredUSB, basiliskMobileBluetooth, basiliskMobileUSB, basiliskUSB, lanceheadTEUSB, huntsmanMiniUSB, tartarusProUSB, mouseDockUSB, mouseDockProUSB
     ]
 
     public static func resolve(vendorID: Int, productID: Int, transport: DeviceTransportKind) -> DeviceProfile? { all.first(where: { $0.matches(vendorID: vendorID, productID: productID, transport: transport) }) }
@@ -978,6 +1045,8 @@ public enum DeviceProfiles {
         case .orochiV2: return 18_000
         case .nagaPro: return 20_000
         case .nagaV2Pro: return 30_000
+        // Focus Pro 30K optical sensor.
+        case .nagaV2Hyperspeed: return 30_000
         // Focus Pro 50K Optical Sensor Gen-3. The firmware stores any value without clamping, so the
         // published 50,000 DPI ceiling is the authoritative limit.
         case .nagaV3Pro: return 50_000
@@ -1092,7 +1161,7 @@ public enum DeviceProfiles {
     public static func supportsIndependentXYDPI(for profileID: DeviceProfileID?) -> Bool {
         switch profileID {
         case .basiliskV4Hyperspeed, .basiliskMobile, .basiliskV3, .basiliskV3Pro, .basiliskV335K, .basiliskV3Pro35K, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition: return true
-        case .basiliskV4HyperspeedWired, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, nil: return false
+        case .basiliskV4HyperspeedWired, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, nil: return false
         }
     }
 

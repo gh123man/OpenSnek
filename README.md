@@ -47,6 +47,7 @@ OpenSnek is an open source native macOS app for configuring supported Razer devi
 | Orochi V2 | ![Bluetooth][bt] | No dongle support. |
 | Naga Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings |
 | Naga V2 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings. The two top DPI buttons can’t be remapped. |
+| Naga V2 HyperSpeed | ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No lighting, scroll-wheel settings or onboard profile management. |
 | Naga V3 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings or onboard profile management |
 | Basilisk (2017) | ![Wired USB][usb] | No button remapping |
 | Lancehead Tournament Edition | ![Wired USB][usb] | No button remapping |

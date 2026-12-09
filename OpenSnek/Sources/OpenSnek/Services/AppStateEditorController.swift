@@ -16,6 +16,8 @@ import OpenSnekCore
     var hydratedSoftwareLightingPreferencesByDeviceID: Set<String> = []
     var hydratedButtonBindingsKey: String?
     var buttonBindingsCacheByHydrationKey: [String: [Int: ButtonBindingDraft]] = [:]
+    // A successful active-bank read is reused until disconnect. The token also rejects a late reply from the previous connection.
+    var bluetoothActiveButtonReadTokens: [String: UUID] = [:]
     var buttonBindingsReadbackAttemptedKeys: Set<String> = []
     var buttonBindingsReadbackInFlightKeys: Set<String> = []
     var buttonProfileSummaryHydrationInFlightDeviceIDs: Set<String> = []
@@ -274,6 +276,7 @@ import OpenSnekCore
         }
         buttonProfileSummaryHydrationInFlightDeviceIDs.subtract(removedDeviceIDs)
         for deviceID in removedDeviceIDs {
+            bluetoothActiveButtonReadTokens.removeValue(forKey: deviceID)
             selectedMouseSlotHydrationTasksByDeviceID.removeValue(forKey: deviceID)?.cancel()
             selectedMouseSlotHydrationTokensByDeviceID.removeValue(forKey: deviceID)
             cancelActiveOnboardProfileLoad(deviceID: deviceID)
