@@ -397,6 +397,26 @@
         "Bluetooth identity, battery, DPI and button reads were captured read-only; app writes were not checked one by one.",
         "Button bindings are shared with the receiver; DPI stage tables are separate per connection."
       ]
+    },
+    {
+      "profile_id": "basilisk_v3",
+      "transport": "usb",
+      "product_ids": [
+        "0x0099"
+      ],
+      "features": {
+        "dpi_stages": {
+          "status": "contributor_validated",
+          "source": "https://github.com/KokaneeYYZ",
+          "evidence": [
+            "captures/usb/2026-12-14-razer-basilisk-v3-26k-dpi-optical/test-log-outputs.md"
+          ]
+        }
+      },
+      "limitations": [
+        "Validation covers active stage 3 only. Passive USB reports confirmed 1300 DPI and later the original 1500 DPI on both axes.",
+        "Polling rate and other controls were not tested."
+      ]
     }
   ]
 }
