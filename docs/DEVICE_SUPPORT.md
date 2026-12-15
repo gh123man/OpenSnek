@@ -43,7 +43,7 @@ Button remap keyboard actions support modifier chords on shipped USB and Bluetoo
 |---|---|---|---|
 | Basilisk V4 HyperSpeed | `Validated` receiver, `Contributor validated` cable (`00EB`) | `Validated` (scoped) | All 12 button and wheel actions are mapped on all three connections. Nine were tested over cable. Use the receiver or cable for polling and lighting effects. Bluetooth lighting is brightness only. |
 | Basilisk V3 X HyperSpeed | `Validated` | `Validated` | Bluetooth keeps lighting to static color, hides poll-rate and threshold controls, and remaps the Hypershift / Sniper button as slot `57` on both transports |
-| Basilisk V3 | `Mapped` | `No transport` | A contributor confirmed a wired USB DPI change on stage 3. Other controls remain mapped. |
+| Basilisk V3 | `Mapped` | `No transport` | A contributor confirmed changing and restoring stage 3 DPI over USB. Other controls remain mapped. |
 | Basilisk V3 Pro | `Validated` | `Validated` | Ships mapped onboard profile CRUD on USB and Bluetooth; Bluetooth keeps lighting static-only, hides poll-rate and threshold controls, and does not ship clutch/profile-button remap |
 | Basilisk V3 35K | `Validated` | `No transport` | Shares the Basilisk V3 USB family configuration with mapped onboard profile CRUD; no Bluetooth transport |
 | Basilisk Mobile | `Contributor validated` (cable, receiver) | `Contributor validated` (scoped) | Ten-slot button remap, DPI (independent X/Y, 18K), sleep, battery and charging, logo lighting with seven effects (no wave) and brightness on both connections; USB adds poll rate. Bluetooth brightness is live-only. Onboard profile management is not exposed |
@@ -226,7 +226,7 @@ USB PID `0x0099`, no Bluetooth transport
 | Feature Area | USB | BT | Notes |
 |---|---|---|---|
 | Overall transport status | `Mapped` | `No transport` | The shipped USB profile is derived from OpenRazer plus the 35K layout, not yet locally validated in OpenSnek |
-| DPI stages + active stage | `Contributor validated` (stage 3 change only) | `No transport` | [KokaneeYYZ](../captures/usb/2026-12-14-razer-basilisk-v3-26k-dpi-optical/README.md) captured a USB report at 1300 DPI after changing stage 3 from 1500. Restore readback is pending. The profile caps DPI at `26,000`. |
+| DPI stages + active stage | `Contributor validated` (stage 3 only) | `No transport` | [KokaneeYYZ](../captures/usb/2026-12-14-razer-basilisk-v3-26k-dpi-optical/README.md) captured USB reports at 1300 DPI and again at the original 1500 DPI with stage 3 active. The profile caps DPI at `26,000`. |
 | Independent X/Y DPI | `Mapped` | `No transport` | The mapped V3 USB profile inherits the shared Basilisk V3 USB family independent X/Y DPI configuration |
 | Poll rate | `Mapped` | `No transport` | Uses the shared USB poll-rate read/write path through the mapped profile |
 | Sleep timeout | `Mapped` | `No transport` | Uses the shared USB idle-time path through the mapped profile |

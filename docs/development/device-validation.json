@@ -414,8 +414,7 @@
         }
       },
       "limitations": [
-        "Only the active stage 3 change from 1500 to 1300 DPI was confirmed by a passive USB report.",
-        "The contributor reported restoring 1500 DPI. Device readback after restore and physical sensitivity observations are missing.",
+        "Validation covers active stage 3 only. Passive USB reports confirmed 1300 DPI and later the original 1500 DPI on both axes.",
         "Polling rate and other controls were not tested."
       ]
     }
