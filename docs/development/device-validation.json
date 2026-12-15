@@ -411,15 +411,13 @@
           "evidence": [
             "captures/usb/2026-12-14-razer-basilisk-v3-26k-dpi-optical/test-log-outputs.md"
           ]
-        },
-        "poll_rate": {
-          "status": "contributor_validated",
-          "source": "https://github.com/KokaneeYYZ",
-          "evidence": [
-            "captures/usb/2026-12-14-razer-basilisk-v3-26k-dpi-optical/test-log-outputs.md"
-          ]
+        }
       },
       "limitations": [
-        "Tested USB DPI changes only",
+        "Only the active stage 3 change from 1500 to 1300 DPI was confirmed by a passive USB report.",
+        "The contributor reported restoring 1500 DPI. Device readback after restore and physical sensitivity observations are missing.",
+        "Polling rate and other controls were not tested."
       ]
     }
+  ]
+}
