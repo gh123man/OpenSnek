@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Added wired DeathAdder Essential (2021) support for remapping all five buttons and both scroll directions, DPI stages up to 6,400 DPI, independent X/Y sensitivity, polling rate and logo brightness. Choosing Default restores the original button action even after assigning a keyboard shortcut.
 - Configure the Naga V2 HyperSpeed over its 2.4 GHz receiver: DPI stages, polling rate, sleep timer, battery level, and remapping of the 12-button side panel, both top DPI buttons, and the body buttons. Side-panel changes take effect immediately. Bluetooth shows the AA battery level and reads the current button bindings, including changes made on the receiver. Bluetooth writes still await individual hardware checks.
 
 ### Changed

@@ -2,6 +2,28 @@
   "schema_version": 1,
   "devices": [
     {
+      "profile_id": "deathadder_essential_2021",
+      "transport": "usb",
+      "product_ids": ["0x0098"],
+      "features": {
+        "dpi_stages": {"status": "mapped"},
+        "independent_xy": {"status": "mapped"},
+        "poll_rate": {"status": "mapped"},
+        "lighting_brightness": {"status": "mapped"},
+        "button_remap": {
+          "status": "contributor_validated",
+          "source": "https://github.com/Timor88",
+          "evidence": ["captures/usb/2026-12-16-deathadder-essential-2021/README.md"]
+        },
+        "power_management": {"status": "unsupported"},
+        "advanced_lighting_effects": {"status": "unsupported"},
+        "onboard_profiles": {"status": "unsupported"}
+      },
+      "limitations": [
+        "Wired 2021 model only. All seven bindings were read. Changed writes and verified restores cover slots 4 and 5. Physical clicks were not tested."
+      ]
+    },
+    {
       "profile_id": "basilisk_v3_pro_35k",
       "transport": "bluetooth",
       "product_ids": [

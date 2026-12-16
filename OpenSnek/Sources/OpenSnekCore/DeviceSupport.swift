@@ -377,6 +377,20 @@ public struct DeviceProfile: Hashable, Sendable {
 
     public var supportsMappedOnboardProfileCRUD: Bool { onboardProfileSupport == .mappedCore }
 
+    /// OpenRazer uses a separate transaction ID for extended-matrix lighting on the 2021 Essential.
+    public func usbTransactionID(forClass classID: UInt8) -> UInt8? {
+        if id == .deathAdderEssential2021, classID == 0x0F { return 0x3F }
+        return usbTransactionID
+    }
+
+    public var verifiesUSBPollRateWrite: Bool { usbPollRateProtocol != .standard || id == .deathAdderEssential2021 }
+
+    public var verifiesUSBBrightnessWrite: Bool { id.isBasiliskV4HyperspeedFamily || id == .deathAdderEssential2021 }
+
+    public var readsUSBButtonFlagFromPrimaryLayer: Bool { id == .deathAdderEssential2021 }
+
+    public var verifiesUSBButtonWrite: Bool { id.isBasiliskV4HyperspeedFamily || id == .deathAdderEssential2021 }
+
     /// Transaction ID for a `02:0C` write to `slot`: the slot's own ID when the profile has one.
     public func usbButtonWriteTransactionID(forSlot slot: Int) -> UInt8? { usbButtonWriteTransactionIDs[slot] ?? usbTransactionID }
 
@@ -921,6 +935,16 @@ public enum DeviceProfiles {
         supportedLightingEffects: basiliskUSBLightingEffects, usbLightingLEDIDs: [0x01, 0x04], usbLightingZones: basiliskUSBLightingZones, supportsIndependentXYDPI: true, supportsLightingBrightnessControls: true, supportsPowerManagementControls: false, supportsButtonRemapControls: false,
         isLocallyValidated: false)
 
+    // MARK: - DeathAdder Essential (2021, wired)
+
+    public static let deathAdderEssential2021Buttons = ButtonSlotDescriptor.defaults.filter { [1, 2, 3, 4, 5, 9, 10].contains($0.slot) }
+
+    // The monochrome lighting controller uses the logo address, not the wheel.
+    public static let deathAdderEssential2021USB = DeviceProfile(
+        id: .deathAdderEssential2021, productName: "DeathAdder Essential (2021)", transport: .usb, supportedProducts: [0x0098], usbTransactionID: 0xFF, buttonLayout: ButtonSlotLayout(visibleSlots: deathAdderEssential2021Buttons, writableSlots: deathAdderEssential2021Buttons.map(\.slot)),
+        supportsAdvancedLightingEffects: false, supportedLightingEffects: [], usbLightingZones: [USBLightingZoneDescriptor(id: "logo", label: "Logo", ledIDs: [0x04])], supportsIndependentXYDPI: true, supportsLightingBrightnessControls: true, supportsPowerManagementControls: false,
+        isLocallyValidated: false)
+
     // MARK: - Razer Lancehead Tournament Edition (wired, 0x0060)
 
     // OpenRazer-backed USB profile: extended-matrix lighting on logo (0x04), scroll
@@ -1021,7 +1045,8 @@ public enum DeviceProfiles {
 
     public static let all: [DeviceProfile] = [
         basiliskV3XUSB, basiliskV3USB, basiliskV3ProUSB, basiliskV335KUSB, basiliskV3Pro35KPhantomGreenUSB, basiliskV3XBluetooth, basiliskV3ProBluetooth, basiliskV3Pro35KPhantomGreenBluetooth, orochiV2Bluetooth, nagaProUSB, nagaProBluetooth, nagaV2ProUSB, nagaV2ProBluetooth, nagaV2HyperspeedUSB,
-        nagaV2HyperspeedBluetooth, nagaV3ProUSB, nagaV3ProBluetooth, basiliskV4HyperspeedBluetooth, basiliskV4HyperspeedUSB, basiliskV4HyperspeedWiredUSB, basiliskMobileBluetooth, basiliskMobileUSB, basiliskUSB, lanceheadTEUSB, huntsmanMiniUSB, tartarusProUSB, mouseDockUSB, mouseDockProUSB
+        nagaV2HyperspeedBluetooth, nagaV3ProUSB, nagaV3ProBluetooth, basiliskV4HyperspeedBluetooth, basiliskV4HyperspeedUSB, basiliskV4HyperspeedWiredUSB, basiliskMobileBluetooth, basiliskMobileUSB, basiliskUSB, deathAdderEssential2021USB, lanceheadTEUSB, huntsmanMiniUSB, tartarusProUSB,
+        mouseDockUSB, mouseDockProUSB
     ]
 
     public static func resolve(vendorID: Int, productID: Int, transport: DeviceTransportKind) -> DeviceProfile? { all.first(where: { $0.matches(vendorID: vendorID, productID: productID, transport: transport) }) }
@@ -1050,6 +1075,7 @@ public enum DeviceProfiles {
         // Focus Pro 50K Optical Sensor Gen-3. The firmware stores any value without clamping, so the
         // published 50,000 DPI ceiling is the authoritative limit.
         case .nagaV3Pro: return 50_000
+        case .deathAdderEssential2021: return 6_400
         case .basilisk: return 16_000
         case .lanceheadTournamentEdition: return 16_000
         // The Huntsman Mini, Tartarus Pro, and both Mouse Docks have no DPI hardware; their
@@ -1160,7 +1186,7 @@ public enum DeviceProfiles {
 
     public static func supportsIndependentXYDPI(for profileID: DeviceProfileID?) -> Bool {
         switch profileID {
-        case .basiliskV4Hyperspeed, .basiliskMobile, .basiliskV3, .basiliskV3Pro, .basiliskV335K, .basiliskV3Pro35K, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition: return true
+        case .basiliskV4Hyperspeed, .basiliskMobile, .basiliskV3, .basiliskV3Pro, .basiliskV335K, .basiliskV3Pro35K, .nagaV3Pro, .basilisk, .deathAdderEssential2021, .lanceheadTournamentEdition: return true
         case .basiliskV4HyperspeedWired, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, nil: return false
         }
     }

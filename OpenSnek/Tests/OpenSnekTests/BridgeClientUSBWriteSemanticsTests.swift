@@ -24,6 +24,24 @@ final class BridgeClientUSBWriteSemanticsTests: XCTestCase {
         } catch { XCTAssertTrue(error.localizedDescription.contains("Failed to set lighting effect"), error.localizedDescription) }
     }
 
+    func testDeathAdderEssentialDefaultRestoresForwardFromKeyboard() throws {
+        let profile = DeviceProfiles.deathAdderEssential2021USB
+        let draft = ButtonBindingSupport.defaultButtonBinding(for: 5, profileID: profile.id)
+        let block = ButtonBindingSupport.usbFunctionBlockForWrite(slot: 5, draft: draft, profileID: profile.id)
+        XCTAssertEqual(block, [1, 1, 5, 0, 0, 0, 0])
+        for target: UInt8 in [1, 0] {
+            let header: [UInt8] = [2, 0xFF, 0, 0, 0, 10, 2, 0x8C, target, 5]
+            let old = header + [0, 2, 2, 0, 0x1B, 0, 0, 0]
+            let original = try XCTUnwrap(ButtonBindingSupport.extractUSBFunctionBlock(response: old, profile: target, slot: 5, hypershift: 0, profileID: profile.id))
+            XCTAssertEqual(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: 5, functionBlock: original, profileID: profile.id)?.kind, .keyboardSimple)
+            XCTAssertNotEqual(original, block)
+            let payload = BridgeClient.USBRawButtonBindingWrite(profile: target, slot: 5, functionBlock: block).arguments
+            XCTAssertEqual(payload, [target, 5, 0, 1, 1, 5, 0, 0, 0, 0])
+            let readback = header + [0, 1, 1, 5, 0, 0, 0, 0]
+            XCTAssertEqual(ButtonBindingSupport.extractUSBFunctionBlock(response: readback, profile: target, slot: 5, hypershift: 0, profileID: profile.id, expectedStoredFlag: payload[2]), block)
+        }
+    }
+
     func testUSBButtonWriteFailsWhenPersistentLayerFails() { XCTAssertFalse(BridgeClient.usbButtonWriteSucceeded(writePersistentLayer: true, writeDirectLayer: true, wrotePersistent: false, wroteDirect: true)) }
 
     func testUSBButtonWriteFailsWhenDirectLayerFails() { XCTAssertFalse(BridgeClient.usbButtonWriteSucceeded(writePersistentLayer: true, writeDirectLayer: true, wrotePersistent: true, wroteDirect: false)) }
@@ -47,6 +65,14 @@ final class BridgeClientUSBWriteSemanticsTests: XCTestCase {
         XCTAssertEqual(BridgeClient.preferredProfileOwnerForWrite(preferred: OnboardProfileMetadata.synapseCompatibleFallbackOwner, existing: existing), existing)
         XCTAssertEqual(BridgeClient.preferredProfileOwnerForWrite(preferred: explicit, existing: existing), explicit)
         XCTAssertEqual(BridgeClient.preferredProfileOwnerForWrite(preferred: "OpenSnek", existing: nil), OnboardProfileMetadata.synapseCompatibleFallbackOwner)
+    }
+
+    func testDeathAdderEssentialClampsBothAxesAndPreservesActiveID() throws {
+        let device = MouseDevice(id: "essential", vendor_id: 0x1532, product_id: 0x0098, product_name: "Razer DeathAdder Essential", transport: .usb, path_b64: "", serial: nil, firmware: nil)
+        let pairs = [DpiPair(x: 2600, y: 2600), DpiPair(x: 8000, y: 9000)]
+        let args = try XCTUnwrap(BridgeClient.usbDPIStageWriteArgs(profileID: 1, activeStage: 1, pairs: pairs, stageIDs: [1, 2, 3, 4, 5], device: device))
+        XCTAssertEqual(Array(args.prefix(3)), [1, 2, 2])
+        XCTAssertEqual(Array(args[10...14]), [2, 0x19, 0, 0x19, 0])
     }
 
     func testUSBDPIStageWriteArgsCanDeclareLogicalCountWithFixedRows() throws {

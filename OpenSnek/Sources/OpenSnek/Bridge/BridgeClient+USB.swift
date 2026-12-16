@@ -16,8 +16,12 @@ extension BridgeClient {
     struct USBRawButtonBindingWrite {
         let profile: UInt8
         let slot: UInt8
-        let hypershift: UInt8
+        // Default and explicit actions both target the primary layer. A stored flag of 1
+        // on the Essential does not select the primary action for a write.
+        var hypershift: UInt8 = 0
         let functionBlock: [UInt8]
+
+        var arguments: [UInt8] { [profile, slot, hypershift] + functionBlock }
     }
 
     /// Stores USB button binding write data.
@@ -195,7 +199,7 @@ extension BridgeClient {
             #if DEBUG
                 OpenSnekUITestSupport.recordUSBCommand(device: device, classID: classID, cmdID: cmdID, size: size, args: args)
             #endif
-            return try session.perform(classID: classID, cmdID: cmdID, size: size, args: args, transactionID: transactionID ?? usbDeviceProfile(for: device)?.usbTransactionID, responseAttempts: responseAttempts, responseDelayUs: responseDelayUs)
+            return try session.perform(classID: classID, cmdID: cmdID, size: size, args: args, transactionID: transactionID ?? usbDeviceProfile(for: device)?.usbTransactionID(forClass: classID), responseAttempts: responseAttempts, responseDelayUs: responseDelayUs)
         }
     }
 
@@ -388,7 +392,7 @@ extension BridgeClient {
         let encoding = profile?.usbPollRateProtocol ?? .standard
         guard (profile?.supportedPollRates ?? [125, 500, 1000]).contains(value), let command = USBHIDProtocol.pollRateWriteCommand(hz: value, encoding: encoding) else { return false }
         guard let response = try perform(session, device, classID: 0, cmdID: command.commandID, size: command.size, args: command.args), response[0] == 2 else { return false }
-        return encoding == .standard ? true : try getPollRate(session, device) == value
+        return profile?.verifiesUSBPollRateWrite == true ? try getPollRate(session, device) == value : true
     }
 
     func getIdleTime(_ session: USBHIDControlSession, _ device: MouseDevice) throws -> Int? {
@@ -559,7 +563,7 @@ extension BridgeClient {
             guard let r = try perform(session, device, classID: 0x0F, cmdID: 0x04, size: 0x03, args: args), r[0] == 0x02 else { return false }
             wroteAny = true
         }
-        if wroteAny, device.profile_id?.isBasiliskV4HyperspeedFamily == true { return try getScrollLEDBrightness(session, device) == Int(v) }
+        if wroteAny, usbDeviceProfile(for: device)?.verifiesUSBBrightnessWrite == true { return try getScrollLEDBrightness(session, device) == Int(v) }
         return wroteAny
     }
 
@@ -693,7 +697,7 @@ extension BridgeClient {
 
         for slot in slots {
             guard let block = defaultBlocks[Int(slot)] else { return false }
-            guard try setButtonBindingUSBRaw(session, device, request: USBRawButtonBindingWrite(profile: profile, slot: slot, hypershift: 0x00, functionBlock: block)) else { return false }
+            guard try setButtonBindingUSBRaw(session, device, request: USBRawButtonBindingWrite(profile: profile, slot: slot, functionBlock: block)) else { return false }
         }
 
         return true
@@ -701,16 +705,20 @@ extension BridgeClient {
 
     func setButtonBindingUSBRaw(_ session: USBHIDControlSession, _ device: MouseDevice, request: USBRawButtonBindingWrite) throws -> Bool {
         guard request.functionBlock.count == 7 else { return false }
-        let args = [request.profile, request.slot, request.hypershift] + request.functionBlock
+        let args = request.arguments
         let transactionID = usbDeviceProfile(for: device)?.usbButtonWriteTransactionID(forSlot: Int(request.slot))
         guard let r = try perform(session, device, classID: 0x02, cmdID: 0x0C, size: UInt8(args.count), args: args, transactionID: transactionID, responseAttempts: 12, responseDelayUs: 40_000) else { return false }
         guard r[0] == 2 else { return false }
-        if device.profile_id?.isBasiliskV4HyperspeedFamily == true { return try getButtonBindingUSBRaw(session, device, profile: request.profile, slot: request.slot, hypershift: request.hypershift) == request.functionBlock }
+        if let profile = usbDeviceProfile(for: device), profile.verifiesUSBButtonWrite {
+            let readLayer: UInt8 = profile.readsUSBButtonFlagFromPrimaryLayer ? 0 : request.hypershift
+            return try getButtonBindingUSBRaw(session, device, profile: request.profile, slot: request.slot, hypershift: readLayer, expectedStoredFlag: request.hypershift) == request.functionBlock
+        }
         return true
     }
 
     func setButtonBindingUSB(_ session: USBHIDControlSession, _ device: MouseDevice, request: USBButtonBindingWrite) throws -> Bool {
-        if device.profile_id?.isBasiliskV4HyperspeedFamily == true, usbDeviceProfile(for: device)?.buttonLayout.isEditable(request.slot) != true { return false }
+        let profile = usbDeviceProfile(for: device)
+        if let profile, !profile.buttonLayout.isEditable(request.slot) { return false }
         guard let bindingKind = ButtonBindingKind(rawValue: request.kind) else { return false }
         guard bindingKind != .default || ButtonBindingSupport.supportsDefaultRestore(for: request.slot, profileID: device.profile_id) else { return false }
         let draft = ButtonBindingDraft(kind: bindingKind, hidKey: request.hidKey, hidModifiers: request.hidModifiers, turboEnabled: request.turboEnabled && bindingKind.supportsTurbo, turboRate: request.turboRate, clutchDPI: request.clutchDPI)
@@ -721,21 +729,21 @@ extension BridgeClient {
 
         let wrotePersistent: Bool
         if request.writePersistentLayer {
-            wrotePersistent = try setButtonBindingUSBRaw(session, device, request: USBRawButtonBindingWrite(profile: clampedPersistentProfile, slot: clampedSlot, hypershift: 0x00, functionBlock: functionBlock))
+            wrotePersistent = try setButtonBindingUSBRaw(session, device, request: USBRawButtonBindingWrite(profile: clampedPersistentProfile, slot: clampedSlot, functionBlock: functionBlock))
             guard wrotePersistent else { return false }
         } else {
             wrotePersistent = false
         }
         let wroteDirect: Bool
-        if request.writeDirectLayer { wroteDirect = try setButtonBindingUSBRaw(session, device, request: USBRawButtonBindingWrite(profile: 0x00, slot: clampedSlot, hypershift: 0x00, functionBlock: functionBlock)) } else { wroteDirect = false }
+        if request.writeDirectLayer { wroteDirect = try setButtonBindingUSBRaw(session, device, request: USBRawButtonBindingWrite(profile: 0x00, slot: clampedSlot, functionBlock: functionBlock)) } else { wroteDirect = false }
         return Self.usbButtonWriteSucceeded(writePersistentLayer: request.writePersistentLayer, writeDirectLayer: request.writeDirectLayer, wrotePersistent: wrotePersistent, wroteDirect: wroteDirect)
     }
 
-    func getButtonBindingUSBRaw(_ session: USBHIDControlSession, _ device: MouseDevice, profile: UInt8, slot: UInt8, hypershift: UInt8) throws -> [UInt8]? {
+    func getButtonBindingUSBRaw(_ session: USBHIDControlSession, _ device: MouseDevice, profile: UInt8, slot: UInt8, hypershift: UInt8, expectedStoredFlag: UInt8? = nil) throws -> [UInt8]? {
         var args: [UInt8] = [profile, slot, hypershift]
         args.append(contentsOf: [UInt8](repeating: 0x00, count: 7))
         guard let response = try perform(session, device, classID: 0x02, cmdID: 0x8C, size: UInt8(args.count), args: args, responseAttempts: 12, responseDelayUs: 40_000), response[0] == 0x02 else { return nil }
 
-        return ButtonBindingSupport.extractUSBFunctionBlock(response: response, profile: profile, slot: slot, hypershift: hypershift, profileID: device.profile_id)
+        return ButtonBindingSupport.extractUSBFunctionBlock(response: response, profile: profile, slot: slot, hypershift: hypershift, profileID: usbDeviceProfile(for: device)?.id ?? device.profile_id, expectedStoredFlag: expectedStoredFlag)
     }
 }

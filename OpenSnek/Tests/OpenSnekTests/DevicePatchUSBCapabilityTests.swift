@@ -31,6 +31,17 @@ final class DevicePatchUSBCapabilityTests: XCTestCase {
         XCTAssertNil(supported.usbButtonProfileAction)
     }
 
+    func testUSBProfilesWithoutEffectsDropRGBAndZoneOverridesButKeepBrightness() throws {
+        let patch = makeMixedPatch()
+        for profile in DeviceProfiles.all where profile.transport == .usb && profile.supportedLightingEffects.isEmpty {
+            let supported = patch.supportedUSBControls(for: try makeDevice(profile: profile))
+            XCTAssertNil(supported.ledRGB, profile.productName)
+            XCTAssertNil(supported.lightingEffect, profile.productName)
+            XCTAssertNil(supported.usbLightingZoneLEDIDs, profile.productName)
+            if profile.supportsLightingBrightnessControls { XCTAssertEqual(supported.ledBrightness, patch.ledBrightness) }
+        }
+    }
+
     func testUnprofiledAndBluetoothDevicesKeepExistingPatchBehavior() throws {
         let patch = makeMixedPatch()
         let unprofiled = MouseDevice(id: "unknown-usb", vendor_id: 0x1532, product_id: 0xFFFF, product_name: "Unknown", transport: .usb, path_b64: "", serial: nil, firmware: nil)

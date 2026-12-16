@@ -69,11 +69,12 @@ final class USBProbeClient: @unchecked Sendable {
     func writeLightingBrightness(value: Int, zoneID: String? = nil) throws -> [USBLightingWriteResult]? {
         guard let targets = lightingTargets(zoneID: zoneID) else { return nil }
         let brightness = UInt8(max(0, min(255, value)))
-        return try targets.map { target in
+        let readLEDIDs = brightnessReadLEDIDs(for: targets)
+        return try targets.enumerated().map { index, target in
             let args = [0x01, target.ledID, brightness]
             let acknowledged = try writeLightingCommand(cmdID: 0x04, args: args)
             let succeeded: Bool
-            if acknowledged, profileID?.isBasiliskV4HyperspeedFamily == true { succeeded = try readLightingBrightness(ledID: 0x0A) == Int(brightness) } else { succeeded = acknowledged }
+            if acknowledged, profile?.verifiesUSBBrightnessWrite == true { succeeded = try readLightingBrightness(ledID: readLEDIDs[index]) == Int(brightness) } else { succeeded = acknowledged }
             return USBLightingWriteResult(target: target, args: args, succeeded: succeeded)
         }
     }
@@ -378,18 +379,18 @@ final class USBProbeClient: @unchecked Sendable {
         return writeEchoMatches(response: response, classID: 0x05, cmdID: 0x03, args: args)
     }
 
-    func readButtonFunction(profile: UInt8, slot: UInt8, hypershift: UInt8 = 0x00) throws -> [UInt8]? {
+    func readButtonFunction(profile: UInt8, slot: UInt8, hypershift: UInt8 = 0x00, expectedStoredFlag: UInt8? = nil) throws -> [UInt8]? {
         var args: [UInt8] = [profile, slot, hypershift]
         args.append(contentsOf: [UInt8](repeating: 0x00, count: 7))
         guard let response = try perform(classID: 0x02, cmdID: 0x8C, size: UInt8(args.count), args: args, responseAttempts: 12, responseDelayUs: 40_000), response[0] == 0x02 else { return nil }
 
-        return ButtonBindingSupport.extractUSBFunctionBlock(response: response, profile: profile, slot: slot, hypershift: hypershift, profileID: profileID)
+        return ButtonBindingSupport.extractUSBFunctionBlock(response: response, profile: profile, slot: slot, hypershift: hypershift, profileID: profileID, expectedStoredFlag: expectedStoredFlag)
     }
 
     func writeButtonFunction(profile: UInt8, slot: UInt8, hypershift: UInt8 = 0x00, functionBlock: [UInt8]) throws -> Bool {
         guard functionBlock.count == 7 else { throw ProbeError.usage("Function block must be exactly 7 bytes") }
         let args = [profile, slot, hypershift] + functionBlock
-        let transactionID = self.profile?.usbButtonWriteTransactionID(forSlot: Int(slot)) ?? preferredTransactionID
+        let transactionID = self.profile?.usbButtonWriteTransactionID(forSlot: Int(slot)) ?? self.profile?.usbTransactionID
         guard let response = try session.perform(classID: 0x02, cmdID: 0x0C, size: UInt8(args.count), args: args, transactionID: transactionID, responseAttempts: 12, responseDelayUs: 40_000) else { return false }
         return response[0] == 0x02
     }
@@ -399,21 +400,19 @@ final class USBProbeClient: @unchecked Sendable {
         if let profile, !profile.buttonLayout.isEditable(request.slot) { throw ProbeError.usage("Button slot \(request.slot) is not writable on \(profile.productName)") }
         let functionBlock = ButtonBindingSupport.buildUSBFunctionBlock(slot: request.slot, kind: bindingKind, hidKey: request.hidKey, turboEnabled: request.turboEnabled && bindingKind.supportsTurbo, turboRate: request.turboRate, clutchDPI: request.clutchDPI, profileID: profileID)
         let clampedSlot = UInt8(max(0, min(255, request.slot)))
-        var wroteAny = false
-        for profile in request.profiles where try writeButtonFunction(profile: profile, slot: clampedSlot, functionBlock: functionBlock) { wroteAny = true }
-        return wroteAny
+        for target in request.profiles {
+            guard try writeButtonFunction(profile: target, slot: clampedSlot, functionBlock: functionBlock) else { return false }
+            if profile?.verifiesUSBButtonWrite == true, try readButtonFunction(profile: target, slot: clampedSlot, expectedStoredFlag: 0) != functionBlock { return false }
+        }
+        return !request.profiles.isEmpty
     }
 
     func rawCommand(classID: UInt8, cmdID: UInt8, size: UInt8, args: [UInt8], transactionID: UInt8? = nil, responseAttempts: Int = 12, responseDelayUs: useconds_t = 40_000) throws -> [UInt8]? {
-        try session.perform(classID: classID, cmdID: cmdID, size: size, args: args, transactionID: transactionID ?? preferredTransactionID, responseAttempts: responseAttempts, responseDelayUs: responseDelayUs)
+        try session.perform(classID: classID, cmdID: cmdID, size: size, args: args, transactionID: transactionID ?? profile?.usbTransactionID(forClass: classID), responseAttempts: responseAttempts, responseDelayUs: responseDelayUs)
     }
 
-    /// The Mouse Dock Pro only answers transaction ID 0xFF while the rest of the supported USB
-    /// devices answer 0x1F, so every probe command inherits the resolved profile's value.
-    private var preferredTransactionID: UInt8? { profile?.usbTransactionID }
-
     private func perform(classID: UInt8, cmdID: UInt8, size: UInt8, args: [UInt8], responseAttempts: Int = 6, responseDelayUs: useconds_t = 35_000) throws -> [UInt8]? {
-        try session.perform(classID: classID, cmdID: cmdID, size: size, args: args, transactionID: preferredTransactionID, responseAttempts: responseAttempts, responseDelayUs: responseDelayUs)
+        try rawCommand(classID: classID, cmdID: cmdID, size: size, args: args, responseAttempts: responseAttempts, responseDelayUs: responseDelayUs)
     }
 
     /// Reads the device's own mappable-button inventory (`02:84`). The response is a count byte

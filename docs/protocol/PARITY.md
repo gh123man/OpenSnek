@@ -17,6 +17,7 @@ Target device baseline:
 - Naga V2 HyperSpeed (`USB PID 0x00B4` receiver, `BT PID 0x00B5`, contributor validated on the receiver)
 - Naga V3 Pro (`USB PIDs 0x00E7, 0x00E8` wired/2.4 GHz receiver; `BT PID 0x00E9`, contributor validated)
 - Basilisk 2017 (`USB PID 0x0064`, OpenRazer-backed USB profile only)
+- DeathAdder Essential (2021) (`USB PID 0x0098`, wired only, five buttons and two scroll directions, DPI stages, X/Y, polling and logo brightness)
 - Lancehead Tournament Edition (`USB PID 0x0060`, OpenRazer-backed USB profile only)
 - Huntsman Mini (`USB PID 0x0257`, keyboard, OpenRazer-backed USB lighting-only profile)
 - Tartarus Pro (`USB PID 0x0244`, keypad, OpenRazer-backed USB lighting-only profile)
