@@ -54,6 +54,7 @@ Button remap keyboard actions support modifier chords on shipped USB and Bluetoo
 | Naga V2 HyperSpeed | `Contributor validated` (receiver) | `Mapped` | 2.4 GHz receiver `0x00B4` and Bluetooth `0x00B5` (AA battery, no lighting). Receiver checks covered DPI stages, poll rate, sleep, all 12 side-panel remaps, and both top buttons’ stage actions. The front top button also passed a remap and restore check. Side-panel writes need each slot's own transaction ID to apply live. Bluetooth reads were captured; app writes there are mapped |
 | Naga V3 Pro | `Contributor validated` | `Contributor validated` | Wired USB `0x00E7`, 2.4 GHz receiver `0x00E8`, and Bluetooth `0x00E9`; ships DPI up to the published `50,000` ceiling with independent X/Y, three lighting zones (scroll wheel, logo, side panel), the full 2/6/12-button plate slot table, and press-validated body buttons including both scroll-wheel buttons. Onboard profile CRUD stays hidden because the device rejects metadata reads, and the wheel's tactile/free-spin/smart-reel mode has no readout, so it is only changeable with the front scroll button's factory action |
 | Basilisk (2017) | `Contributor validated` | `No transport` | Contributor validated DPI (scalar, independent X/Y, live 5-stage table), poll-rate reads, and logo/scroll lighting with restore-verified writes; button remap and onboard profiles are not mapped |
+| DeathAdder Essential (2021) | `Contributor validated` (slots 4 and 5), otherwise `Mapped` | `No transport` | Wired `0x0098` only. Five buttons and both scroll directions, DPI stages, independent X/Y, polling rate and monochrome logo brightness. |
 | Lancehead Tournament Edition | `Contributor validated` | `No transport` | Contributor validated DPI (scalar, independent X/Y, live 5-stage table read without OpenRazer's `0xFF` stage transaction), poll-rate reads, and all four lighting zones; button remap is not mapped |
 | Huntsman Mini | `Contributor validated` | `No transport` | Keyboard: contributor validated backlight lighting, brightness, and that poll-rate reads return `status 0x05` (unsupported). No DPI hardware; key remap is not mapped |
 | Tartarus Pro | `Contributor validated` | `No transport` | Keypad: contributor validated backlight lighting and brightness (LED `0x00` and `0x05` alias the same register). Analog actuation and key remap have no public protocol; OpenSnek never switches this device into driver mode |
@@ -446,6 +447,24 @@ USB PID `0x0064`, no Bluetooth transport. This is the original 2017 Basilisk; it
 | Button remap: unsupported slots | `Hidden` | `No transport` | The standard mouse slots are visible read-only in the profile metadata |
 | Scroll controls | `Not shipped` | `No transport` | `supportsScrollModeControls` is false |
 | Onboard hardware profiles | `Single slot` | `No transport` | Profile ships with `onboardProfileCount = 1` |
+
+## DeathAdder Essential (2021)
+
+| Feature | Wired USB (`1532:0098`) |
+|---|---|
+| DPI | Mapped up to 6,400 DPI, including independent X/Y and stage selection |
+| Polling rate | Mapped at 125, 500 and 1,000 Hz |
+| Lighting | Logo brightness only |
+| Button remapping | Left, right, middle, back, forward, scroll up and scroll down |
+| Onboard profiles, battery and sleep | Hidden |
+
+[Timor88](https://github.com/Timor88) ran [wired checks on firmware 1.0](../captures/usb/2026-12-16-deathadder-essential-2021/README.md)
+and confirmed the seven-slot inventory, stored and live bindings, two DPI stages, live X/Y,
+polling rate and logo brightness. Slot 4 changed to Right Click and returned to Back
+with its original flag on both targets. Slot 5 changed from a keyboard action to Forward
+and back on both targets. Other writes and physical presses remain unverified.
+See the [USB mapping](protocol/USB_PROTOCOL.md#deathadder-essential-2021) for the flag format.
+Other Essential editions have separate product IDs.
 
 ## Lancehead Tournament Edition
 

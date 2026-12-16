@@ -28,6 +28,32 @@ Razer devices communicate via USB HID Feature Reports. The protocol uses 90-byte
 
 **Important**: Bluetooth behavior varies by device/firmware/OS HID stack. Some devices expose configuration over Bluetooth HID, but transport method and transaction ID may differ from USB.
 
+### DeathAdder Essential (2021)
+
+The wired `1532:0098` profile follows the [OpenRazer driver](https://github.com/openrazer/openrazer/blob/master/driver/razermouse_driver.c)
+and [device definition](https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py).
+Use transaction `0xFF` for scalar DPI (`04:85/05`) and standard polling (`00:85/05`).
+OpenSnek maps its standard stage table (`04:86/06`) with the same transaction ID.
+The [contributor firmware 1.0 check](../../captures/usb/2026-12-16-deathadder-essential-2021/README.md)
+returned two stages, live DPI, 1,000 Hz and brightness 255. Writes and independent-axis
+behavior still need hardware verification.
+
+Class `0x0F` uses transaction `0x3F`. Brightness (`0F:84/04`) addresses storage `01`,
+logo `04`. Generic wheel address `01` produced incomplete telemetry. The app checks polling
+and brightness writes against their respective reads. RGB and effect writes are disabled.
+
+The firmware inventory (`02:84`) lists `01 02 03 04 05 09 0A`. These are left, right,
+middle, back, forward, scroll up and scroll down. Use transaction `FF` for `02:8C/0C`.
+Each ten-byte payload starts with the target (`01` stored, `00` live), slot and flag,
+followed by a seven-byte action. Read with flag zero. The response carries a stored flag,
+so decoding at byte 10 can misidentify a native right click as a left click. Decode
+bytes 11–17 and verify both the flag and the action after each write. Use byte 2
+`00` for all primary button writes, including Default and profile reset. The
+`01` seen on unmodified buttons is not a reset command. On slot 5, Forward with
+`01` left the previous keyboard action in place. The identical action with `00`
+replaced it on both targets. Default denotes the button's original action, which
+can read back with a different flag from the factory configuration.
+
 ### Devices without a standard control interface
 
 For the standard Razer USB path, at least one enumerated HID interface must advertise a maximum feature-report size of 90 bytes or more. If interfaces exist but none meets that requirement, availability is `noControlInterface`; state reads return a distinct unsupported-interface error and fast DPI reads return no snapshot, without issuing HID commands. This differs from a removed receiver or a receiver whose mouse is asleep.

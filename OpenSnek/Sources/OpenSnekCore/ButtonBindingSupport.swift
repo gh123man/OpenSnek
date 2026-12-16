@@ -124,7 +124,8 @@ public enum ButtonBindingSupport {
     public static func isBasiliskV3Family(_ profileID: DeviceProfileID?) -> Bool {
         switch profileID {
         case .basiliskV3, .basiliskV3Pro, .basiliskV335K, .basiliskV3Pro35K: return true
-        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, .none: return false
+        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .deathAdderEssential2021, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, .none:
+            return false
         }
     }
 
@@ -162,7 +163,7 @@ public enum ButtonBindingSupport {
         case 96:
             switch profileID {
             case .basiliskV3, .basiliskV3Pro, .basiliskV335K, .basiliskV3Pro35K, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .basilisk, .lanceheadTournamentEdition, .none: return ButtonBindingDraft(kind: .dpiCycle, hidKey: 4, turboEnabled: false, turboRate: defaultTurboRate)
-            case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaV2Hyperspeed, .nagaV3Pro, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return nil
+            case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaV2Hyperspeed, .nagaV3Pro, .deathAdderEssential2021, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return nil
             }
         default: return nil
         }
@@ -238,8 +239,15 @@ public enum ButtonBindingSupport {
         }
     }
 
-    public static func extractUSBFunctionBlock(response: [UInt8], profile: UInt8, slot: UInt8, hypershift: UInt8, profileID: DeviceProfileID? = nil) -> [UInt8]? {
+    public static func extractUSBFunctionBlock(response: [UInt8], profile: UInt8, slot: UInt8, hypershift: UInt8, profileID: DeviceProfileID? = nil, expectedStoredFlag: UInt8? = nil) -> [UInt8]? {
         guard response.count >= 18, response[8] == profile, response[9] == slot else { return nil }
+
+        // The Essential can report either stored flag when reading the primary layer.
+        if profileID == .deathAdderEssential2021 {
+            guard response[5] == 0x0A, response[10] <= 1 else { return nil }
+            if let expectedStoredFlag, response[10] != expectedStoredFlag { return nil }
+            return Array(response[11..<18])
+        }
 
         // The V3 X reports whether the stored layer flag is present in the payload size.
         if profileID == .basiliskV3XHyperspeed, response[5] == 0x09 { return Array(response[10..<17]) }
@@ -389,7 +397,7 @@ public enum ButtonBindingSupport {
             case .basiliskV3, .basiliskV335K: return [0x04, 0x02, 0x0F, 0x7B, 0x00, 0x00, 0x00]
             case .basiliskV3Pro, .basiliskV3Pro35K: return [0x06, 0x01, 0x06, 0x00, 0x00, 0x00, 0x00]
             case .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .basilisk, .lanceheadTournamentEdition, .none: return [0x06, 0x01, 0x06, 0x00, 0x00, 0x00, 0x00]
-            case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaV2Hyperspeed, .nagaV3Pro, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return nil
+            case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaV2Hyperspeed, .nagaV3Pro, .deathAdderEssential2021, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return nil
             }
         default: break
         }
@@ -444,6 +452,7 @@ public enum ButtonBindingSupport {
         case .basiliskMobile: return DeviceProfiles.basiliskMobileButtonSlots
         case .nagaV3Pro: return DeviceProfiles.nagaV3ProUSBButtonSlots
         case .basilisk, .lanceheadTournamentEdition: return ButtonSlotDescriptor.defaults
+        case .deathAdderEssential2021: return DeviceProfiles.deathAdderEssential2021Buttons
         case .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return []
         }
     }
@@ -457,7 +466,9 @@ public enum ButtonBindingSupport {
     private static func usesCompactBasiliskDPIClutchDefault(_ profileID: DeviceProfileID?) -> Bool {
         switch profileID {
         case .basiliskV3, .basiliskV335K, .basiliskV3Pro35K: return true
-        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3Pro, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, .none: return false
+        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3Pro, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .deathAdderEssential2021, .huntsmanMini, .tartarusPro, .mouseDock,
+            .mouseDockPro, .none:
+            return false
         }
     }
 }

@@ -3,6 +3,36 @@ import OpenSnekCore
 
 /// Exercises USB button hydration behavior.
 final class USBButtonHydrationTests: XCTestCase {
+    func testDeathAdderEssentialReadsNativeButtonsAndCustomKeyboardWithoutShifting() throws {
+        let id = DeviceProfileID.deathAdderEssential2021
+        for target: UInt8 in [1, 0] {
+            for slot: UInt8 in [1, 2, 3, 4, 5, 9, 10] {
+                let header: [UInt8] = [2, 0xFF, 0, 0, 0, 10, 2, 0x8C, target, slot]
+                let flag: UInt8 = slot == 5 ? 0 : 1
+                let block: [UInt8] = slot == 5 ? [2, 2, 0, 0x1B, 0, 0, 0] : [1, 1, slot, 0, 0, 0, 0]
+                let response = header + [flag] + block
+                let decoded = try XCTUnwrap(ButtonBindingSupport.extractUSBFunctionBlock(response: response, profile: target, slot: slot, hypershift: 0, profileID: id))
+                XCTAssertEqual(decoded, block)
+                let draft = try XCTUnwrap(ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: Int(slot), functionBlock: decoded, profileID: id))
+                XCTAssertEqual(draft.kind, slot == 5 ? .keyboardSimple : .default)
+                XCTAssertEqual(ButtonBindingSupport.usbFunctionBlockForWrite(slot: Int(slot), draft: draft, profileID: id), block)
+            }
+        }
+    }
+
+    func testDeathAdderEssentialVerifiesFlagAsWellAsBinding() {
+        let back: [UInt8] = [1, 1, 4, 0, 0, 0, 0]
+        func decode(_ flag: UInt8, size: UInt8 = 10, target: UInt8 = 1, slot: UInt8 = 4) -> [UInt8]? {
+            let response: [UInt8] = [2, 0xFF, 0, 0, 0, size, 2, 0x8C, target, slot, flag] + back
+            return ButtonBindingSupport.extractUSBFunctionBlock(response: response, profile: 1, slot: 4, hypershift: 0, profileID: .deathAdderEssential2021, expectedStoredFlag: 1)
+        }
+        XCTAssertEqual(decode(1), back)
+        XCTAssertNil(decode(0))
+        XCTAssertNil(decode(1, target: 0))
+        XCTAssertNil(decode(1, slot: 5))
+        XCTAssertNil(decode(1, size: 9))
+    }
+
     func testDefaultBlockMapsToDefaultKind() {
         let block: [UInt8] = [0x01, 0x01, 0x04, 0x00, 0x00, 0x00, 0x00]
         let draft = ButtonBindingSupport.buttonBindingDraftFromUSBFunctionBlock(slot: 4, functionBlock: block)

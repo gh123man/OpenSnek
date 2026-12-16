@@ -14,6 +14,43 @@ final class DeviceProfilesTests: XCTestCase {
         XCTAssertEqual(DeviceProfiles.basiliskV3XUSBButtonSlots.filter { $0.locationGroup == "Thumb" }.map(\.slot), [4, 5, 57])
     }
 
+    func testDeathAdderEssential2021WiredCapabilities() throws {
+        let profile = try XCTUnwrap(DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x0098, transport: .usb))
+        XCTAssertEqual(profile.id, .deathAdderEssential2021)
+        XCTAssertEqual(profile.supportedProducts, [0x0098])
+        XCTAssertNil(DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x0098, transport: .bluetooth))
+        XCTAssertEqual(DeviceProfiles.dpiRange(for: profile.id), 100...6400)
+        XCTAssertTrue(profile.supportsDPIControls && profile.supportsIndependentXYDPI)
+        XCTAssertTrue(DeviceProfiles.supportsIndependentXYDPI(for: profile.id))
+        XCTAssertTrue(profile.supportsPollRateControls)
+        XCTAssertEqual(profile.supportedPollRates, [125, 500, 1000])
+        XCTAssertEqual(profile.usbTransactionID, 0xFF)
+        XCTAssertTrue(profile.supportsLightingBrightnessControls)
+        XCTAssertEqual(profile.allUSBBrightnessReadLEDIDs, [0x04])
+        XCTAssertEqual(profile.allUSBBrightnessLEDIDs, [0x04])
+        XCTAssertFalse(profile.id.hasRechargeableBattery)
+        XCTAssertFalse(profile.supportsPowerManagementControls)
+        XCTAssertTrue(profile.supportsButtonRemapControls)
+        XCTAssertEqual(profile.buttonLayout.visibleSlots.map(\.slot), [1, 2, 3, 4, 5, 9, 10])
+        XCTAssertEqual(profile.buttonLayout.writableSlots, [1, 2, 3, 4, 5, 9, 10])
+        XCTAssertNil(ButtonBindingSupport.defaultUSBFunctionBlock(for: 96, profileID: profile.id))
+        XCTAssertNotNil(ButtonBindingSupport.completeDefaultUSBFunctionBlocks(for: profile.buttonLayout.writableSlots, profileID: profile.id))
+        XCTAssertFalse(profile.supportsMappedOnboardProfileCRUD)
+        XCTAssertFalse(profile.isLocallyValidated)
+    }
+
+    func testUSBCommandRoutingAcrossCatalog() {
+        for profile in DeviceProfiles.all where profile.transport == .usb {
+            let essential = profile.id == .deathAdderEssential2021
+            XCTAssertEqual(profile.usbTransactionID(forClass: 0x0F), essential ? 0x3F : profile.usbTransactionID, profile.productName)
+            for commandClass: UInt8 in [0, 2, 4, 5, 7] { XCTAssertEqual(profile.usbTransactionID(forClass: commandClass), profile.usbTransactionID, profile.productName) }
+            XCTAssertEqual(profile.verifiesUSBPollRateWrite, essential || profile.id.isBasiliskV4HyperspeedFamily, profile.productName)
+            XCTAssertEqual(profile.readsUSBButtonFlagFromPrimaryLayer, essential, profile.productName)
+            XCTAssertEqual(profile.verifiesUSBButtonWrite, essential || profile.id.isBasiliskV4HyperspeedFamily, profile.productName)
+            XCTAssertEqual(profile.verifiesUSBBrightnessWrite, essential || profile.id.isBasiliskV4HyperspeedFamily, profile.productName)
+        }
+    }
+
     func testResolveUSBProfileForBasiliskV3X() {
         let profile = DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x00B9, transport: .usb)
         XCTAssertEqual(profile?.id, .basiliskV3XHyperspeed)

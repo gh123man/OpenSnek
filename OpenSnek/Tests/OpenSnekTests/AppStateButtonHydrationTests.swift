@@ -72,6 +72,8 @@ final class AppStateButtonHydrationTests: XCTestCase {
         defer { clearRefactorPreferences(for: device) }
         let backend = AppStateRefactorStubBackend(devices: [device], stateByDeviceID: [device.id: makeRefactorTestState(device: device, telemetry: RefactorTestStateTelemetry(connection: "usb", batteryPercent: 80, dpiValues: [800], activeStage: 1))])
         let app = AppState(launchRole: .app, backend: backend, autoStart: false)
+        // Keep the wake poll focused on button reads, independent of the network update check.
+        app.environment.lastReleaseUpdateCheckAt = Date()
         await backend.holdButtonBindingRead(deviceID: device.id, slot: 1, profile: 1)
         await backend.setButtonBindingBlock([0x01, 0x01, 0x02, 0, 0, 0, 0], forDeviceID: device.id, slot: 4, profile: 1)
         await app.deviceStore.refreshDevices()

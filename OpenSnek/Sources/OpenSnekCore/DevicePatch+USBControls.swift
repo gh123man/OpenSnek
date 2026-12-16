@@ -18,6 +18,7 @@ public extension DevicePatch {
             supported.buttonBinding = nil
             supported.usbButtonProfileAction = nil
         }
+        if profile.supportedLightingEffects.isEmpty { return supported.withoutOnboardLightingWrites }
         if let effect = supported.lightingEffect, !profile.supportedLightingEffects.contains(effect.kind) { supported.lightingEffect = nil }
         return supported
     }

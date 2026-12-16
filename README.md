@@ -50,6 +50,7 @@ OpenSnek is an open source native macOS app for configuring supported Razer devi
 | Naga V2 HyperSpeed | ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No lighting, scroll-wheel settings or onboard profile management. |
 | Naga V3 Pro | ![Wired USB][usb] ![2.4 GHz dongle][dongle] ![Bluetooth][bt] | No scroll-wheel settings or onboard profile management |
 | Basilisk (2017) | ![Wired USB][usb] | No button remapping |
+| DeathAdder Essential (2021) | ![Wired USB][usb] | Brightness only for lighting. No onboard profile management. |
 | Lancehead Tournament Edition | ![Wired USB][usb] | No button remapping |
 
 OpenSnek 1.6.0 is the first stable release with wired USB support for the Basilisk V4 HyperSpeed.
