@@ -2,22 +2,22 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [1.6.1]
 
 ### Added
 
-- Configure the Naga V2 HyperSpeed over its 2.4 GHz receiver: DPI stages, polling rate, sleep timer, battery level, and remapping of the 12-button side panel, both top DPI buttons, and the body buttons. Side-panel changes take effect immediately. Bluetooth shows the AA battery level and reads the current button bindings, including changes made on the receiver. Bluetooth writes still await individual hardware checks.
+- Configure the Naga V2 HyperSpeed over its 2.4 GHz receiver. Adjust DPI stages, polling rate, and sleep timer, check the battery level, and remap the body buttons, both top DPI buttons, and all 12 side buttons. Side-button changes take effect immediately.
+- Over Bluetooth, the Naga V2 HyperSpeed shows the AA battery level and current button assignments, including changes made through the receiver. Saving changes over Bluetooth still needs hardware testing.
 
 ### Changed
 
-- README and release screenshots now use high-quality WebP for smaller downloads at the same resolution.
+- Static lighting now has an Apply button for the displayed color or zone. Applying a static color to the active profile stops advanced lighting and turns off Apply on connect so the animation stays off when you reconnect the mouse.
 
 ### Fixed
 
-- Closing the OpenSnek window in background service mode no longer leaves a hidden window in WindowServer or third-party window switchers. Settings restores a minimized editor, and hiding a reopened editor keeps foreground polling active. The editor’s title bar stays transparent when the sidebar collapses.
-- The keyboard shortcut recorder now recognizes Shift with any number-row key. For shortcuts macOS handles before they reach the recorder, such as Command + Shift + 4, you can now select multiple modifiers and the key in the manual picker.
-- USB software lighting waits for the mouse to reconnect and answer a control read before sending frames. If a mouse reconnects three times within 15 seconds, OpenSnek pauses control reports to that device for 30 seconds to let it recover.
-- Static lighting now has an Apply button for the displayed color or zone. Applying static lighting to the active profile stops advanced lighting and turns off its Apply on connect setting so the animation stays off after a replug.
+- The shortcut recorder now recognizes Shift with any number-row key. You can also manually select multiple modifiers and a key for shortcuts that macOS intercepts, such as Command + Shift + 4.
+- USB software lighting waits for the mouse to respond after reconnecting. If it reconnects three times in 15 seconds, OpenSnek pauses commands to that mouse for 30 seconds to let it recover.
+- Closing OpenSnek’s window in background service mode no longer leaves a hidden window in third-party window switchers. Opening Settings restores a minimized editor.
 
 ## [1.6.0]
 
