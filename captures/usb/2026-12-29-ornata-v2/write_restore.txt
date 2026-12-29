@@ -1,0 +1,40 @@
+# brightness 255 -> 128 -> 255
+$ usb-lighting-brightness --value 128 --pid 0x025D
+write-brightness zone=backlight label="Backlight" led=0x05 args=01 05 80 status=ok
+brightness zone=backlight label="Backlight" led=0x05 value=128
+$ usb-lighting-brightness --value 255 --pid 0x025D
+write-brightness zone=backlight label="Backlight" led=0x05 args=01 05 ff status=ok
+brightness zone=backlight label="Backlight" led=0x05 value=255
+# effects, each followed by an effect-state read
+$ usb-lighting-effect --kind static --color ff0000 --pid 0x025D
+write-static zone=backlight label="Backlight" led=0x05 args=01 05 01 00 00 01 ff 00 00 status=ok
+$ usb-raw --class 0x0F --cmd 0x82 --size 0x0C --args 01,05 --pid 0x025D
+response[90]: 02 1f 00 00 00 09 0f 82 01 05 01 00 00 01 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 7f 00
+$ usb-lighting-effect --kind off --pid 0x025D
+write-off zone=backlight label="Backlight" led=0x05 args=01 05 00 00 00 00 status=ok
+$ usb-raw --class 0x0F --cmd 0x82 --size 0x0C --args 01,05 --pid 0x025D
+response[90]: 02 1f 00 00 00 06 0f 82 01 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 8f 00
+$ usb-lighting-effect --kind wave --direction left --pid 0x025D
+write-wave zone=backlight label="Backlight" led=0x05 args=01 05 04 01 28 00 status=ok
+$ usb-raw --class 0x0F --cmd 0x82 --size 0x0C --args 01,05 --pid 0x025D
+response[90]: 02 1f 00 00 00 06 0f 82 01 05 04 01 28 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 a2 00
+$ usb-lighting-effect --kind reactive --color 00ff00 --speed 2 --pid 0x025D
+write-reactive zone=backlight label="Backlight" led=0x05 args=01 05 05 00 02 01 00 ff 00 status=ok
+$ usb-raw --class 0x0F --cmd 0x82 --size 0x0C --args 01,05 --pid 0x025D
+response[90]: 02 1f 00 00 00 09 0f 82 01 05 05 00 02 01 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 79 00
+$ usb-lighting-effect --kind pulse_single --color 0000ff --pid 0x025D
+write-pulse_single zone=backlight label="Backlight" led=0x05 args=01 05 02 01 00 01 00 00 ff status=ok
+$ usb-raw --class 0x0F --cmd 0x82 --size 0x0C --args 01,05 --pid 0x025D
+response[90]: 02 1f 00 00 00 09 0f 82 01 05 02 01 00 01 00 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 7d 00
+$ usb-lighting-effect --kind pulse_dual --color ff0000 --secondary 0000ff --pid 0x025D
+write-pulse_dual zone=backlight label="Backlight" led=0x05 args=01 05 02 02 00 02 ff 00 00 00 00 ff status=ok
+$ usb-raw --class 0x0F --cmd 0x82 --size 0x0C --args 01,05 --pid 0x025D
+response[90]: 02 1f 00 00 00 0c 0f 82 01 05 02 02 00 02 ff 00 00 00 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 87 00
+$ usb-lighting-effect --kind pulse_random --pid 0x025D
+write-pulse_random zone=backlight label="Backlight" led=0x05 args=01 05 02 00 00 00 status=ok
+$ usb-raw --class 0x0F --cmd 0x82 --size 0x0C --args 01,05 --pid 0x025D
+response[90]: 02 1f 00 00 00 06 0f 82 01 05 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 8d 00
+$ usb-lighting-effect --kind spectrum --pid 0x025D
+write-spectrum zone=backlight label="Backlight" led=0x05 args=01 05 03 00 00 00 status=ok
+$ usb-raw --class 0x0F --cmd 0x82 --size 0x0C --args 01,05 --pid 0x025D
+response[90]: 02 1f 00 00 00 06 0f 82 01 05 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 8c 00

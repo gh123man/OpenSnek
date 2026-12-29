@@ -699,6 +699,64 @@ final class DeviceProfilesTests: XCTestCase {
         XCTAssertEqual(profile?.isLocallyValidated, false)
     }
 
+    func testResolveUSBProfileForOrnataV2() {
+        let profile = DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x025D, transport: .usb)
+        XCTAssertEqual(profile?.id, .ornataV2)
+        XCTAssertEqual(profile?.formFactor, .keyboard)
+        XCTAssertEqual(profile?.usbTransactionID, 0x1F)
+        XCTAssertEqual(profile?.buttonLayout.visibleSlots, [])
+        XCTAssertEqual(profile?.buttonLayout.writableSlots, [])
+        XCTAssertEqual(profile?.supportedLightingEffects, [.off, .staticColor, .spectrum, .wave, .reactive, .pulseRandom, .pulseSingle, .pulseDual])
+        XCTAssertEqual(profile?.usbLightingZones.map(\.id), ["backlight"])
+        XCTAssertEqual(profile?.allUSBLightingLEDIDs, [0x05])
+        XCTAssertEqual(profile?.allUSBBrightnessLEDIDs, [0x05])
+        XCTAssertEqual(profile?.supportsDPIControls, false)
+        XCTAssertEqual(profile?.supportsPollRateControls, false)
+        XCTAssertEqual(profile?.supportsPowerManagementControls, false)
+        XCTAssertEqual(profile?.supportsButtonRemapControls, false)
+        XCTAssertEqual(profile?.supportsLightingBrightnessControls, true)
+        XCTAssertEqual(profile?.isLocallyValidated, false)
+    }
+
+    func testResolveUSBProfileForBasiliskXHyperspeed() {
+        let profile = DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x0083, transport: .usb)
+        XCTAssertEqual(profile?.id, .basiliskXHyperspeed)
+        XCTAssertEqual(profile?.formFactor, .mouse)
+        XCTAssertEqual(profile?.usbTransactionID, 0xFF)
+        XCTAssertEqual(profile?.buttonLayout.visibleSlots.map(\.slot), [1, 2, 3, 4, 5, 9, 10, 96])
+        XCTAssertEqual(profile?.buttonLayout.writableSlots, [1, 2, 3, 4, 5, 9, 10, 96])
+        XCTAssertEqual(profile?.supportedLightingEffects, [])
+        XCTAssertEqual(profile?.usbLightingZones, [])
+        XCTAssertEqual(profile?.supportsLightingStateReads, false)
+        XCTAssertEqual(profile?.supportsIndependentXYDPI, false)
+        XCTAssertEqual(profile?.onboardProfileCount, 1)
+        XCTAssertEqual(profile?.isLocallyValidated, false)
+        XCTAssertEqual(DeviceProfileID.basiliskXHyperspeed.hasRechargeableBattery, false)
+        XCTAssertEqual(DeviceProfiles.dpiRange(for: .basiliskXHyperspeed), 100...16_000)
+    }
+
+    func testBasiliskXHyperspeedButtonReadSkipsStoredLayerFlag() {
+        // Payloads captured from hardware: profile, slot, stored-layer flag, then the function block.
+        func response(slot: UInt8, block: [UInt8]) -> [UInt8] {
+            var bytes = [UInt8](repeating: 0x00, count: 90)
+            bytes.replaceSubrange(0..<8, with: [0x02, 0xFF, 0x00, 0x00, 0x00, 0x0A, 0x02, 0x8C])
+            bytes.replaceSubrange(8..<18, with: [0x01, slot, 0x01] + block)
+            return bytes
+        }
+        let back: [UInt8] = [0x01, 0x01, 0x04, 0x00, 0x00, 0x00, 0x00]
+        let dpiCycle: [UInt8] = [0x06, 0x01, 0x06, 0x00, 0x00, 0x00, 0x00]
+        XCTAssertEqual(ButtonBindingSupport.extractUSBFunctionBlock(response: response(slot: 4, block: back), profile: 1, slot: 4, hypershift: 0, profileID: .basiliskXHyperspeed), back)
+        XCTAssertEqual(ButtonBindingSupport.extractUSBFunctionBlock(response: response(slot: 96, block: dpiCycle), profile: 1, slot: 96, hypershift: 0, profileID: .basiliskXHyperspeed), dpiCycle)
+    }
+
+    func testBasiliskXHyperspeedRestoresFactoryButtonBlocks() {
+        let slots = [1, 2, 3, 4, 5, 9, 10, 96]
+        let blocks = ButtonBindingSupport.completeDefaultUSBFunctionBlocks(for: slots, profileID: .basiliskXHyperspeed)
+        XCTAssertEqual(blocks?[4], [0x01, 0x01, 0x04, 0x00, 0x00, 0x00, 0x00])
+        XCTAssertEqual(blocks?[5], [0x01, 0x01, 0x05, 0x00, 0x00, 0x00, 0x00])
+        XCTAssertEqual(blocks?[96], [0x06, 0x01, 0x06, 0x00, 0x00, 0x00, 0x00])
+    }
+
     func testResolveUSBProfileForTartarusPro() {
         let profile = DeviceProfiles.resolve(vendorID: 0x1532, productID: 0x0244, transport: .usb)
         XCTAssertEqual(profile?.id, .tartarusPro)

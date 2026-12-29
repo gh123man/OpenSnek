@@ -6,7 +6,7 @@ final class DevicePatchUSBCapabilityTests: XCTestCase {
     func testLightingOnlyProfilesKeepOnlyLightingFromMousePatch() throws {
         let patch = makeMixedPatch()
         let expected = DevicePatch(ledBrightness: patch.ledBrightness, ledRGB: patch.ledRGB, lightingEffect: patch.lightingEffect, usbLightingZoneLEDIDs: patch.usbLightingZoneLEDIDs)
-        for profile in [DeviceProfiles.huntsmanMiniUSB, DeviceProfiles.tartarusProUSB] {
+        for profile in [DeviceProfiles.huntsmanMiniUSB, DeviceProfiles.ornataV2USB, DeviceProfiles.tartarusProUSB] {
             let device = try makeDevice(profile: profile)
             XCTAssertEqual(patch.supportedUSBControls(for: device), expected)
             XCTAssertEqual(DevicePatch(activeStage: 1).supportedUSBControls(for: device), DevicePatch())

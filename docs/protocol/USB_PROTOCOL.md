@@ -985,6 +985,20 @@ restore workflow before promoting either transport identity from mapped status.
 
 **Discovery note**: The 2017 original Basilisk. Contributor hardware (2026-08) validated scalar DPI, independent X/Y DPI (`04:85/05`, NOSTORE writes read back exactly), poll-rate reads (`00:85`, 500 Hz observed), serial/firmware reads, and the lighting suite above with restores. Control interface is the usage-page `0x01` / usage `0x02` interface with a 90-byte feature report.
 
+### Razer Basilisk X HyperSpeed (0x0083)
+
+| Setting | Value |
+|---------|-------|
+| USB VID:PID | `1532:0083` (2.4 GHz receiver) |
+| Transaction ID | `0xFF` shipped (contributor validated), as in OpenRazer; the firmware read also answers `0x1F` |
+| Max DPI | 16,000 |
+| DPI Stages | 5-stage table via `04:86/06` (observed `800/1800/3600/7200/16000`) |
+| Onboard Profiles | 1 |
+| Button slots | `1, 2, 3, 4, 5, 9, 10, 96` from the `02:84` inventory |
+| Lighting | none |
+
+`02:8C` replies use payload size `0x0A` with a stored-layer flag before the function block, the same layout as the Basilisk V3 X HyperSpeed.
+
 ### Razer Lancehead Tournament Edition (0x0060)
 
 | Setting | Value |
@@ -1016,6 +1030,15 @@ restore workflow before promoting either transport identity from mapped status.
 - OpenRazer routes reports for this keyboard through HID report index `0x02` (`razer_get_report_params`). Contributor hardware validation confirmed OpenSnek's feature-report-size scoring selects a working control interface on macOS: the usage-page `0x01` / usage `0x02` interface carries the 90-byte feature report and answers serial, lighting, and brightness commands.
 - Poll-rate reads (`00:85`) return `status 0x05` (command not supported) on contributor hardware; `supportsPollRateControls` stays false.
 - Game-mode LED (`0x08`) uses legacy class `0x03` commands in OpenRazer; OpenSnek does not implement class `0x03` and does not ship that control.
+
+### Razer Ornata V2 (0x025D)
+
+| Setting | Value |
+|---------|-------|
+| USB VID:PID | `1532:025D` |
+| Transaction ID | `0x1F` (contributor validated) |
+| Validated matrix LEDs | `0x05` backlight (brightness + effect write/readback/restore) |
+| Validated lighting effects | none/static/spectrum/wave/reactive/breathing via extended matrix `0x0F 0x02`; brightness via `0x0F 0x84/0x04`; starlight not shipped |
 
 ### Razer Tartarus Pro (0x0244)
 
@@ -1077,7 +1100,7 @@ The app's initial-read and reconnect telemetry check requires DPI and poll-rate 
 | Modern wired (2020+) | `0x3F` |
 | Older devices | `0xFF` |
 
-Shipped per-profile IDs (`DeviceProfile.usbTransactionID`): Mouse Dock Pro (`0x00A4`) requires `0xFF`; all other current USB profiles use `0x1F`. The dock rejects `0x1F` and `0x3F`, so do not treat its transaction ID as interchangeable. Contributor hardware validation on the Basilisk (2017), Lancehead Tournament Edition, Huntsman Mini, and Tartarus Pro showed `0x1F` works for every validated command on all four devices, including the commands where OpenRazer uses other IDs (Lancehead TE DPI stages `0xFF`, Tartarus Pro breathing `0x3F`, Huntsman Mini device mode `0xFF`) - the transaction byte appears to be an echo tag rather than a routing requirement on these devices. The mice also answered `0x3F` in ad-hoc testing.
+Shipped per-profile IDs (`DeviceProfile.usbTransactionID`): Mouse Dock Pro (`0x00A4`) requires `0xFF`, and the Basilisk X HyperSpeed (`0x0083`) ships `0xFF`; all other current USB profiles use `0x1F`. The dock rejects `0x1F` and `0x3F`, so do not treat its transaction ID as interchangeable. Contributor hardware validation on the Basilisk (2017), Lancehead Tournament Edition, Huntsman Mini, and Tartarus Pro showed `0x1F` works for every validated command on all four devices, including the commands where OpenRazer uses other IDs (Lancehead TE DPI stages `0xFF`, Tartarus Pro breathing `0x3F`, Huntsman Mini device mode `0xFF`) - the transaction byte appears to be an echo tag rather than a routing requirement on these devices. The mice also answered `0x3F` in ad-hoc testing.
 
 ---
 

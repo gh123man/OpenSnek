@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Configure the Basilisk X HyperSpeed over its 2.4 GHz receiver. Adjust DPI stages, polling rate, sleep timer, and low-battery threshold, check the battery level, and remap its buttons, including the thumb buttons and the DPI button.
+- Control the Ornata V2 keyboard’s backlight, including brightness and eight lighting effects.
+
 ## [1.6.1]
 
 ### Added
