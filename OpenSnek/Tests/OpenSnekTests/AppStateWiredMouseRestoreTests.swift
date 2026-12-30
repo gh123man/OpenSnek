@@ -12,11 +12,13 @@ final class AppStateWiredMouseRestoreTests: XCTestCase {
 
     func testHuntsmanRestoreOmitsMouseCommandsAcrossReconnect() async throws { try await verifyRestoreAcrossReconnect(profile: DeviceProfiles.huntsmanMiniUSB) }
 
+    func testOrnataRestoreOmitsMouseCommandsAcrossReconnect() async throws { try await verifyRestoreAcrossReconnect(profile: DeviceProfiles.ornataV2USB) }
+
     func testTartarusRestoreOmitsMouseCommandsAcrossReconnect() async throws { try await verifyRestoreAcrossReconnect(profile: DeviceProfiles.tartarusProUSB) }
 
     func testLightingOnlyAvailabilityRequiresBrightnessDuringInitialReadAndRecovery() async throws {
         let appState = await MainActor.run { AppState(launchRole: .app, backend: AppStateRefactorStubBackend(devices: [], stateByDeviceID: [:]), autoStart: false) }
-        for profile in [DeviceProfiles.huntsmanMiniUSB, DeviceProfiles.tartarusProUSB] {
+        for profile in [DeviceProfiles.huntsmanMiniUSB, DeviceProfiles.ornataV2USB, DeviceProfiles.tartarusProUSB] {
             let device = try makeDevice(profile: profile)
             let healthy = makeLiveState(device: device, profile: profile)
             let incomplete = makeLiveState(device: device, profile: profile, brightness: nil)

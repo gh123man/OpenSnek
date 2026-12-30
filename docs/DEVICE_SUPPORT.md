@@ -54,8 +54,10 @@ Button remap keyboard actions support modifier chords on shipped USB and Bluetoo
 | Naga V2 HyperSpeed | `Contributor validated` (receiver) | `Mapped` | 2.4 GHz receiver `0x00B4` and Bluetooth `0x00B5` (AA battery, no lighting). Receiver checks covered DPI stages, poll rate, sleep, all 12 side-panel remaps, and both top buttons’ stage actions. The front top button also passed a remap and restore check. Side-panel writes need each slot's own transaction ID to apply live. Bluetooth reads were captured; app writes there are mapped |
 | Naga V3 Pro | `Contributor validated` | `Contributor validated` | Wired USB `0x00E7`, 2.4 GHz receiver `0x00E8`, and Bluetooth `0x00E9`; ships DPI up to the published `50,000` ceiling with independent X/Y, three lighting zones (scroll wheel, logo, side panel), the full 2/6/12-button plate slot table, and press-validated body buttons including both scroll-wheel buttons. Onboard profile CRUD stays hidden because the device rejects metadata reads, and the wheel's tactile/free-spin/smart-reel mode has no readout, so it is only changeable with the front scroll button's factory action |
 | Basilisk (2017) | `Contributor validated` | `No transport` | Contributor validated DPI (scalar, independent X/Y, live 5-stage table), poll-rate reads, and logo/scroll lighting with restore-verified writes; button remap and onboard profiles are not mapped |
+| Basilisk X HyperSpeed | `Contributor validated` (receiver) | `Not shipped` | 2.4 GHz receiver `0x0083` (AA battery, no lighting). DPI stages, poll rate, sleep, low-battery threshold and remaps of the thumb and DPI buttons were written, read back and restored. Uses transaction ID `0xFF` |
 | Lancehead Tournament Edition | `Contributor validated` | `No transport` | Contributor validated DPI (scalar, independent X/Y, live 5-stage table read without OpenRazer's `0xFF` stage transaction), poll-rate reads, and all four lighting zones; button remap is not mapped |
 | Huntsman Mini | `Contributor validated` | `No transport` | Keyboard: contributor validated backlight lighting, brightness, and that poll-rate reads return `status 0x05` (unsupported). No DPI hardware; key remap is not mapped |
+| Ornata V2 | `Contributor validated` | `No transport` | Keyboard: backlight brightness and all shipped effects were written and read back. No DPI hardware; key remap is not mapped |
 | Tartarus Pro | `Contributor validated` | `No transport` | Keypad: contributor validated backlight lighting and brightness (LED `0x00` and `0x05` alias the same register). Analog actuation and key remap have no public protocol; OpenSnek never switches this device into driver mode |
 | Mouse Dock | `Contributor validated` | `No transport` | Accessory: contributor validated single logo-LED static color, brightness, and spectrum/pulse writes over USB. No DPI, buttons, battery, or onboard profiles |
 | Mouse Dock Pro | `Contributor validated` | `No transport` | Accessory: contributor validated logo-LED brightness, static color, wave, spectrum, and breathing writes over USB, with working brightness telemetry. Answers only transaction ID `0xFF` and reads brightness at LED `0x0F` instead of the `0x00` write address; per-cell custom-frame mapping is still unmapped |
@@ -447,6 +449,21 @@ USB PID `0x0064`, no Bluetooth transport. This is the original 2017 Basilisk; it
 | Scroll controls | `Not shipped` | `No transport` | `supportsScrollModeControls` is false |
 | Onboard hardware profiles | `Single slot` | `No transport` | Profile ships with `onboardProfileCount = 1` |
 
+## Basilisk X HyperSpeed
+
+USB receiver PID `0x0083`. Support is based on hardware validation by [hubertciebiada](https://github.com/hubertciebiada). The mouse runs on one AA cell and has no lighting. Its Bluetooth mode is not registered. Evidence: `captures/usb/2026-12-29-basilisk-x-hyperspeed/`.
+
+| Feature Area | USB | BT | Notes |
+|---|---|---|---|
+| Overall transport status | `Contributor validated` (receiver) | `Not shipped` | Transaction ID `0xFF` |
+| DPI stages + active stage | `Contributor validated` | `Not shipped` | Scalar, `16,000` ceiling; stage write, readback and restore |
+| Independent X/Y DPI | `Scalar only` | `Not shipped` | |
+| Poll rate | `Contributor validated` | `Not shipped` | `00:05` write, readback and restore |
+| Battery + power | `Contributor validated` | `Not shipped` | Battery level reads; idle time and low-battery threshold write, readback and restore. AA cell, so charging is never reported |
+| Lighting | `Not shipped` | `Not shipped` | No lighting hardware; state reads skip the lighting commands |
+| Button remap | `Contributor validated` | `Not shipped` | Slots `1-5`, `9`, `10`, `96` match the firmware inventory. Slots `4`, `5` and `96` passed remap and restore checks; the others passed same-value writes |
+| Onboard hardware profiles | `Single slot` | `Not shipped` | |
+
 ## Lancehead Tournament Edition
 
 USB PID `0x0060` (wired), no Bluetooth transport. Ships transaction ID `0x1F` (contributor validated; hardware also answers OpenRazer's `0x3F`).
@@ -494,6 +511,18 @@ USB PID `0x0257`, no Bluetooth transport. Keyboard (`formFactor = .keyboard`); t
 | Button remap: unsupported slots | `Hidden` | `No transport` | No slots are documented |
 | Scroll controls | `Not shipped` | `No transport` | Not applicable to a keyboard |
 | Onboard hardware profiles | `Single slot` | `No transport` | Profile ships with `onboardProfileCount = 1`; USB state reads skip the mouse onboard-profile commands for non-mouse form factors |
+
+## Ornata V2
+
+USB PID `0x025D`, no Bluetooth transport. Keyboard (`formFactor = .keyboard`). Support is based on hardware validation by [hubertciebiada](https://github.com/hubertciebiada). Evidence: `captures/usb/2026-12-29-ornata-v2/`.
+
+| Feature Area | USB | BT | Notes |
+|---|---|---|---|
+| Overall transport status | `Contributor validated` | `No transport` | Lighting-only profile, transaction ID `0x1F` |
+| Lighting: brightness | `Contributor validated` | `No transport` | One zone: backlight LED `0x05`; write, readback and restore |
+| Lighting: effects | `Contributor validated` | `No transport` | `off`, `static`, `spectrum`, `wave`, `reactive` and the pulse set, each confirmed with an effect-state read. Starlight and per-key frames are not shipped |
+| DPI, poll rate, power | `Not shipped` | `No transport` | Wired keyboard with no DPI hardware |
+| Key remap | `Not shipped` | `No transport` | Not mapped; the profile ships an empty button layout |
 
 ## Tartarus Pro
 

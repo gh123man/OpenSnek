@@ -417,6 +417,110 @@
         "Validation covers active stage 3 only. Passive USB reports confirmed 1300 DPI and later the original 1500 DPI on both axes.",
         "Polling rate and other controls were not tested."
       ]
+    },
+    {
+      "profile_id": "basilisk_x_hyperspeed",
+      "transport": "usb",
+      "product_ids": [
+        "0x0083"
+      ],
+      "features": {
+        "dpi_stages": {
+          "status": "contributor_validated",
+          "source": "https://github.com/hubertciebiada",
+          "evidence": [
+            "captures/usb/2026-12-29-basilisk-x-hyperspeed/README.md"
+          ]
+        },
+        "poll_rate": {
+          "status": "contributor_validated",
+          "source": "https://github.com/hubertciebiada",
+          "evidence": [
+            "captures/usb/2026-12-29-basilisk-x-hyperspeed/README.md"
+          ]
+        },
+        "power_management": {
+          "status": "contributor_validated",
+          "source": "https://github.com/hubertciebiada",
+          "evidence": [
+            "captures/usb/2026-12-29-basilisk-x-hyperspeed/README.md"
+          ]
+        },
+        "button_remap": {
+          "status": "contributor_validated",
+          "source": "https://github.com/hubertciebiada",
+          "evidence": [
+            "captures/usb/2026-12-29-basilisk-x-hyperspeed/README.md"
+          ]
+        },
+        "independent_xy": {
+          "status": "unsupported"
+        },
+        "lighting_brightness": {
+          "status": "unsupported"
+        },
+        "advanced_lighting_effects": {
+          "status": "unsupported"
+        },
+        "software_lighting": {
+          "status": "unsupported"
+        },
+        "scroll_controls": {
+          "status": "unsupported"
+        },
+        "onboard_profiles": {
+          "status": "unsupported"
+        }
+      },
+      "limitations": [
+        "Validated on the 2.4 GHz receiver only; Bluetooth is not registered.",
+        "Power-cycle persistence was not checked."
+      ]
+    },
+    {
+      "profile_id": "ornata_v2",
+      "transport": "usb",
+      "product_ids": [
+        "0x025D"
+      ],
+      "features": {
+        "lighting_brightness": {
+          "status": "contributor_validated",
+          "source": "https://github.com/hubertciebiada",
+          "evidence": [
+            "captures/usb/2026-12-29-ornata-v2/README.md"
+          ]
+        },
+        "advanced_lighting_effects": {
+          "status": "contributor_validated",
+          "source": "https://github.com/hubertciebiada",
+          "evidence": [
+            "captures/usb/2026-12-29-ornata-v2/README.md"
+          ]
+        },
+        "software_lighting": {
+          "status": "unsupported"
+        },
+        "dpi_stages": {
+          "status": "unsupported"
+        },
+        "poll_rate": {
+          "status": "unsupported"
+        },
+        "power_management": {
+          "status": "unsupported"
+        },
+        "button_remap": {
+          "status": "unsupported"
+        },
+        "onboard_profiles": {
+          "status": "unsupported"
+        }
+      },
+      "limitations": [
+        "Effects were confirmed by write status and effect-state reads, not by recording the lighting.",
+        "Key remapping, media controls and per-key lighting are not mapped."
+      ]
     }
   ]
 }

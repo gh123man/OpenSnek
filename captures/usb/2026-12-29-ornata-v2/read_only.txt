@@ -1,0 +1,9 @@
+$ usb-info --pid 0x025D
+$ usb-raw --class 0x00 --cmd 0x81 --size 0x02 --pid 0x025D
+response[90]: 02 1f 00 00 00 04 00 81 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 85 00
+$ usb-lighting-info --pid 0x025D
+supported-effects=off,static,spectrum,wave,reactive,pulse_random,pulse_single,pulse_dual
+zone id=backlight label="Backlight" ledIDs=[0x05]
+brightness zone=backlight label="Backlight" led=0x05 value=255
+$ usb-raw --class 0x0F --cmd 0x82 --size 0x0C --args 01,05 --pid 0x025D
+response[90]: 02 1f 00 00 00 06 0f 82 01 05 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 8c 00

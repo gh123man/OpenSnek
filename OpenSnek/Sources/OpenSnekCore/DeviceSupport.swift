@@ -921,6 +921,18 @@ public enum DeviceProfiles {
         supportedLightingEffects: basiliskUSBLightingEffects, usbLightingLEDIDs: [0x01, 0x04], usbLightingZones: basiliskUSBLightingZones, supportsIndependentXYDPI: true, supportsLightingBrightnessControls: true, supportsPowerManagementControls: false, supportsButtonRemapControls: false,
         isLocallyValidated: false)
 
+    // MARK: - Razer Basilisk X HyperSpeed (2.4 GHz receiver, 0x0083)
+
+    // Contributor-validated receiver profile. Ships OpenRazer's transaction 0xFF, which answered
+    // every command. The mouse has no lighting hardware, an AA battery without charging telemetry,
+    // and a 16,000 DPI ceiling. Its slots match the firmware's own `02:84` button inventory.
+    // See captures/usb/2026-12-29-basilisk-x-hyperspeed/.
+    public static let basiliskXHyperspeedUSBButtonSlots: [ButtonSlotDescriptor] = basiliskV3XButtonSlots
+
+    public static let basiliskXHyperspeedUSB = DeviceProfile(
+        id: .basiliskXHyperspeed, productName: "Basilisk X HyperSpeed", transport: .usb, supportedProducts: [0x0083], usbTransactionID: 0xFF, buttonLayout: ButtonSlotLayout(visibleSlots: basiliskXHyperspeedUSBButtonSlots, writableSlots: basiliskXHyperspeedUSBButtonSlots.map(\.slot)),
+        supportsAdvancedLightingEffects: false, supportedLightingEffects: [], supportsLightingStateReads: false, onboardProfileSupport: .unavailable, onboardProfileCount: 1, isLocallyValidated: false)
+
     // MARK: - Razer Lancehead Tournament Edition (wired, 0x0060)
 
     // OpenRazer-backed USB profile: extended-matrix lighting on logo (0x04), scroll
@@ -955,6 +967,20 @@ public enum DeviceProfiles {
     public static let huntsmanMiniUSB = DeviceProfile(
         id: .huntsmanMini, productName: "Huntsman Mini", transport: .usb, supportedProducts: [0x0257], usbTransactionID: 0x1F, buttonLayout: ButtonSlotLayout(visibleSlots: [], writableSlots: []), supportsAdvancedLightingEffects: true, supportedLightingEffects: huntsmanMiniUSBLightingEffects,
         usbLightingLEDIDs: [0x05], usbLightingZones: huntsmanMiniUSBLightingZones, supportsLightingBrightnessControls: true, formFactor: .keyboard, supportsDPIControls: false, supportsPollRateControls: false, supportsPowerManagementControls: false, supportsButtonRemapControls: false,
+        isLocallyValidated: false)
+
+    // MARK: - Razer Ornata V2 (keyboard, 0x025D)
+
+    // Contributor-validated USB profile: extended-matrix lighting on the backlight LED (0x05)
+    // with transaction 0x1F, the same path as the Huntsman Mini. Key remap has no mapped
+    // protocol, so only lighting is exposed. See captures/usb/2026-12-29-ornata-v2/.
+    public static let ornataV2USBLightingEffects: [LightingEffectKind] = [.off, .staticColor, .spectrum, .wave, .reactive, .pulseRandom, .pulseSingle, .pulseDual]
+
+    public static let ornataV2USBLightingZones: [USBLightingZoneDescriptor] = [USBLightingZoneDescriptor(id: "backlight", label: "Backlight", ledIDs: [0x05])]
+
+    public static let ornataV2USB = DeviceProfile(
+        id: .ornataV2, productName: "Ornata V2", transport: .usb, supportedProducts: [0x025D], usbTransactionID: 0x1F, buttonLayout: ButtonSlotLayout(visibleSlots: [], writableSlots: []), supportsAdvancedLightingEffects: true, supportedLightingEffects: ornataV2USBLightingEffects,
+        usbLightingLEDIDs: [0x05], usbLightingZones: ornataV2USBLightingZones, supportsLightingBrightnessControls: true, formFactor: .keyboard, supportsDPIControls: false, supportsPollRateControls: false, supportsPowerManagementControls: false, supportsButtonRemapControls: false,
         isLocallyValidated: false)
 
     // MARK: - Razer Tartarus Pro (keypad, 0x0244)
@@ -1021,7 +1047,8 @@ public enum DeviceProfiles {
 
     public static let all: [DeviceProfile] = [
         basiliskV3XUSB, basiliskV3USB, basiliskV3ProUSB, basiliskV335KUSB, basiliskV3Pro35KPhantomGreenUSB, basiliskV3XBluetooth, basiliskV3ProBluetooth, basiliskV3Pro35KPhantomGreenBluetooth, orochiV2Bluetooth, nagaProUSB, nagaProBluetooth, nagaV2ProUSB, nagaV2ProBluetooth, nagaV2HyperspeedUSB,
-        nagaV2HyperspeedBluetooth, nagaV3ProUSB, nagaV3ProBluetooth, basiliskV4HyperspeedBluetooth, basiliskV4HyperspeedUSB, basiliskV4HyperspeedWiredUSB, basiliskMobileBluetooth, basiliskMobileUSB, basiliskUSB, lanceheadTEUSB, huntsmanMiniUSB, tartarusProUSB, mouseDockUSB, mouseDockProUSB
+        nagaV2HyperspeedBluetooth, nagaV3ProUSB, nagaV3ProBluetooth, basiliskV4HyperspeedBluetooth, basiliskV4HyperspeedUSB, basiliskV4HyperspeedWiredUSB, basiliskMobileBluetooth, basiliskMobileUSB, basiliskUSB, basiliskXHyperspeedUSB, lanceheadTEUSB, huntsmanMiniUSB, ornataV2USB, tartarusProUSB,
+        mouseDockUSB, mouseDockProUSB
     ]
 
     public static func resolve(vendorID: Int, productID: Int, transport: DeviceTransportKind) -> DeviceProfile? { all.first(where: { $0.matches(vendorID: vendorID, productID: productID, transport: transport) }) }
@@ -1051,10 +1078,11 @@ public enum DeviceProfiles {
         // published 50,000 DPI ceiling is the authoritative limit.
         case .nagaV3Pro: return 50_000
         case .basilisk: return 16_000
+        case .basiliskXHyperspeed: return 16_000
         case .lanceheadTournamentEdition: return 16_000
-        // The Huntsman Mini, Tartarus Pro, and both Mouse Docks have no DPI hardware; their
+        // The Huntsman Mini, Ornata V2, Tartarus Pro, and both Mouse Docks have no DPI hardware; their
         // profiles disable DPI controls, so this value is never surfaced.
-        case .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return defaultMaximumDPI
+        case .huntsmanMini, .ornataV2, .tartarusPro, .mouseDock, .mouseDockPro: return defaultMaximumDPI
         case nil: return defaultMaximumDPI
         }
     }
@@ -1161,7 +1189,7 @@ public enum DeviceProfiles {
     public static func supportsIndependentXYDPI(for profileID: DeviceProfileID?) -> Bool {
         switch profileID {
         case .basiliskV4Hyperspeed, .basiliskMobile, .basiliskV3, .basiliskV3Pro, .basiliskV335K, .basiliskV3Pro35K, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition: return true
-        case .basiliskV4HyperspeedWired, .basiliskV3XHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro, nil: return false
+        case .basiliskV4HyperspeedWired, .basiliskV3XHyperspeed, .basiliskXHyperspeed, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .huntsmanMini, .ornataV2, .tartarusPro, .mouseDock, .mouseDockPro, nil: return false
         }
     }
 

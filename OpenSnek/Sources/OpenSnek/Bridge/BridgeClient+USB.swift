@@ -122,7 +122,7 @@ extension BridgeClient {
                 scrollAcceleration = nil
                 scrollSmartReel = nil
             }
-            let led = try getScrollLEDBrightness(session, device)
+            let led = device.showsLightingControls ? try getScrollLEDBrightness(session, device) : nil
             let profile = statedProfile
             let capabilities = resolvedUSBStateCapabilities(profile: profile, stages: stages, poll: poll, sleepTimeout: sleepTimeout, led: led)
 

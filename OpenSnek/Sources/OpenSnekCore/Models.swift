@@ -44,8 +44,10 @@ public enum DeviceProfileID: String, Codable, Hashable, Sendable {
     case nagaV2Hyperspeed = "naga_v2_hyperspeed"
     case nagaV3Pro = "naga_v3_pro"
     case basilisk = "basilisk"
+    case basiliskXHyperspeed = "basilisk_x_hyperspeed"
     case lanceheadTournamentEdition = "lancehead_tournament_edition"
     case huntsmanMini = "huntsman_mini"
+    case ornataV2 = "ornata_v2"
     case tartarusPro = "tartarus_pro"
     case mouseDock = "mouse_dock"
     case mouseDockPro = "mouse_dock_pro"
@@ -56,7 +58,7 @@ extension DeviceProfileID {
     public var hasRechargeableBattery: Bool {
         switch self {
         case .basiliskV3Pro, .basiliskV3Pro35K, .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .nagaPro, .nagaV2Pro, .nagaV3Pro: return true
-        case .basiliskV3XHyperspeed, .nagaV2Hyperspeed, .orochiV2, .basiliskV3, .basiliskV335K, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro: return false
+        case .basiliskV3XHyperspeed, .nagaV2Hyperspeed, .orochiV2, .basiliskV3, .basiliskV335K, .basilisk, .basiliskXHyperspeed, .lanceheadTournamentEdition, .huntsmanMini, .ornataV2, .tartarusPro, .mouseDock, .mouseDockPro: return false
         }
     }
 
@@ -115,7 +117,8 @@ extension DeviceProfileID {
     public var isBasiliskV3ProFamily: Bool {
         switch self {
         case .basiliskV3Pro, .basiliskV3Pro35K: return true
-        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3XHyperspeed, .basiliskV3, .basiliskV335K, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro, .basilisk, .lanceheadTournamentEdition, .huntsmanMini, .tartarusPro, .mouseDock, .mouseDockPro:
+        case .basiliskV4Hyperspeed, .basiliskV4HyperspeedWired, .basiliskMobile, .basiliskV3XHyperspeed, .basiliskV3, .basiliskV335K, .orochiV2, .nagaPro, .nagaV2Pro, .nagaV2Hyperspeed, .nagaV3Pro, .basilisk, .basiliskXHyperspeed, .lanceheadTournamentEdition, .huntsmanMini, .ornataV2, .tartarusPro,
+            .mouseDock, .mouseDockPro:
             return false
         }
     }
